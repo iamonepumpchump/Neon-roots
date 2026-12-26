@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Neon Roots look test</title>
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Neon Roots Home Block test</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <style>
@@ -10,22 +10,58 @@ canvas{position:fixed;inset:0;width:100%;height:100%;image-rendering:pixelated}
 #stick,#knob{position:fixed;border-radius:50%;pointer-events:none;display:none}
 #stick{width:120px;height:120px;margin:-60px 0 0 -60px;background:#0006;border:2px solid #fff4;box-sizing:border-box}
 #knob{width:52px;height:52px;margin:-26px 0 0 -26px;background:#e9e2d6b0}
+#area{position:fixed;left:calc(12px + env(safe-area-inset-left));top:calc(12px + env(safe-area-inset-top));color:#fff;font:600 14px system-ui,sans-serif;text-shadow:0 1px 3px #000,0 0 2px #000;pointer-events:none;max-width:42vw}
+@media (orientation:portrait){#area{top:calc(64px + env(safe-area-inset-top));max-width:90vw}}
+.tag{position:fixed;left:0;top:0;color:#fff;font:600 13px system-ui,sans-serif;text-shadow:0 1px 2px #000,0 0 3px #000;white-space:nowrap;pointer-events:none}
 </style></head><body><canvas id="c"></canvas><div id="stick"></div><div id="knob"></div>
-<div id="bar"><button id="day">Day</button><button id="lamp">Light off</button><button id="zoom">Zoom in</button></div>
+<div id="area"></div><div id="bar"><button id="day">Night</button><button id="lamp">Light off</button><button id="zoom">Zoom in</button></div>
 <div id="tip">Drag anywhere to walk. Push further to run.</div>
 <script>
 const A=/*ASSETS*/;
 const cv=document.getElementById('c'),g=cv.getContext('2d'),$=i=>document.getElementById(i);
 const dk=document.createElement('canvas'),dg=dk.getContext('2d');
 const img={};let left=0;for(const k in A){left++;const i=new Image;i.onload=()=>{if(!--left)start()};i.src=A[k];img[k]=i}
-const GW=2200,GH=1800,F={x:1100,y:900};              // F = the shop's front ground corner
-const SHOP={ox:-144,oy:-340,n:127};                 // image offset from F, footprint size
-const LAMPS=[[-42,72],[37,-113],[265,265],[-330,38],[38,-330],[190,-150],[-190,190],[190,440],[440,190]].map(([u,v])=>({x:F.x+u-v,y:F.y+(u+v)/2|0}));
-const hero={x:F.x,y:F.y+58,dir:0,st:0,t:0};
-let K=3,near=false,vw=1,vh=1,night=true,lit=true,fade=1,neon=1;
-const uv=(x,y)=>[(x-F.x)/2+y-F.y,-(x-F.x)/2+y-F.y];
+const OX=-1260,OY=-560,GW=2600,GH=1400,LIM={u0:-444,u1:884,v0:-334,v1:744};
+const X=(u,v)=>u-v,Y=(u,v)=>(u+v)/2;
+// name, footprint (u0,v0,u1,v1), height, wall colour, doors on the two walls we can see: s and e
+const BOX=[
+ {n:'Ramen shop',u0:-200,v0:-60,u1:-73,v1:67,h:208,img:1,s:1,e:1},
+ {n:'Gear shop',u0:35,v0:-190,u1:190,v1:-50,h:176,c:[74,120,128],s:1},
+ {n:'Bar',u0:250,v0:-190,u1:405,v1:-50,h:160,c:[128,84,130],s:1},
+ {n:'Apartments',u0:510,v0:-90,u1:680,v1:80,h:272,c:[86,106,148],s:1},
+ {n:'Workshop',u0:-220,v0:350,u1:-70,v1:490,h:120,c:[134,112,70],s:1,e:1},
+ ...[[-440,-300,210],[-285,-120,170],[-105,70,240],[85,290,190],[305,470,260],[485,690,200],[705,880,230]].map(([a,b,h])=>({u0:a,v0:-480,u1:b,v1:-346,h,c:[84,76,80]})),
+ ...[[-330,-150,190],[-135,60,230],[75,150,150],[300,470,180],[485,640,140]].map(([a,b,h])=>({u0:-590,v0:a,u1:-456,v1:b,h,c:[78,72,78]}))];
+const LAMPS=[[-15,-60],[470,130],[-40,310],[480,310],[130,470],[310,470],[-260,140],[-420,310],[765,145],[840,310],[130,690],[310,620],[60,-215],[560,-215]].map(([u,v])=>({u,v,lamp:1,u0:u-3,v0:v-3,u1:u+3,v1:v+3}));
+const TAGS=[...BOX.filter(b=>b.n).map(b=>({t:b.n,x:X((b.u0+b.u1)/2,(b.v0+b.v1)/2),y:Y((b.u0+b.u1)/2,(b.v0+b.v1)/2)-b.h})),
+ {t:'Safe half',x:X(220,100),y:Y(220,100)},{t:'Boss half',x:X(220,335),y:Y(220,335)},{t:'Empty lot',x:X(590,420),y:Y(590,420)},{t:'Back alley',x:X(780,-120),y:Y(780,-120)},
+ {t:'To Old Docks',x:X(-400,223),y:Y(-400,223)},{t:'To The Alleys',x:X(840,223),y:Y(840,223)},{t:'To Night Market',x:X(220,700),y:Y(220,700)}];
+const hero={x:X(220,120),y:Y(220,120),dir:0,st:0,t:0};
+let K=3,near=false,vw=1,vh=1,night=false,lit=true,neon=1;
+const uv=(x,y)=>[y+x/2,y-x/2];
+const sh=(c,f)=>`rgb(${c.map(v=>Math.min(255,v*f)|0)})`;
+// plain block: drawn column by column so edges stay crisp
+function block(b){const du=b.u1-b.u0,dv=b.v1-b.v0,c=document.createElement('canvas');c.width=du+dv+2;c.height=((du+dv)/2|0)+b.h+3;const q=c.getContext('2d'),I='#0b090e';
+  const col=(x,y,h,f)=>{q.fillStyle=f;q.fillRect(x|0,Math.round(y),1,h)},B=b.h;
+  for(let i=0;i<du;i++){const x=i,y=dv/2+i/2+1;col(x,y,B,sh(b.c,1));          // south wall, lower left
+    if(b.s){const m=du/2-24;if(i>=m&&i<m+48){col(x,y+B-80,80,I);if(i>=m+3&&i<m+45)col(x,y+B-77,76,'#f2cf74')}}
+    for(let z=104;z+38<B;z+=66)if(i%44>=12&&i%44<34)col(x,y+B-z-38,38,sh(b.c,.45));
+    col(x,y,7,sh(b.c,1.18));col(x,y+B-5,5,sh(b.c,.6))}
+  for(let i=0;i<dv;i++){const x=du+i,y=dv/2+du/2-i/2+1;col(x,y,B,sh(b.c,.66)); // east wall, lower right
+    if(b.e){const m=dv/2-24;if(i>=m&&i<m+48){col(x,y+B-80,80,I);if(i>=m+3&&i<m+45)col(x,y+B-77,76,'#c9a95c')}}
+    for(let z=104;z+38<B;z+=66)if(i%44>=12&&i%44<34)col(x,y+B-z-38,38,sh(b.c,.32));
+    col(x,y,7,sh(b.c,.8));col(x,y+B-5,5,sh(b.c,.4))}
+  for(let x=0;x<du+dv;x++){const t=x<dv?dv/2-x/2:(x-dv)/2,e=x<du?dv/2+x/2:du+dv/2-x/2+0;col(x,t+1,Math.max(1,(x<du?dv/2+x/2:dv/2+du/2-(x-du)/2)-t),sh(b.c,1.32));col(x,t+1,2,I)}
+  for(let i=0;i<du;i++){col(i,dv/2+i/2,2,I);col(i,dv/2+i/2+B,2,I)}for(let i=0;i<dv;i++){col(du+i,dv/2+du/2-i/2,2,I);col(du+i,dv/2+du/2-i/2+B,2,I)}
+  q.fillStyle=I;q.fillRect(0,dv/2,2,B);q.fillRect(du-1,dv/2+du/2,2,B);q.fillRect(du+dv-2,du/2,2,B);b.cv=c;b.sx=X(b.u0,b.v1);b.sy=Math.round(Y(b.u0,b.v0)-B)}
+for(const b of BOX){b.fade=1;if(b.img){b.sx=X(b.u1,b.v1)-144;b.sy=Y(b.u1,b.v1)-340}else block(b)}
+// draw order: a goes first when it is wholly north or west of b
+const ALL=[...BOX,...LAMPS],ORDER=[];{const left=new Set(ALL),under=(a,b)=>(a.u1<=b.u0||a.v1<=b.v0)&&!(b.u1<=a.u0||b.v1<=a.v0);
+  while(left.size){let pick=null;for(const a of left)if(![...left].some(b=>b!==a&&under(b,a))){pick=a;break}pick=pick||[...left][0];left.delete(pick);ORDER.push(pick)}}
+const zone=(u,v)=>u>=0&&u<440&&v>=0&&v<440?(v<210?'The square · safe zone':'The square · boss ground'):v<-240||(u<-310||u>730)&&v<150?'Back alley · danger at night':u<-250&&v>140&&v<300?'Road to Old Docks':u>700&&v>140&&v<300?'Road to The Alleys':v>560?'Road to Night Market':'Home Block';
+const tagEl=TAGS.map(t=>{const e=document.createElement('div');e.className='tag';e.textContent=t.t;document.body.insertBefore(e,$('stick'));return e});
 function size(){const d=window.devicePixelRatio||1,w=innerWidth*d,h=innerHeight*d;
-  const n=Math.max(1,Math.round(Math.min(w,h)/390));K=near?n+1:n; // two views only: wide (default) and close
+  const n=Math.max(1,Math.round(Math.min(w,h)/390));K=near?n+1:n; // LOCKED: 3 by default, 4 as the zoom
   vw=Math.ceil(w/K);vh=Math.ceil(h/K);cv.width=dk.width=vw;cv.height=dk.height=vh;g.imageSmoothingEnabled=false}
 addEventListener('resize',()=>size());
 // input
@@ -40,9 +76,8 @@ document.addEventListener('contextmenu',e=>e.preventDefault());
 $('day').onclick=()=>{night=!night;$('day').textContent=night?'Day':'Night'};
 $('lamp').onclick=()=>{lit=!lit;$('lamp').textContent=lit?'Light off':'Light on'};
 $('zoom').onclick=()=>{near=!near;$('zoom').textContent=near?'Zoom out':'Zoom in';size()};
-function blocked(x,y){if(x<40||y<70||x>GW-40||y>GH-20)return true;const[u,v]=uv(x,y);
-  if(u>-SHOP.n-9&&u<9&&v>-SHOP.n-9&&v<9)return true;
-  return LAMPS.some(l=>Math.hypot(x-l.x,(y-l.y)*2)<9)}
+function blocked(x,y){const[u,v]=uv(x,y);if(u<LIM.u0||u>LIM.u1||v<LIM.v0||v>LIM.v1)return true;
+  return BOX.some(b=>u>b.u0-9&&u<b.u1+9&&v>b.v0-9&&v<b.v1+9)||LAMPS.some(l=>Math.abs(u-l.u)<8&&Math.abs(v-l.v)<8)}
 function step(dt){
   let x=0,y=0,m=0;if(st){x=st.dx;y=st.dy;m=Math.hypot(x,y)}
   const k=keys,kx=(k.d||k.arrowright?1:0)-(k.a||k.arrowleft?1:0),ky=(k.s||k.arrowdown?1:0)-(k.w||k.arrowup?1:0);
@@ -65,28 +100,30 @@ function lampPost(x,y){g.fillStyle='#0b090e';g.fillRect(x-3,y-104,6,104);g.fillR
   g.fillStyle='#5b5560';g.fillRect(x-2,y-103,4,102);g.fillRect(x-4,y-6,8,6);g.fillRect(x-2,y-107,22,4);g.fillStyle='#7a706f';g.fillRect(x-2,y-103,1,102);
   g.fillStyle='#6a4a3a';g.fillRect(x,y-60,2,9);g.fillRect(x-2,y-24,2,6);g.fillStyle=night?'#ffe6a6':'#b9ae98';g.fillRect(x+10,y-101,12,3)}
 function draw(now){
-  const hx=Math.round(hero.x),hy=Math.round(hero.y);
-  const cx=Math.round(Math.max(0,Math.min(Math.max(0,GW-vw),hx-vw/2))-Math.max(0,(vw-GW)/2)),cy=Math.round(Math.max(0,Math.min(Math.max(0,GH-vh),hy-34-vh/2))-Math.max(0,(vh-GH)/2));
-  g.fillStyle='#14121a';g.fillRect(0,0,vw,vh);g.drawImage(img.ground,-cx,-cy);
-  const[u,v]=uv(hx,hy),behind=u<0&&v<0||(u<9&&v<-SHOP.n)||(v<9&&u<-SHOP.n);
-  const sx=F.x+SHOP.ox,sy=F.y+SHOP.oy,cover=behind&&hx>sx-6&&hx<sx+290&&hy-58<F.y&&hy>sy;
-  fade+=((cover?.38:1)-fade)*.18;
-  const fx=hx-cx,fy=hy-cy;
-  const list=[[behind?1e4:-1,()=>{g.globalAlpha=fade;g.drawImage(img.shop,sx-cx,sy-cy);g.globalAlpha=1}],
-   [behind?0:hy,()=>{g.fillStyle='#0007';ell(g,fx,fy-1,13,.38);const c=hero.st?1+(hero.st-1)*8+Math.floor(hero.t)%8:0;g.drawImage(img.hero,c*88,hero.dir*88,88,88,fx-44,fy-74,88,88)}]];
-  for(const l of LAMPS)list.push([behind?1e4+l.y:l.y,()=>lampPost(l.x-cx,l.y-cy)]);
-  list.sort((a,b)=>a[0]-b[0]);for(const l of list)l[1]();
+  const hx=Math.round(hero.x),hy=Math.round(hero.y),[u,v]=uv(hx,hy);
+  const cx=Math.round(Math.max(OX,Math.min(OX+GW-vw,hx-vw/2))),cy=Math.round(Math.max(OY,Math.min(OY+GH-vh,hy-34-vh/2)));
+  g.fillStyle='#14121a';g.fillRect(0,0,vw,vh);g.drawImage(img.ground,OX-cx,OY-cy);
+  const fx=hx-cx,fy=hy-cy,front=o=>u<o.u1&&v<o.v1;
+  const put=o=>{if(o.lamp){lampPost(X(o.u,o.v)-cx,Math.round(Y(o.u,o.v))-cy);return}
+    const w=o.img?284:o.cv.width,h=o.img?345:o.cv.height,x=o.sx-cx,y=o.sy-cy;
+    const cover=front(o)&&hx>o.sx-8&&hx<o.sx+w+8&&hy>o.sy+4&&hy-60<o.sy+h;o.fade+=((cover?.34:1)-o.fade)*.18;
+    if(x>vw||y>vh||x+w<0||y+h<0)return;g.globalAlpha=o.fade;g.drawImage(o.img?img.shop:o.cv,x,y);g.globalAlpha=1};
+  for(const o of ORDER)if(!front(o))put(o);
+  g.fillStyle='#0007';ell(g,fx,fy-1,13,.38);const c=hero.st?1+(hero.st-1)*8+Math.floor(hero.t)%8:0;g.drawImage(img.hero,c*88,hero.dir*88,88,88,fx-44,fy-74,88,88);
+  for(const o of ORDER)if(front(o))put(o);
   neon=Math.sin(now/90)*Math.sin(now/1370)>.93?.55:1;
-  if(night){
+  if(night){const R=BOX[0],rx=X(R.u1,R.v1)-cx,ry=Y(R.u1,R.v1)-cy;
     dg.globalCompositeOperation='source-over';dg.fillStyle='rgb(118,110,146)';dg.fillRect(0,0,vw,vh);dg.globalCompositeOperation='lighter';
-    for(const l of LAMPS)pool(l.x+16-cx,l.y+4-cy,118,'150,122,76');
-    pool(F.x+76-cx,F.y-20-cy,150,`${120*neon|0},${62*neon|0},${36*neon|0}`,.75);
-    pool(F.x+140-cx,F.y-100-cy,86,'14,84,84',.9);
+    for(const l of LAMPS)pool(X(l.u,l.v)+16-cx,Y(l.u,l.v)+4-cy,118,'150,122,76');
+    pool(rx+76,ry-20,150,`${120*neon|0},${62*neon|0},${36*neon|0}`,.75);pool(rx+140,ry-100,86,'14,84,84',.9);
+    for(const b of BOX)if(b.n&&!b.img)pool(X((b.u0+b.u1)/2,b.v1+20)-cx,Y((b.u0+b.u1)/2,b.v1+20)-cy,80,'104,84,44');
     if(lit)pool(fx,fy-16,82,'178,160,112',.68);
     g.globalCompositeOperation='multiply';g.drawImage(dk,0,0);g.globalCompositeOperation='source-over';
-    g.globalAlpha=neon*fade;g.drawImage(img.neon,sx-cx,sy-cy);g.globalAlpha=1;
-    g.fillStyle='#ffe6a6';for(const l of LAMPS)g.fillRect(l.x+10-cx,l.y-101-cy,12,3);
+    g.globalAlpha=neon*R.fade;g.drawImage(img.neon,R.sx-cx,R.sy-cy);g.globalAlpha=1;
+    g.fillStyle='#ffe6a6';for(const l of LAMPS)g.fillRect(X(l.u,l.v)+10-cx,Math.round(Y(l.u,l.v))-101-cy,12,3);
   }
+  const s=K/(window.devicePixelRatio||1);TAGS.forEach((t,i)=>{tagEl[i].style.transform=`translate(${(t.x-cx)*s}px,${(t.y-cy)*s}px) translate(-50%,-50%)`});
+  const z=zone(u,v);if($('area').textContent!==z)$('area').textContent=z;
 }
 let last=0;function loop(t){const dt=Math.min(.05,(t-last)/1000);last=t;step(dt);draw(t);requestAnimationFrame(loop)}
 function start(){size();window.ready=1;requestAnimationFrame(loop)}

@@ -1,0 +1,16 @@
+from playwright.sync_api import sync_playwright
+JS='''()=>{const out=[];BOX.forEach((a,i)=>BOX.slice(i+1).forEach(b=>{if(a.u0<b.u1+10&&b.u0<a.u1+10&&a.v0<b.v1+10&&b.v0<a.v1+10&&(a.n||b.n))out.push('overlap '+a.n+'/'+b.n)}));
+const st=6,k=(u,v)=>u+','+v,s0=[222,120],seen=new Set([k(...s0)]),q=[s0];while(q.length){const[u,v]=q.pop();for(const[a,b]of[[st,0],[-st,0],[0,st],[0,-st]]){const U=u+a,V=v+b;if(seen.has(k(U,V))||blocked(X(U,V),Y(U,V)))continue;seen.add(k(U,V));q.push([U,V])}}
+const near=(u,v)=>{for(const s of seen){const[a,b]=s.split(',').map(Number);if(Math.hypot(a-u,b-v)<14)return true}return false};
+const pts={alley:[200,-290],laneW:[-360,0],laneE:[780,0],docks:[-430,223],alleys:[870,223],market:[220,735],lot:[590,420]};for(const b of BOX.filter(b=>b.n)){if(b.s)pts[b.n+' south door']=[(b.u0+b.u1)/2,b.v1+14];if(b.e)pts[b.n+' east door']=[b.u1+14,(b.v0+b.v1)/2]}
+for(const n in pts)if(!near(...pts[n]))out.push('unreachable '+n);return {bad:out,checked:Object.keys(pts).length,tiles:seen.size}}'''
+with sync_playwright() as p:
+    b=p.chromium.launch(); c=b.new_context(viewport={'width':844,'height':390},device_scale_factor=3); g=c.new_page(); er=[]; g.on('pageerror',lambda e:er.append(str(e)))
+    g.goto('file:///home/claude/neon-roots/look.html'); g.wait_for_function('window.ready'); g.wait_for_timeout(500); print(g.evaluate(JS),er,g.evaluate('K'))
+    def shot(n,u,v,extra=''):
+        g.evaluate(f'hero.x=X({u},{v});hero.y=Y({u},{v});{extra}'); g.wait_for_timeout(1300); g.screenshot(path=n,type='jpeg')
+    shot('b1.jpg',220,120); shot('b2.jpg',-40,150); shot('b3.jpg',130,-290); shot('b4.jpg',580,250,"night=true"); 
+    g.set_viewport_size({'width':390,'height':844}); shot('b5.jpg',220,250,'night=false'); shot('b6.jpg',-20,120,'night=true')
+    # whole block overview
+    g.set_viewport_size({'width':900,'height':500}); g.evaluate("night=false;size=()=>{};K=1;vw=2600;vh=1400;cv.width=dk.width=vw;cv.height=dk.height=vh;hero.x=0;hero.y=150;TAGS.length=0"); g.wait_for_timeout(1500)
+    import base64; open('b7.png','wb').write(base64.b64decode(g.evaluate("(draw(0),cv.toDataURL('image/png'))").split(',')[1])); print(er); b.close()
