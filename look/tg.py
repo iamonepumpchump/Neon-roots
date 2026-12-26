@@ -11,9 +11,8 @@ with sync_playwright() as p:
     q="hero.x=X(1422,540);hero.y=Y(1422,540);foes.forEach(f=>f.live=0);foes.length=0;"
     print('hit 30 with 20 shield',g.evaluate(q+"P.hp=maxHp();P.sh=20;wound(30);[maxHp()-P.hp,P.sh]"))
     print('no healing by itself out here',g.evaluate("P.hp=100;P.sh=5;for(let i=0;i<400;i++)fight(.05);[P.hp,P.sh]"))
-    for m in('#med0','#med1'): g.tap(m)
-    g.wait_for_timeout(200); g.screenshot(path='g1.jpg',type='jpeg')
-    print('after using both',g.evaluate("for(let i=0;i<140;i++)fight(.05);[P.hp,P.sh,maxHp(),maxSh(),sack.band,sack.pack]"))
+    g.tap('#med0'); g.wait_for_timeout(900); g.evaluate("toast('+1 junk','#8d8d99');toast('+2 tech data','#b48cff');toast('Found: Blue Nail Bow','#4f9bff')"); g.wait_for_timeout(100); g.screenshot(path='g1.jpg',type='jpeg')
+    print('after using both',g.evaluate("const mid=[P.hp,sack.band];for(let i=0;i<70;i++)fight(.05);useMed('pack');for(let i=0;i<20;i++)fight(.05);useMed('pack');const c=[P.use,sack.pack];useMed('pack');P.on=true;fight(.05);P.on=false;c.push(P.use,sack.pack);useMed('pack');for(let i=0;i<60;i++)fight(.05);[mid,'cancelled',c,'end',P.hp,P.sh,maxHp(),maxSh(),sack.band,sack.pack]"))
     print('buttons',g.evaluate("""['med0','med1','use','a2','a3','a5','day','cancel'].map(i=>{const e=document.getElementById(i),d=e.style.display;if(i==='use'||i==='cancel')e.style.display='flex';const r=e.getBoundingClientRect();e.style.display=d;return[i,r.left|0,r.top|0,r.right|0,r.bottom|0]})"""))
     g.evaluate("location.href='look.html'"); g.wait_for_function("location.href.includes('look')&&window.ready",timeout=60000); g.evaluate("P.hp=50;P.sh=0;hero.x=X(-46,426);hero.y=Y(-46,426);hero.st=0"); g.wait_for_timeout(3000); print('uptown refills',g.evaluate('[P.hp,P.sh]'))
     g.evaluate("holding=true"); g.wait_for_timeout(700); g.screenshot(path='g2.jpg',type='jpeg')

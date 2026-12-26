@@ -11,7 +11,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;image-rendering:pixelated}
 #stick{width:120px;height:120px;margin:-60px 0 0 -60px;background:#0006;border:2px solid #fff4;box-sizing:border-box}
 #knob{width:52px;height:52px;margin:-26px 0 0 -26px;background:#e9e2d6b0}
 #area{position:fixed;left:calc(12px + env(safe-area-inset-left));top:calc(50px + env(safe-area-inset-top));color:#fff;font:600 14px system-ui,sans-serif;text-shadow:0 1px 3px #000,0 0 2px #000;pointer-events:none;max-width:42vw}
-@media (orientation:portrait){#tip{bottom:300px!important;max-width:70vw!important}#life{top:calc(64px + env(safe-area-inset-top))!important}#area{top:calc(104px + env(safe-area-inset-top));max-width:90vw}}
+@media (orientation:portrait){#got:not(.mid){top:calc(182px + env(safe-area-inset-top))!important}#tip{bottom:300px!important;max-width:70vw!important}#life{top:calc(64px + env(safe-area-inset-top))!important}#area{top:calc(104px + env(safe-area-inset-top));max-width:90vw}}
 .tag{position:fixed;left:0;top:0;color:#fff;font:600 13px system-ui,sans-serif;text-shadow:0 1px 2px #000,0 0 3px #000;white-space:nowrap;pointer-events:none}
 #bench{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom));width:min(560px,94vw);max-height:78vh;display:none;flex-direction:column;background:#1b1922f2;border:3px solid #0b090e;border-radius:10px;color:#e9e2d6;font:500 14px/1.3 system-ui,sans-serif;z-index:3;touch-action:pan-y}
 #top{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 12px;border-bottom:2px solid #0b090e}#top b{font-size:16px;display:block}#have{color:#b9b0c4;font-size:13px}
@@ -31,6 +31,10 @@ button{touch-action:manipulation}#list{overflow-y:auto;padding:4px 12px 12px;tou
 #bars{width:150px}#hpbar{position:relative;height:16px;background:#0b090e;border:2px solid #0b090e;border-radius:4px;overflow:hidden}#hpfill{position:absolute;inset:0 auto 0 0;background:#c8453a}#shfill{position:absolute;left:0;bottom:0;height:4px;background:#9fe8ff}#hpnum{position:absolute;inset:0;text-align:center;font-size:11px;line-height:16px}#xpline{height:4px;margin-top:2px;background:#0b090e;border-radius:2px;overflow:hidden}#xpfill{height:100%;background:#8ff0b0}
 .sec{padding:12px 0 4px;color:#b9b3c6;font:700 12px system-ui,sans-serif}#sbbar{height:9px;margin-bottom:2px;background:#0b090e;border:2px solid #0b090e;border-radius:4px;overflow:hidden;box-sizing:border-box;height:11px}#sbfill{height:100%;background:#5ab4ff}
 #med0,#med1{width:52px;height:52px;bottom:232px;font-size:10px;border-color:#8ff0b0}#med0{right:106px}#med1{right:166px;border-color:#5ab4ff}#med0 b,#med1 b{font-size:14px}
+/* pickups: small, on the left under your bag, out of the way of the fight */
+#got{left:calc(12px + env(safe-area-inset-left))!important;right:auto!important;top:calc(122px + env(safe-area-inset-top))!important;transform:none!important;align-items:flex-start!important;gap:1px!important;width:auto!important}
+#got>div{background:none!important;border:0!important;box-shadow:none!important;padding:0 0 0 7px!important;border-left:3px solid var(--c)!important;border-radius:0!important;font:600 12px/16px system-ui,sans-serif!important;text-shadow:0 1px 2px #000,0 0 3px #000}
+#got.mid{top:calc(6px + env(safe-area-inset-top))!important;left:50%!important;transform:translateX(-50%)!important;z-index:5}#got.mid>div{background:#0b090ee0!important;padding:1px 8px!important}
 #fell{position:fixed;inset:0;background:#0b090ed9;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:#fff;font:500 16px/1.4 system-ui,sans-serif;text-align:center;padding:24px;z-index:4}#fell b{font-size:26px}#fell span{max-width:320px}#rise{min-height:48px;padding:0 22px;border-radius:8px;border:2px solid #0b090e;background:#d08a3c;color:#16131b;font:700 15px system-ui,sans-serif}
 #fade{position:fixed;inset:0;background:#0b090e;pointer-events:none;opacity:1;transition:opacity .35s;z-index:5}
 #bag{position:fixed;left:calc(12px + env(safe-area-inset-left));top:calc(72px + env(safe-area-inset-top));color:#e9e2d6;font:600 13px/1.35 system-ui,sans-serif;text-shadow:0 1px 3px #000;pointer-events:none;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;max-width:44vw}
@@ -150,7 +154,7 @@ function step(dt){
   const k=keys,kx=(k.d||k.arrowright?1:0)-(k.a||k.arrowleft?1:0),ky=(k.s||k.arrowdown?1:0)-(k.w||k.arrowup?1:0);
   if(kx||ky){x=kx;y=ky;m=k.shift?1:.5}
   if(m<.15){hero.st=0;hero.t=0;return}
-  const r=m>.72?2:1;if(r!==hero.st){hero.st=r}
+  const r=m>.72&&!P.use?2:1;if(r!==hero.st){hero.st=r}
   const a=Math.atan2(y,x);hero.dir=((2-Math.round(a/(Math.PI/4)))%8+8)%8;
   const sp=r===2?125:56,nx=Math.cos(a)*sp*dt,ny=Math.sin(a)*sp*.62*dt;
   if(!blocked(hero.x+nx,hero.y+ny)){hero.x+=nx;hero.y+=ny}
@@ -171,7 +175,7 @@ function stamp(pic,x,y,glow,al=1,...cut){const n=night;if(x>vw||y>vh)return;g.gl
   eg.globalAlpha=al;eg.globalCompositeOperation='destination-out';cut.length?eg.drawImage(pic,...cut,x,y,cut[2],cut[3]):eg.drawImage(pic,x,y);eg.globalCompositeOperation='source-over';if(glow)eg.drawImage(glow,x,y);eg.globalAlpha=1}
 function draw(now){
   const hx=Math.round(hero.x),hy=Math.round(hero.y),[u,v]=uv(hx,hy);
-  const cx=Math.round(Math.max(OX,Math.min(OX+GW-vw,hx-vw/2))),cy=Math.round(Math.max(CAMY,Math.min(OY+GH-vh,hy-34-vh/2)));
+  const jolt=P.shake>0?(now/30&1?1:-1):0,cx=Math.round(Math.max(OX,Math.min(OX+GW-vw,hx-vw/2)))+jolt,cy=Math.round(Math.max(CAMY,Math.min(OY+GH-vh,hy-34-vh/2)));
   g.fillStyle='#14121a';g.fillRect(0,0,vw,vh);g.drawImage(img.ground,OX-cx,OY-cy);if(night)eg.clearRect(0,0,vw,vh);
   const fx=hx-cx,fy=hy-cy,sees=(x,y,m)=>x>-m&&x<vw+m&&y>-m&&y<vh+m;
   if(GLINT.length)for(const[a,b,k]of GLINT){const x=X(a,b)-cx,y=Y(a,b)-cy;if(x<-9||y<-9||x>vw||y>vh)continue;const t=Math.sin(now/700+k);if(t>.2){g.fillStyle=t>.8?'#8fc4d8':'#4f86a4';g.fillRect(x|0,y|0,t>.8?7:4,1)}}
@@ -226,7 +230,7 @@ const RIMS=new Map();
 function rim(pic,c){const k=c;let m=RIMS.get(pic);if(!m)RIMS.set(pic,m={});if(m[k])return m[k];const o=document.createElement('canvas');o.width=pic.width+6;o.height=pic.height+6;const q=o.getContext('2d');for(const[x,y]of[[-2,0],[2,0],[0,-2],[0,2],[-1,-1],[1,-1],[-1,1],[1,1]])q.drawImage(pic,3+x,3+y);q.globalCompositeOperation='source-in';q.fillStyle=c;q.fillRect(0,0,o.width,o.height);q.globalCompositeOperation='destination-out';q.drawImage(pic,3,3);return m[k]=o}
 function mark(o,x,y,now){if(!o.kind||o.empty>now)return;const on=o===aim,r=rim(o.pic,on?'#fff6d8':'#ffc861'),al=on?1:.6+Math.sin(now/520+o.u)*.18;for(const c of night?[g,eg]:[g]){c.globalAlpha=al;c.drawImage(r,x-3,y-3);c.globalAlpha=1}}
 function showBag(){const b=$('bag');b.textContent='';const t=document.createElement('span');t.textContent=[['Scrap','scrap'],['Chips','chips'],['Credits','credits'],['Tech data','data'],['Fish','fish'],['Seaweed','weed'],['Junk','junk'],['Cut fish','cut'],['Broth base','broth']].filter(([,k],i)=>i<4||sack[k]).map(([n,k])=>`${n} ${sack[k]}`).join('  ·  ');b.append(t);for(const k in CARDC)if(sack.cards[k]){const s=document.createElement('span'),i=document.createElement('i');i.className='card';i.style.background=CARDC[k];s.append(i,'×'+sack.cards[k]);b.append(s)}}
-function toast(t,c){const e=document.createElement('div');e.textContent=t;e.style.setProperty('--c',c);$('got').append(e);while($('got').children.length>4)$('got').firstChild.remove();$('got').style.top=$('bench').style.display==='flex'?'5%':innerWidth>innerHeight?'58px':'188px';setTimeout(()=>e.remove(),2600)}
+function toast(t,c){const e=document.createElement('div');e.textContent=t;e.style.setProperty('--c',c);$('got').append(e);while($('got').children.length>4)$('got').firstChild.remove();$('got').className=$('bench').style.display==='flex'?'mid':'';setTimeout(()=>e.remove(),2200)}
 const keep=()=>{showBag();try{localStorage.setItem('nrlook1',JSON.stringify(sack))}catch(e){}};
 function fish(s,now){s.empty=now+5e3;const r=Math.random();if(r<.62){const n=Math.random()<.2?2:1;sack.fish+=n;toast(`+${n} fish`,'#7fd0ff')}else if(r<.78){sack.weed++;toast('+1 seaweed','#58d07a')}else if(r<.93){sack.junk++;toast('Junk','#8d8d99')}else{sack.scrap++;toast('+1 scrap','#c78a3a')}keep()}
 // two raw make one; every raw used has a 37% chance to come back (the matching place rate)
@@ -247,8 +251,8 @@ function bench(){const top=$('list').scrollTop;panel('Workbench',`Tech data ${ha
   head(`Wearing  ·  ${maxHp()} health, ${maxSh()} shield`);for(const s of SLOTS){const i=info(sack.eq[s]);line(i.full,about(i),i.color,[])}
   const spare=Object.keys(sack.gear).sort((x,y)=>info(y).sh-info(x).sh);if(spare.length)head('Spare gear');
   for(const k of spare){const i=info(k),d=ITEMS.find(t=>t[0]===i.id)[3]/2,b=[['Wear',1,re(()=>wear(k))]];if(!sack.known[i.id])b.push([`Study · ${d} data`,have('data')>=d,re(()=>{spend('data',d);drop1(k);sack.known[i.id]=1;toast('Learned: '+i.name,'#b48cff')})]);line(i.full+(sack.gear[k]>1?`  ×${sack.gear[k]}`:''),about(i),i.color,b)}
-  head('Supplies');line(`Bandages  ·  ${sack.band}`,`Bring back 35% health over 5 seconds  ·  2 junk makes 2`,NAMES.band[1],[['Make 2',have('junk')>=2,re(()=>{spend('junk',2);sack.band+=2;toast('+2 bandages',NAMES.band[1])})]]);
-  line(`Energy packs  ·  ${sack.pack}`,`Bring back half your shields over 4 seconds  ·  3 scrap, 1 chip makes 2`,NAMES.pack[1],[['Make 2',have('scrap')>=3&&have('chips')>=1,re(()=>{spend('scrap',3);spend('chips',1);sack.pack+=2;toast('+2 energy packs',NAMES.pack[1])})]]);
+  head('Supplies');line(`Bandages  ·  ${sack.band}`,`Bring back 35% health  ·  3 seconds to use  ·  2 junk makes 2`,NAMES.band[1],[['Make 2',have('junk')>=2,re(()=>{spend('junk',2);sack.band+=2;toast('+2 bandages',NAMES.band[1])})]]);
+  line(`Energy packs  ·  ${sack.pack}`,`Bring back half your shields  ·  2.5 seconds to use  ·  3 scrap, 1 chip makes 2`,NAMES.pack[1],[['Make 2',have('scrap')>=3&&have('chips')>=1,re(()=>{spend('scrap',3);spend('chips',1);sack.pack+=2;toast('+2 energy packs',NAMES.pack[1])})]]);
   head('Recipes');for(const[id,name,t,d,s,c]of ITEMS){if(!sack.known[id]){line(name,`Tier ${t}  ·  ${perk(id)}`,'#6d6878',[[`Research · ${d} data`,have('data')>=d,re(()=>{spend('data',d);sack.known[id]=1;toast('Learned: '+name,'#b48cff')})]]);continue}
     line(name,`Tier ${t}  ·  ${perk(id)}`,'#b48cff',GRADE.map(([x,y],r)=>[`${RAR[r][0]} · ${s*x} scrap${c+y?`, ${c+y} chips`:''}`,have('scrap')>=s*x&&have('chips')>=c+y,re(()=>{spend('scrap',s*x);spend('chips',c+y);const k=roll(id,r);add1(k);toast('Crafted: '+info(k).full+`, ${info(k).sh} shields`,RAR[r][1])}),RAR[r][1]]))}
   $('list').scrollTop=top}
