@@ -5,11 +5,11 @@ with sync_playwright() as p:
     R=lambda n,bt:g.locator(f'#list .row',has_text=n).locator('button',has_text=bt).first.click()
     R('Ghost','Make'); R('Grenades','Make 2'); R('Stims','Make'); print('made',g.evaluate('[sack.ghost,sack.gren,sack.stim,sack.scrap,sack.chips,sack.junk]'))
     print('start',g.evaluate('AB.map(a=>a.n)')); R('Side button 1','Use Focus') if 0 else None
-    g.locator('#list .row',has_text='Tool slot  ·').locator('button').click()
+    g.evaluate("[...document.querySelectorAll('#list .row')].find(r=>r.querySelector('b').textContent.startsWith('Tool slot')).querySelector('button').click()")
     for row,want in(('Side button 1','boots'),('Side button 2','ghost')):
         for _ in range(6):
             if g.evaluate(f"sack.side[{int(row[-1])-1}]")==want: break
-            g.locator('#list .row',has_text=row).locator('button').click()
+            g.evaluate("n=>[...document.querySelectorAll('#list .row')].find(r=>r.querySelector('b').textContent.startsWith(n)).querySelector('button').click()",row)
     print('chosen',g.evaluate('[sack.side,AB.map(a=>a.n)]')); g.evaluate("[...document.querySelectorAll('.sec')].find(e=>e.textContent==='Your buttons').scrollIntoView()"); g.screenshot(path='s1.jpg',type='jpeg'); g.click('#shut'); g.wait_for_timeout(2300)
     g.evaluate("location.href='docks.html'"); g.wait_for_function("location.href.includes('docks')&&window.ready",timeout=60000); print('kept after travel',g.evaluate('AB.map(a=>a.n)'))
     g.evaluate("window.requestAnimationFrame=()=>0"); g.wait_for_timeout(100); g.evaluate("window.run=s=>{for(let i=0;i<s*50;i++)fight(.02);draw(performance.now())};foes=foes.filter(f=>f.kind==='stray').slice(0,2);foes.forEach((f,i)=>Object.assign(f,{u:1290,v:545+i*30,hu:1290,hv:545+i*30,cd:99,stun:99,hp:200,max:200}));hero.x=X(1400,540);hero.y=Y(1400,540);P.hp=100;P.sh=0")
