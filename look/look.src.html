@@ -11,23 +11,23 @@ canvas{position:fixed;inset:0;width:100%;height:100%;image-rendering:pixelated}
 #stick{width:120px;height:120px;margin:-60px 0 0 -60px;background:#0006;border:2px solid #fff4;box-sizing:border-box}
 #knob{width:52px;height:52px;margin:-26px 0 0 -26px;background:#e9e2d6b0}
 </style></head><body><canvas id="c"></canvas><div id="stick"></div><div id="knob"></div>
-<div id="bar"><button id="day">Day</button><button id="lamp">Light off</button><button id="out" aria-label="Zoom out">−</button><button id="in" aria-label="Zoom in">+</button></div>
+<div id="bar"><button id="day">Day</button><button id="lamp">Light off</button><button id="zoom">Zoom in</button></div>
 <div id="tip">Drag anywhere to walk. Push further to run.</div>
 <script>
 const A=/*ASSETS*/;
 const cv=document.getElementById('c'),g=cv.getContext('2d'),$=i=>document.getElementById(i);
 const dk=document.createElement('canvas'),dg=dk.getContext('2d');
 const img={};let left=0;for(const k in A){left++;const i=new Image;i.onload=()=>{if(!--left)start()};i.src=A[k];img[k]=i}
-const GW=1400,GH=900,F={x:700,y:470};              // F = the shop's front ground corner
+const GW=2200,GH=1800,F={x:1100,y:900};              // F = the shop's front ground corner
 const SHOP={ox:-144,oy:-340,n:127};                 // image offset from F, footprint size
-const LAMPS=[{x:586,y:500},{x:850,y:432},{x:700,y:735}];
-const hero={x:700,y:528,dir:0,st:0,t:0};
-let K=3,vw=1,vh=1,night=true,lit=true,fade=1,neon=1;
+const LAMPS=[[-42,72],[37,-113],[265,265],[-330,38],[38,-330],[190,-150],[-190,190],[190,440],[440,190]].map(([u,v])=>({x:F.x+u-v,y:F.y+(u+v)/2|0}));
+const hero={x:F.x,y:F.y+58,dir:0,st:0,t:0};
+let K=3,near=false,vw=1,vh=1,night=true,lit=true,fade=1,neon=1;
 const uv=(x,y)=>[(x-F.x)/2+y-F.y,-(x-F.x)/2+y-F.y];
-function size(z){const d=window.devicePixelRatio||1,w=innerWidth*d,h=innerHeight*d;
-  if(z)K=Math.max(1,Math.min(12,K+z));else K=Math.max(1,Math.round(Math.min(w,h)/390));
+function size(){const d=window.devicePixelRatio||1,w=innerWidth*d,h=innerHeight*d;
+  const n=Math.max(2,Math.round(Math.min(w,h)/390));K=near?n:n-1; // two views only: wide (default) and close
   vw=Math.ceil(w/K);vh=Math.ceil(h/K);cv.width=dk.width=vw;cv.height=dk.height=vh;g.imageSmoothingEnabled=false}
-addEventListener('resize',()=>size(0));
+addEventListener('resize',()=>size());
 // input
 let st=null;const keys={};
 const show=(e,x,y)=>{e.style.display='block';e.style.left=x+'px';e.style.top=y+'px'};
@@ -39,7 +39,7 @@ addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=1;$('tip').style.opacit
 document.addEventListener('contextmenu',e=>e.preventDefault());
 $('day').onclick=()=>{night=!night;$('day').textContent=night?'Day':'Night'};
 $('lamp').onclick=()=>{lit=!lit;$('lamp').textContent=lit?'Light off':'Light on'};
-$('in').onclick=()=>size(1);$('out').onclick=()=>size(-1);
+$('zoom').onclick=()=>{near=!near;$('zoom').textContent=near?'Zoom out':'Zoom in';size()};
 function blocked(x,y){if(x<40||y<70||x>GW-40||y>GH-20)return true;const[u,v]=uv(x,y);
   if(u>-SHOP.n-9&&u<9&&v>-SHOP.n-9&&v<9)return true;
   return LAMPS.some(l=>Math.hypot(x-l.x,(y-l.y)*2)<9)}
@@ -89,5 +89,5 @@ function draw(now){
   }
 }
 let last=0;function loop(t){const dt=Math.min(.05,(t-last)/1000);last=t;step(dt);draw(t);requestAnimationFrame(loop)}
-function start(){size(0);window.ready=1;requestAnimationFrame(loop)}
+function start(){size();window.ready=1;requestAnimationFrame(loop)}
 </script></body></html>

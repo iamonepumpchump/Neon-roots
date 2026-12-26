@@ -31,10 +31,10 @@ for y in range(shop.height):
         if a and r>150 and r-bb>50 and y>150 and x>100: ep[x,y]=(255,150,100,255)
         if a and bb>120 and bb-r>40: ep[x,y]=(120,240,228,255)
 # --- ground
-random.seed(11); W,H=1400,900; FX,FY=700,470
+random.seed(11); W,H=2200,1800; FX,FY=1100,900
 g=Image.new('RGB',(W,H)); gp=g.load()
 AS=[(56,55,64),(52,51,60),(60,59,67)]; PV=[(98,88,86),(92,83,82),(104,93,90)]
-blot=[(random.randrange(W),random.randrange(H),random.randrange(18,60),random.choice((-6,-4,5))) for _ in range(90)]
+blot=[(random.randrange(W),random.randrange(H),random.randrange(18,60),random.choice((-6,-4,5))) for _ in range(280)]
 sh=[[0]*W for _ in range(H)]
 for cx,cy,r,d in blot:
     for y in range(max(0,cy-r//2),min(H,cy+r//2)):
@@ -69,13 +69,13 @@ def crack(x,y,n,col):
         d.line([(x,y),(nx,ny)],fill=col)
         if random.random()<.3: d.line([(x,y),(x+random.randint(-8,8),y+random.randint(-4,4))],fill=col)
         x,y=nx,ny
-for _ in range(70): crack(random.randrange(W),random.randrange(H),random.randint(4,10),(36,34,42))
-for _ in range(14):   # potholes
+for _ in range(220): crack(random.randrange(W),random.randrange(H),random.randint(4,10),(36,34,42))
+for _ in range(44):   # potholes
     x,y=random.randrange(W),random.randrange(H); u=(x-FX)/2+(y-FY); v=-(x-FX)/2+(y-FY)
     if road(u) or road(v):
         pts=[(x+math.cos(i/9*6.28)*random.randint(11,18),y+math.sin(i/9*6.28)*random.randint(5,8)) for i in range(9)]
         d.polygon(pts,fill=(38,36,44),outline=(24,22,30)); [crack(x,y,4,(24,22,30)) for _ in range(3)]
-for _ in range(120):  # rubble and paper, outlined
+for _ in range(370):  # rubble and paper, outlined
     x,y=random.randrange(W),random.randrange(H); w=random.randint(2,5)
     d.polygon([(x,y),(x+w,y-2),(x+w+2,y+1),(x+2,y+3)],fill=random.choice([(112,102,96),(88,80,80),(134,122,104)]),outline=(28,26,32))
 g=g.quantize(48,dither=Image.Dither.NONE)
