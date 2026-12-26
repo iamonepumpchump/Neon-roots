@@ -58,7 +58,11 @@ function wound(n){if(P.hp<=0||safe())return;n=Math.round(n);const s0=Math.min(P.
 function die(){stopMed();P.hp=0;P.on=false;cast=null;const[u,v]=hu(),b={area:AREA,u,v,until:Date.now()+180e3,m:{},gear:sack.gear,cards:sack.cards};let any=Object.keys(sack.gear).length||sack.cards.green+sack.cards.blue+sack.cards.red;for(const q of LOOT){if(sack[q])any=1;b.m[q]=sack[q];sack[q]=0}
  sack.gear={};sack.cards={green:0,blue:0,red:0};if(any)sack.body=b;sack.hp=0;keep();down=1;$('fell').querySelector('span').textContent=any?'Your loot is where you fell. You have 3 minutes to get it back.':'You were not carrying anything.';$('fell').style.display='flex'}
 $('rise').onclick=()=>{sack.hp=maxHp();sack.sh=maxSh();keep();if(AREA==='uptown'){location.hash='home';location.reload()}else location.href='look.html#home'};
-function body(){const b=sack.body;if(!b)return;if(Date.now()>b.until){delete sack.body;toast('Your dropped loot is gone','#ff7a6a');return keep()}if(b.area!==AREA||down)return;const h=hu();if(dT(h,[b.u,b.v])<1.4){delete sack.body;for(const q in b.m)sack[q]+=b.m[q];for(const i in b.gear)sack.gear[i]=(sack.gear[i]||0)+b.gear[i];for(const i in b.cards)sack.cards[i]+=b.cards[i];toast('You got your loot back','#58d07a');keep()}}
+// PICKING UP: walk onto it and stop. The hero ducks down, then it is yours. Moving or fighting stops it
+const GRAB={reach:1.2,time:.5};
+function grab(dt,h){const b=sack.body,mine=b&&b.area===AREA&&dT(h,[b.u,b.v])<GRAB.reach,near=piles.filter(p=>p.t>0&&dT(h,[p.u,p.v])<GRAB.reach);
+ if(hero.st||hero.auto>0||P.on||P.lunge>0||down||!(mine||near.length)){P.kneel=0;return}P.kneel=(P.kneel||0)+dt;if(P.kneel<GRAB.time+.12)return;P.kneel=0;if(mine)P.mine=1;for(const p of near){p.t=0;gain(p.m)}}
+function body(){const b=sack.body;if(!b)return;if(Date.now()>b.until){delete sack.body;toast('Your dropped loot is gone','#ff7a6a');return keep()}if(b.area!==AREA||down)return;if(P.mine){P.mine=0;delete sack.body;for(const q in b.m)sack[q]+=b.m[q];for(const i in b.gear)sack.gear[i]=(sack.gear[i]||0)+b.gear[i];for(const i in b.cards)sack.cards[i]+=b.cards[i];toast('You got your loot back','#58d07a');keep()}}
 // bandages bring back health, energy packs bring back shields. Both take a moment: you can sneak while using one, but not run.
 // Fighting or tapping again stops it, and the item is only spent when it finishes. Test numbers
 const MED={band:{n:'Bandage',i:'✚',much:.35,time:3,el:'med0',c:'#8ff0b0'},pack:{n:'Energy',i:'⚡',much:.5,time:2.5,el:'med1',c:'#5ab4ff'}};
@@ -89,7 +93,7 @@ const KEY={1:0,2:1,3:2,4:3,q:4,r:5};addEventListener('keydown',e=>{if(e.repeat)r
 const QUIET=.6,COVER={reach:20,miss:.8,hidden:2};
 function ducking(dt){const was=P.cover;if(hero.st||hero.auto>0||P.lunge>0||safe()||down){P.still=0;P.cover=null;return}P.still=(P.still||0)+dt;if(P.still<.25)return;const[u,v]=hu();let best=null,bd=COVER.reach;
  for(const b of PROPS){const du=Math.max(b.u0-u,0,u-b.u1),dv=Math.max(b.v0-v,0,v-b.v1),d=Math.hypot(du,dv);if(d<bd){bd=d;best=b}}
- if(!best){P.cover=null;return}const du=Math.max(best.u0,Math.min(best.u1,u))-u,dv=Math.max(best.v0,Math.min(best.v1,v))-v,m=Math.hypot(du,dv);if(!m){P.cover=null;return}P.cover=[du/m,dv/m];if(!was)pop(u,v,'In cover','#cfd6e6')}
+ if(!best){P.cover=null;return}const du=Math.max(best.u0,Math.min(best.u1,u))-u,dv=Math.max(best.v0,Math.min(best.v1,v))-v,m=Math.hypot(du,dv);if(!m){P.cover=null;return}P.cover=[du/m,dv/m];if(!was&&!P.kneel)pop(u,v,'In cover','#cfd6e6')}
 const behind=f=>{if(!P.cover)return false;const[u,v]=hu(),d=Math.hypot(f.u-u,f.v-v)||1;return((f.u-u)*P.cover[0]+(f.v-v)*P.cover[1])/d>.35};
 function hitHero(f,n){if(behind(f)&&Math.random()<COVER.miss){const[u,v]=hu();pop(u,v,'Miss','#cfd6e6');return}wound(n)}
 const steps=(o,u,v,dt)=>{o.step=(o.step||0)-dt;if(o.step<=0){o.step=.32;pops.push({ring:.55,u,v,c:'#e9e2d6',a:.6,m:.6,faint:1})}};
@@ -109,7 +113,7 @@ function fight(dt){P.shake=Math.max(0,(P.shake||0)-dt);if(P.stop>0){P.stop-=dt;f
     if(d<=k.reach&&f.cd<=0&&eye){f.wind=(f.wind||0)+dt;if(f.wind>(k.elite?.7:.32)){f.wind=0;f.cd=k.elite?1.6:k.shoots?1.8:1.1;f.lunge=.2;if(k.shoots)pops.push({trail:[f.u,f.v,h[0],h[1]],a:.16,m:.16,c:'#ff8a5a',thin:1});hitHero(f,k.dmg*(1+.08*(f.lv-1)));if(P.hp<=0)return}}else f.wind=0}
   else if(far>.3){const e=far*T,du=(f.hu-f.u)/e,dv=(f.hv-f.v)/e;f.dir=heading(du-dv,(du+dv)/2);slide(f,du*sp*.8,dv*sp*.8,k.air?(u,v)=>danger(u,v):mobFree);f.go=1;f.t+=dt*6;f.hp=Math.min(f.max,f.hp+f.max*.3*dt)}}
  for(const s of shots){const n=13*T*dt;s.u+=s.du*n;s.v+=s.dv*n;s.left-=n;if(WALLS.some(x=>s.u>x.u0&&s.u<x.u1&&s.v>x.v0&&s.v<x.v1)){s.left=0;continue}for(const f of up())if(!s.seen.has(f)&&Math.hypot(f.u-s.u,f.v-s.v)<(s.big?24:17)){s.seen.add(f);affect(f,s.s,s.d)}}shots=shots.filter(s=>s.left>0);
- for(const p of piles){p.t-=dt;if(dT(h,[p.u,p.v])<2.6){p.t=0;gain(p.m)}}piles=piles.filter(p=>p.t>0);body();for(const p of pops){p.a-=dt;if(p.z)p.z+=26*dt}pops=pops.filter(p=>p.a>0);
+ for(const p of piles)p.t-=dt;grab(dt,h);piles=piles.filter(p=>p.t>0);body();for(const p of pops){p.a-=dt;if(p.z)p.z+=26*dt}pops=pops.filter(p=>p.a>0);
  if((P.saved=(P.saved||0)+dt)>2){P.saved=0;sack.hp=Math.round(P.hp);sack.sh=Math.round(P.sh);keep()}}
 // drawing: ground marks go under people, numbers and bars on a sharp layer above
 const ov=$('ov'),og=ov.getContext('2d');
