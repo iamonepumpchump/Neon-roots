@@ -15,7 +15,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;image-rendering:pixelated}
 .tag{position:fixed;left:0;top:0;color:#fff;font:600 13px system-ui,sans-serif;text-shadow:0 1px 2px #000,0 0 3px #000;white-space:nowrap;pointer-events:none}
 #bench{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom));width:min(560px,94vw);max-height:78vh;display:none;flex-direction:column;background:#1b1922f2;border:3px solid #0b090e;border-radius:10px;color:#e9e2d6;font:500 14px/1.3 system-ui,sans-serif;z-index:3;touch-action:pan-y}
 #top{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 12px;border-bottom:2px solid #0b090e}#top b{font-size:16px;display:block}#have{color:#b9b0c4;font-size:13px}
-#list{overflow-y:auto;padding:4px 12px 12px;touch-action:pan-y;-webkit-overflow-scrolling:touch}.row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0 9px 10px;border-left:4px solid var(--c);margin-top:8px}.row b{display:block}.row span{color:#b9b0c4;font-size:13px}.row>div:last-child{display:flex;flex-direction:column;gap:6px}
+button{touch-action:manipulation}#list{overflow-y:auto;padding:4px 12px 12px;touch-action:pan-y;-webkit-overflow-scrolling:touch}.row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0 9px 10px;border-left:4px solid var(--c);margin-top:8px}.row b{display:block}.row span{color:#b9b0c4;font-size:13px}.row>div:last-child{display:flex;flex-direction:column;gap:6px}
 #bench button{min-height:44px;min-width:84px;padding:0 12px;border-radius:8px;border:2px solid #0b090e;background:#d08a3c;color:#16131b;font:700 13px system-ui,sans-serif}#bench button:disabled{background:#3a3644;color:#8f879b}#shut{background:#3a3644!important;color:#e9e2d6!important}
 #got{z-index:4}
 #ov{pointer-events:none;image-rendering:auto}
@@ -156,7 +156,15 @@ const tagEl=TAGS.map(t=>{const e=document.createElement('div');e.className='tag'
 function size(){const d=window.devicePixelRatio||1,w=innerWidth*d,h=innerHeight*d;
   const n=Math.max(1,Math.round(Math.min(w,h)/390));K=near?n+1:n; // LOCKED: 3 by default, 4 as the zoom
   vw=Math.ceil(w/K);vh=Math.ceil(h/K);cv.width=dk.width=emc.width=vw;cv.height=dk.height=emc.height=vh;eg.imageSmoothingEnabled=false;const o=$('ov');o.width=vw*K;o.height=vh*K;g.imageSmoothingEnabled=false}
-addEventListener('resize',()=>size());
+/* the phone browser must never zoom the page: not by pinch, and not by quick taps on the buttons.
+   If a page is already zoomed, a pinch is let through so the player can get back out */
+const zoomed=()=>!!window.visualViewport&&visualViewport.scale>1.01,holdZoom=e=>{if(!zoomed()&&e.cancelable)e.preventDefault()};
+for(const t of['gesturestart','gesturechange','dblclick'])document.addEventListener(t,holdZoom,{passive:false});
+for(const t of['touchstart','touchmove'])document.addEventListener(t,e=>{if(e.touches.length>1)holdZoom(e)},{passive:false});
+let tapped=0;document.addEventListener('touchend',e=>{const n=performance.now(),quick=n-tapped<400;tapped=n;const el=e.target.closest&&e.target.closest('button:not(.b):not(#use)');
+  if(!el){if(!(e.target.closest&&e.target.closest('#bench'))&&e.cancelable)e.preventDefault()}
+  else if(quick&&e.cancelable){e.preventDefault();if(!el.disabled)el.click()}},{passive:false});
+const refit=()=>{if(!zoomed())size()};addEventListener('resize',refit);if(window.visualViewport)visualViewport.addEventListener('resize',refit);
 // input
 let st=null;const keys={};
 const show=(e,x,y)=>{e.style.display='block';e.style.left=x+'px';e.style.top=y+'px'};
