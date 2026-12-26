@@ -5,7 +5,7 @@ with sync_playwright() as p:
     # an old save, from before colors existed, must carry over
     g.add_init_script("""if(!localStorage.seeded){localStorage.seeded=1;localStorage.setItem('nrlook1',JSON.stringify({scrap:200,chips:60,credits:5,junk:9,dry:0,fish:0,weed:0,cut:0,broth:0,data:90,gdry:0,gear:{bow:2,riot:1},known:{pipe:1},cards:{green:1,blue:0,red:0},eq:{weapon:'cutter',chest:'vest',boots:'shoes',head:'hood'},lv:3,xp:10,bank:{scrap:4},hp:200}))}""")
     g.goto(U+'docks.html'); g.wait_for_function('window.ready',timeout=60000); g.wait_for_timeout(400)
-    print('carried over',g.evaluate("[sack.eq,sack.gear,sack.band,sack.pack,sack.lv,maxHp(),maxSh(),P.sh]"))
+    print('carried over',g.evaluate("[sack.eq,sack.gear,sack.band,sack.pack,maxHp(),maxSh(),P.sh]"))
     print('rolls',g.evaluate("[0,1,2,3].map(r=>{const s=new Set(),m=new Set();for(let i=0;i<3000;i++){const x=info(roll('bow',r));s.add(x.sh);m.add(x.mods)}return[[...s].sort(),[...m].sort()]})"))
     print('full outfit % of health',g.evaluate("(()=>{const e=sack.eq,o=[];for(const s of[1.5,2.5,3,3.5,4,4.5]){sack.eq=Object.fromEntries(SLOTS.map(k=>[k,info(e[k]).id+'|0|'+s+'|1']));o.push(+(100*maxSh()/maxHp()).toFixed(1))}sack.eq=e;return o})()"))
     q="hero.x=X(1422,540);hero.y=Y(1422,540);foes.forEach(f=>f.live=0);foes.length=0;"

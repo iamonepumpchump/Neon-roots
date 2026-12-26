@@ -10,12 +10,12 @@ with sync_playwright() as p:
     g.evaluate('window.free=(a,b)=>{for(let i=0;i<900;i++){const r=70+i*.3,u=a+Math.cos(i*2.4)*r,v=b+Math.sin(i*2.4)*r;if(!blocked(X(u,v),Y(u,v)))return[u,v]}}')
     spot=lambda a,b:put(*g.evaluate(f'free({a},{b})'))
     # light off halves notice range
-    print('notice',g.evaluate("""(()=>{const r={};for(const L of[true,false]){lit=L;night=true;let far=0;for(let d=1;d<9;d+=.25){foes.forEach(f=>{f.mad=0;f.look=0;f.u=f.hu;f.v=f.hv;f.dead=0});const f=foes.find(f=>f.kind==='stray'&&f.lv===1);hero.x=X(f.hu+d*T,f.hv);hero.y=Y(f.hu+d*T,f.hv);fight(.001);if(f.mad)far=d}r[L]=far}lit=true;return r})()"""))
+    print('notice',g.evaluate("""(()=>{const r={};for(const L of[true,false]){lit=L;night=true;let far=0;for(let d=1;d<9;d+=.25){foes.forEach(f=>{f.mad=0;f.look=0;f.u=f.hu;f.v=f.hv;f.dead=0});const f=foes.find(f=>f.kind==='stray'&&!f.tough);hero.x=X(f.hu+d*T,f.hv);hero.y=Y(f.hu+d*T,f.hv);fight(.001);if(f.mad)far=d}r[L]=far}lit=true;return r})()"""))
     g.evaluate("foes.forEach(f=>{f.mad=0;f.u=f.hu;f.v=f.hv})")
     # real button: hold attack against the first pack
     spot(850,262); g.wait_for_timeout(300); r=g.evaluate("(()=>{const r=atk.getBoundingClientRect();return[r.x+40,r.y+40]})()".replace('atk','document.getElementById("atk")'))
     g.mouse.move(*r); g.mouse.down(); g.wait_for_timeout(900); g.screenshot(path='c1.jpg',type='jpeg'); g.wait_for_timeout(700); g.screenshot(path='c2.jpg',type='jpeg')
-    g.wait_for_timeout(6000); g.mouse.up(); print('after 8s attack only: hp',g.evaluate("[P.hp,sack.lv,sack.xp,foes.filter(f=>f.dead).length,sack.data,sack.scrap,sack.junk]"))
+    g.wait_for_timeout(6000); g.mouse.up(); print('after 8s attack only: hp',g.evaluate("[P.hp,foes.filter(f=>f.dead).length,sack.data,sack.scrap,sack.junk]"))
     # drag aim a dash, then cancel
     q=g.evaluate("(()=>{const r=document.getElementById('a1').getBoundingClientRect();return[r.x+28,r.y+28]})()")
     x0=g.evaluate("[hero.x,hero.y,P.cd[1]]"); g.evaluate("P.cd.fill(0)"); g.mouse.move(*q); g.mouse.down(); g.mouse.move(q[0]-60,q[1]-20); g.wait_for_timeout(300); g.screenshot(path='c3.jpg',type='jpeg'); g.mouse.up(); print('dash moved',x0,g.evaluate("[hero.x,hero.y,P.cd[1]]"))
@@ -34,7 +34,7 @@ with sync_playwright() as p:
     print('ms',g.evaluate("(()=>{hero.x=X(800,262);hero.y=Y(800,262);const a=performance.now();for(let i=0;i<40;i++){P.hp=200;live(.016);fight(.016);draw(i*16)}g.getImageData(0,0,1,1);return (performance.now()-a)/40})()"))
     g.set_viewport_size({'width':390,'height':844}); g.evaluate("P.hp=maxHp()"); spot(850,262); g.wait_for_timeout(700); g.screenshot(path='c9.jpg',type='jpeg')
     # balance: hold attack only vs each pack, by level
-    print('balance',g.evaluate("""(()=>{const o=[];for(const[lv,u,v]of[[1,850,262],[2,600,290],[3,200,284],[4,800,1030],[5,300,945]].map(([l,a,b])=>[l,...free(a,b)])){sack.lv=lv;sack.xp=0;foes.forEach(f=>{f.dead=0;f.hp=f.max;f.u=f.hu;f.v=f.hv;f.mad=0});hero.x=X(u,v);hero.y=Y(u,v);P.hp=maxHp();target=null;P.on=true;down=0;let t=0,min=1e9;const die0=die;while(t<40&&P.hp>0){let k=foes.filter(f=>f.mad&&!f.dead).length;fight(.033);t+=.033;min=Math.min(min,P.hp);if(t>4&&!foes.some(f=>f.mad&&!f.dead))break}o.push([lv,'time '+t.toFixed(1),'low '+Math.round(min),'of '+maxHp()]);down=0}return o})()"""))
+    print('balance',g.evaluate("""(()=>{const o=[];for(const[lv,u,v]of[[1,850,262],[2,600,290],[3,200,284],[4,800,1030],[5,300,945]].map(([l,a,b])=>[l,...free(a,b)])){foes.forEach(f=>{f.dead=0;f.hp=f.max;f.u=f.hu;f.v=f.hv;f.mad=0});hero.x=X(u,v);hero.y=Y(u,v);P.hp=maxHp();target=null;P.on=true;down=0;let t=0,min=1e9;const die0=die;while(t<40&&P.hp>0){let k=foes.filter(f=>f.mad&&!f.dead).length;fight(.033);t+=.033;min=Math.min(min,P.hp);if(t>4&&!foes.some(f=>f.mad&&!f.dead))break}o.push(['pack '+lv,'time '+t.toFixed(1),'low '+Math.round(min),'of '+maxHp()]);down=0}return o})()"""))
     print(er); b.close()
 from PIL import Image
 o=Image.new('RGB',(1700,1600))
