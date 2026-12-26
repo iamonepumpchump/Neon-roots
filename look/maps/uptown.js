@@ -28,7 +28,7 @@ const zone=(u,v)=>danger(u,v)?'Back alley · mob area':u>=0&&u<440&&v>=0&&v<440?
 const CABLES=[[[-73,20,200],[63,-60,200],18],[[190,-60,196],[278,-60,196],10],[[405,-60,190],[555,50,190],14],[[520,352,70],[664,352,70],12],[[520,488,70],[664,352,70],14]];
 const HOLO=[[532,350,92,70,40,1,0],[455,30,96,58,38,0,1],[-222,120,92,54,36,1,2]];
 const STEAM=[[-100,120],[200,-240],[500,-300],[330,560],[660,180],[-340,-60],[-300,255]];
-const COUNT=[8,8,4,4,4,4,3,3,2,3,0,3,4,2],START=location.hash==='#docks'?[-395,223]:location.hash==='#home'?[600,112]:[220,120],SPOTS=[{kind:'bench',u:-64,v:426},{kind:'locker',u:618,v:86}];
+const COUNT=[3,3,1,1,1,1,1,1,1,1,0,1,2,1],START=location.hash==='#docks'?[-395,223]:location.hash==='#home'?[600,112]:[220,120],SPOTS=[{kind:'bench',u:-64,v:426},{kind:'locker',u:618,v:86}];
 const water=()=>false,backlit=b=>b.v1===-346?1:b.u1===-456?2:0,doored=b=>b.v1>-60&&b.u1>-80&&b.v1<740&&b.u1<900,TRAFFIC=1,ODDS=[.5,.07];
 const EXITS=[{at:(u,v)=>u<-430&&v>164&&v<282,to:'docks.html'}];
 // [kind, level, u, v, only at night]
