@@ -186,6 +186,7 @@ $('zoom').onclick=()=>{near=!near;$('zoom').textContent=near?'Zoom out':'Zoom in
 function blocked(x,y){const[u,v]=uv(x,y);if(u<LIM.u0||u>LIM.u1||v<LIM.v0||v>LIM.v1||water(u,v,7))return true;
   return BOX.some(b=>!b.open&&u>b.u0-9&&u<b.u1+9&&v>b.v0-9&&v<b.v1+9)||LAMPS.some(l=>Math.abs(u-l.u)<8&&Math.abs(v-l.v)<8)||PROPS.some(l=>u>l.u0-5&&u<l.u1+5&&v>l.v0-5&&v<l.v1+5)}
 function step(dt){
+  if(P.root>0){P.root-=dt;return} // planted by a swing
   let x=0,y=0,m=0;if(st){x=st.dx;y=st.dy;m=Math.hypot(x,y)}
   const k=keys,kx=(k.d||k.arrowright?1:0)-(k.a||k.arrowleft?1:0),ky=(k.s||k.arrowdown?1:0)-(k.w||k.arrowup?1:0);
   if(kx||ky){x=kx;y=ky;m=k.shift?1:.5}
@@ -336,7 +337,7 @@ const SLOTS=['weapon','head','chest','gloves','boots'],worn=s=>GEARS[info(sack.e
 let AB=[];const loadout=()=>AB=[...wep().sk,first('boots'),wep().ult,first('chest'),first('head')];loadout();
 const maxHp=()=>200+SLOTS.reduce((n,s)=>n+((worn(s)||{}).hp||0),0),power=()=>P.rage>0?1.35:1; // FIXED STATS: nobody levels up health or damage. Power comes from gear, shields and skill
 const maxSh=()=>Math.round(maxHp()*SHIELD*SLOTS.reduce((n,s)=>n+info(sack.eq[s]).sh,0));
-const P={hp:0,use:null,cd:[0,0,0,0,0,0],swing:0,shield:0,shieldT:0,rage:0,hurt:-9,fx:.7,fy:.7,on:false,lunge:0};P.hp=Math.min(maxHp(),sack.hp||maxHp());P.sh=Math.min(maxSh(),sack.sh??maxSh());
+const P={hp:0,use:null,root:0,cd:[0,0,0,0,0,0],swing:0,shield:0,shieldT:0,rage:0,hurt:-9,fx:.7,fy:.7,on:false,lunge:0};P.hp=Math.min(maxHp(),sack.hp||maxHp());P.sh=Math.min(maxSh(),sack.sh??maxSh());
 let foes=[],shots=[],pops=[],piles=[],target=null,manual=null,cast=null,clk=0,down=0;
 const hu=()=>uv(hero.x,hero.y),dT=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1])/T,up=()=>foes.filter(f=>!f.dead&&f.live);
 const pop=(u,v,t,c,big)=>pops.push({u,v,t,c,big,a:.9,z:64}),ring=(u,v,r,c,a=.35)=>pops.push({ring:r,u,v,c,a,m:a});
@@ -413,13 +414,16 @@ function ducking(dt){const was=P.cover;if(hero.st||hero.auto>0||P.lunge>0||safe(
 const behind=f=>{if(!P.cover)return false;const[u,v]=hu(),d=Math.hypot(f.u-u,f.v-v)||1;return((f.u-u)*P.cover[0]+(f.v-v)*P.cover[1])/d>.35};
 function hitHero(f,n){if(behind(f)&&Math.random()<COVER.miss){const[u,v]=hu();pop(u,v,'Miss','#cfd6e6');snd('miss');return}wound(n)}
 const steps=(o,u,v,dt)=>{o.step=(o.step||0)-dt;if(o.step<=0){o.step=.32;pops.push({ring:.55,u,v,c:'#e9e2d6',a:.6,m:.6,faint:1})}};
+// every swing or shot plants your feet. With the pause on contact that is about a tenth of a second, or a fifth on the big third hit
+// Guns and bows plant you a little longer: about a fifth, or three tenths on the third shot
+const PLANT={swing:[.06,.1],shot:[.14,.2]};
 function fight(dt){P.ouch=(P.ouch||0)-dt;if(P.stop>0){P.stop-=dt;dt*=.04}else if(P.slow>0){P.slow-=dt;dt*=.4}fly(dt);clk+=dt;if(down)return;let h=hu();const calm=safe();P.swing-=dt;P.lunge-=dt;P.shieldT-=dt;P.rage-=dt;P.speed=(P.speed||0)-dt;if(P.shieldT<=0)P.shield=0;for(let i=0;i<6;i++)P.cd[i]=Math.max(0,P.cd[i]-dt);if(hero.st&&!P.on){const a=hero.dir,s=[[1,1],[1,0],[1,-1],[0,-1],[-1,-1],[-1,0],[-1,1],[0,1]][a],m=Math.hypot(...s);P.fx=s[0]/m;P.fy=s[1]/m}
  const M=maxHp();const S=maxSh();if(calm){P.hp=Math.min(M,P.hp+50*dt);P.sh=Math.min(S,P.sh+50*dt)} // nothing comes back by itself in the danger zones
  healing(dt);
  if(target&&(target.dead||!target.live||dT(h,[target.u,target.v])>11))target=manual=null;
  if(P.on){if(calm)noFight();else{if(!target)target=pick(7);if(target){const w=wep(),d=dT(h,[target.u,target.v]),du=(target.u-h[0])/(d*T||1),dv=(target.v-h[1])/(d*T||1),reach=w.range+(KINDS[target.kind].big?.4:0);
    if(d>reach||w.range>2.9&&!sees2(h,[target.u,target.v])){if(!st&&!hero.st){const o={u:h[0],v:h[1],side:P.side};slide(o,du*4*T*dt,dv*4*T*dt,heroFree);P.side=o.side;hero.x=X(o.u,o.v);hero.y=Y(o.u,o.v);face(du,dv);hero.auto=.12}}
-   else if(P.swing<=0){P.combo=clk-(P.beat||-9)<w.rate+.7?((P.combo||0)+1)%3:0;P.beat=clk;const big=P.combo===2,dir=P.combo===1?-1:1;P.swing=w.rate;P.lunge=big?SWING*1.25:SWING;face(du,dv);P.sw=[Math.atan2((du+dv)/2,du-dv),dir,big];
+   else if(P.swing<=0){P.combo=clk-(P.beat||-9)<w.rate+.7?((P.combo||0)+1)%3:0;P.beat=clk;const big=P.combo===2,dir=P.combo===1?-1:1;P.swing=w.rate;P.lunge=big?SWING*1.25:SWING;face(du,dv);P.root=(w.range>=5?PLANT.shot:PLANT.swing)[big?1:0];P.sw=[Math.atan2((du+dv)/2,du-dv),dir,big];
     // chain damage averages out to the same as before: two quick hits, then a big one
     const n=(14+(w.atk||0))*power()*w.mult*[.85,.85,1.3][P.combo];if(w.range>2.9){snd('gun');pops.push({trail:[h[0],h[1],target.u,target.v],a:.12,m:.12,c:'#ffe9b8',thin:1},{flare:1,u:h[0]+du*16,v:h[1]+dv*16,z:28,a:.07,m:.07})}else{snd(big?'swingBig':'swing');pops.push({arc:[h[0],h[1],du,dv,w.range,dir,big],a:big?.26:.2,m:big?.26:.2})}
     if(d>1.1&&w.range<2.9){const o={u:h[0],v:h[1]};if(heroFree(o.u+du*7,o.v+dv*7)){hero.x=X(o.u+du*7,o.v+dv*7);hero.y=Y(o.u+du*7,o.v+dv*7)}}strike(target,n,null,big)}}}}

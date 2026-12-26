@@ -150,6 +150,7 @@ $('zoom').onclick=()=>{near=!near;$('zoom').textContent=near?'Zoom out':'Zoom in
 function blocked(x,y){const[u,v]=uv(x,y);if(u<LIM.u0||u>LIM.u1||v<LIM.v0||v>LIM.v1||water(u,v,7))return true;
   return BOX.some(b=>!b.open&&u>b.u0-9&&u<b.u1+9&&v>b.v0-9&&v<b.v1+9)||LAMPS.some(l=>Math.abs(u-l.u)<8&&Math.abs(v-l.v)<8)||PROPS.some(l=>u>l.u0-5&&u<l.u1+5&&v>l.v0-5&&v<l.v1+5)}
 function step(dt){
+  if(P.root>0){P.root-=dt;return} // planted by a swing
   let x=0,y=0,m=0;if(st){x=st.dx;y=st.dy;m=Math.hypot(x,y)}
   const k=keys,kx=(k.d||k.arrowright?1:0)-(k.a||k.arrowleft?1:0),ky=(k.s||k.arrowdown?1:0)-(k.w||k.arrowup?1:0);
   if(kx||ky){x=kx;y=ky;m=k.shift?1:.5}
