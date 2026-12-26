@@ -21,7 +21,9 @@ html{touch-action:manipulation;overflow:hidden;-webkit-text-size-adjust:100%}
 #xpbar{height:6px;background:#fff2;border-radius:3px;margin-bottom:4px}#xpbar i{display:block;height:100%;background:#7fffb0;border-radius:3px}
 .b{position:fixed;border-radius:50%;background:#2a2a40dd;border:2px solid #8a8ab0;color:#fff;font:600 12px system-ui;touch-action:none;display:flex;align-items:center;justify-content:center;flex-direction:column;overflow:hidden}
 .b i{position:absolute;inset:0;border-radius:50%;pointer-events:none}.b b{position:relative;font-size:16px}
-#joy{left:8px;bottom:20px;width:100px;height:100px}
+#joy{left:8px;bottom:20px;width:100px;height:100px;pointer-events:none}
+/* floating stick: touch anywhere in the lower left and it comes to your thumb; the buttons sit above this area */
+#zone{position:fixed;left:0;bottom:0;width:50%;height:55%;touch-action:none}
 #knob{position:absolute;left:25px;top:25px;width:46px;height:46px;border-radius:50%;background:#dde;pointer-events:none}
 #atk{right:14px;bottom:24px;width:86px;height:86px;border-color:#ff5a8a}
 /* fixed Wild Rift layout: keep these positions */
@@ -49,6 +51,7 @@ html{touch-action:manipulation;overflow:hidden;-webkit-text-size-adjust:100%}
 <div id="cancel">Cancel</div>
 <button id="gbtn">Gear</button>
 <div id="gear"></div>
+<div id="zone"></div>
 <div id="joy" class="b"><span id="knob"></span></div>
 <button id="atk" class="b"><b>⚔</b>Attack</button>
 <button id="a0" class="b s"></button><button id="a1" class="b s"></button><button id="a2" class="b s"></button><button id="a3" class="b s ult"></button><button id="a4" class="b s"></button><button id="a5" class="b s"></button>
@@ -282,9 +285,10 @@ function gather(dt){for(const d of [...drops]){d.age+=dt;if(d.age>(d.rar>1?300:1
 function drawDrop(d){const [x,y]=iso(d.x,d.y,hAt(d.x,d.y)),c=RARITY[d.rar][1],b=Math.sin(clock*4+d.x)*2;
  g.shadowColor=c;g.shadowBlur=10;poly([[x,y-17+b],[x+7,y-10+b],[x,y-3+b],[x-7,y-10+b]],c,'#101018');g.shadowBlur=0;
  if((d.rar<(G.auto||0)||weight()+dropWeight(d)>CAP)&&dist(P,d)<=REACH){g.fillStyle=c;g.font='bold 11px system-ui';g.textAlign='center';g.fillText('Tap: '+dropName(d),x,y-22)}}
-cv.addEventListener('pointerdown',e=>{if(paused||!drops.length)return;const W=innerWidth,Hh=innerHeight,[cx,cy]=iso(P.x,P.y,hAt(P.x,P.y));let best=null,bd=40;
+function tapLoot(e){if(paused||!drops.length)return;const W=innerWidth,Hh=innerHeight,[cx,cy]=iso(P.x,P.y,hAt(P.x,P.y));let best=null,bd=40;
  for(const d of drops){if(!seen(d.x,d.y,d.fl))continue;const [x,y]=iso(d.x,d.y,hAt(d.x,d.y)),m=Math.hypot(W/2+zoom*(x-cx)-e.clientX,Hh*(.42+(zoom-1)*.3)+zoom*(y-10-cy)-e.clientY);if(m<bd){bd=m;best=d}}
- if(!best)return;e.preventDefault();if(dist(P,best)<=REACH&&level(P,best))take(best);else fx.push({x:P.x,y:P.y,t:'Get closer to pick that up',c:'#fff',a:1.2})});
+ if(!best)return;e.preventDefault();if(dist(P,best)<=REACH&&level(P,best))take(best);else fx.push({x:P.x,y:P.y,t:'Get closer to pick that up',c:'#fff',a:1.2})}
+cv.addEventListener('pointerdown',tapLoot);
 let paused=false;
 function gearUI(){paused=true;holding=false;stick=null;$('knob').style.transform='';const box=$('gear'),top=box.scrollTop;box.style.display='block';box.textContent='';
  const add=(tag,text,par=box,cls)=>{const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;par.append(e);return e};
@@ -416,14 +420,15 @@ function letGo(e){for(const end of held_down)end(e)}
 for(const n of ['pointerup','pointercancel'])addEventListener(n,letGo,true);
 for(const n of ['touchend','touchcancel'])addEventListener(n,e=>{if(!e.touches.length)setTimeout(letGo,0)});
 addEventListener('blur',()=>letGo());addEventListener('pagehide',()=>{letGo();save()});document.addEventListener('visibilitychange',()=>{if(document.hidden)letGo()});
-function control(el,down,drag,up){let id=null,cx,cy;
- el.addEventListener('pointerdown',e=>{if(id!==null){id=null;up(true,e)}e.preventDefault();id=e.pointerId;try{el.setPointerCapture(id)}catch(x){}const r=el.getBoundingClientRect();cx=r.left+r.width/2;cy=r.top+r.height/2;down(e.clientX-cx,e.clientY-cy,e)});
+function control(el,down,drag,up,origin){let id=null,cx,cy;
+ el.addEventListener('pointerdown',e=>{if(id!==null){id=null;up(true,e)}e.preventDefault();id=e.pointerId;try{el.setPointerCapture(id)}catch(x){}const r=el.getBoundingClientRect();cx=r.left+r.width/2;cy=r.top+r.height/2;if(origin)[cx,cy]=origin(e);down(e.clientX-cx,e.clientY-cy,e)});
  el.addEventListener('pointermove',e=>{if(e.pointerId===id)drag(e.clientX-cx,e.clientY-cy,e)});
  const end=e=>{if(id===null||e&&e.pointerId!==undefined&&e.pointerId!==id)return;id=null;up(!e||e.type!=='pointerup',e)};
  held_down.push(end);
  el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end);el.addEventListener('lostpointercapture',end)}
 function steer(x,y){const d=Math.hypot(x,y),k=Math.min(1,40/(d||1));$('knob').style.transform=`translate(${x*k}px,${y*k}px)`;stick=d>10?toWorld(x,y):null}
-control($('joy'),steer,steer,()=>{stick=null;$('knob').style.transform=''});
+const park=()=>{const j=$('joy').style;j.left=j.top=j.bottom='';stick=null;$('knob').style.transform=''};
+control($('zone'),steer,steer,park,e=>{const j=$('joy').style;j.left=e.clientX-50+'px';j.top=e.clientY-50+'px';j.bottom='auto';tapLoot(e);return[e.clientX,e.clientY]});
 /* drag Attack toward an enemy to lock on: compare directions as they look on screen */
 let pull=null;
 function choose(x,y){const m=Math.hypot(x,y);if(m<24)return;pull=[x/m,y/m];holding=false;let best=null,score=.85;
