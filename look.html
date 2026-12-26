@@ -104,7 +104,7 @@ function live(dt){for(const p of folk){p.go=false;if(p.still)continue;if(p.rest>
 const ALL=[...BOX,...LAMPS,...PROPS],ORDER=[];{const left=new Set(ALL),under=(a,b)=>(a.u1<=b.u0||a.v1<=b.v0)&&!(b.u1<=a.u0||b.v1<=a.v0);
   while(left.size){let pick=null;for(const a of left)if(![...left].some(b=>b!==a&&under(b,a))){pick=a;break}pick=pick||[...left][0];left.delete(pick);ORDER.push(pick)}}
 const danger=(u,v)=>v<-195||(u<-290||u>715)&&v<150; // alleys and beyond: mobs. Everything else is the safe inner city
-const zone=(u,v)=>danger(u,v)?'Back alley · mob area':u>=0&&u<440&&v>=0&&v<440?'The square · safe zone':'Inner city · safe zone';
+const zone=(u,v)=>danger(u,v)?'Back alley · mob area':u>=0&&u<440&&v>=0&&v<440?'Uptown square · safe zone':'Uptown · safe zone';
 const tagEl=TAGS.map(t=>{const e=document.createElement('div');e.className='tag';e.textContent=t.t;document.body.insertBefore(e,$('stick'));return e});
 function size(){const d=window.devicePixelRatio||1,w=innerWidth*d,h=innerHeight*d;
   const n=Math.max(1,Math.round(Math.min(w,h)/390));K=near?n+1:n; // LOCKED: 3 by default, 4 as the zoom
