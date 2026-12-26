@@ -79,6 +79,9 @@ const road=(x,y)=>x>=19&&x<24&&y>=20&&y<36||y>=14&&y<17&&(x<12||x>=32);
 for(let y=0;y<36;y++)for(let x=0;x<COLS;x++)if(inPlaza(x,y)||road(x,y)||y===18&&x>=5&&x<38)H[y][x]=0;
 /* buildings you walk into: the gear shop, a bar for drinks and a noodle house for food.
    Each has walls all round, a doorway in the front, a counter and a safe porch. */
+/* wide front stairs up to the north-west platform, facing the open docks */
+const southStair=(x,y)=>x>=2&&x<6&&y>=7&&y<10;
+[[7,1.5],[8,1],[9,.5]].forEach(([y,h])=>{for(let x=2;x<6;x++)H[y][x]=h});
 const VENUES=[
  {kind:'shop',name:'Gear Shop',x:15,y:0,w:9,d:8,h:6,door:19,porch:[17,24],keeper:{x:20,y:2.55,pay:[20,4.3]},counter:[[19,3],[20,3]],who:'SHOPKEEPER',coat:'#3fbf8a',floor:['#4a362a','#553f30'],wall:'#2f6470',roof:'#3a2f4a',face:['#27505a','#1d3a44']},
  {kind:'bar',name:'Bar',x:12,y:20,w:7,d:7,h:4,door:15,porch:[13,19],keeper:{x:16,y:21.55,pay:[16,23.3]},counter:[[15,22],[16,22]],who:'BARTENDER',coat:'#b44dff',floor:['#2a2238','#322945'],wall:'#4a2a5e',roof:'#2f2142',face:['#4a2660','#371c48'],sign:'THE VOLT BAR',neon:'#ff4fb0'},
@@ -140,7 +143,7 @@ const KIND={dummy:{n:'Dummy',hp:120,dmg:0,sp:0,xp:2,col:'#8d8d99',tall:30},
 const foe=(type,x,y,lv)=>{const hp=Math.round(KIND[type].hp*(1+.12*(lv-1)));return{type,lv,x:x+.5,y:y+.5,hx:x+.5,hy:y+.5,hp,max:hp,dead:0,cd:1}};
 /* packs: [type, level, spots] */
 for(const [t,lv,spots] of [['dummy',1,[[14,14],[14,17]]],
- ['drone',1,[[7,10],[6,13],[7,15]]],['drone',2,[[8,16],[10,17],[4,17]]],['drone',3,[[2,13],[3,15],[4,12]]],['heavy',4,[[9,14],[2,9]]],['heavy',5,[[3,3],[5,4]]],
+ ['drone',1,[[7,10],[6,13],[7,15]]],['drone',2,[[8,16],[10,17],[4,17]]],['drone',3,[[2,13],[3,15],[4,12]]],['heavy',4,[[9,14],[3,13]]],['heavy',5,[[3,3],[5,4]]],
  ['punk',5,[[33,8],[34,9],[33,10]]],['slinger',6,[[37,3],[38,4]]],['punk',7,[[30,2],[32,2],[34,3]]],['slinger',8,[[34,15],[36,16]]],['punk',9,[[36,8],[35,10],[36,10]]],
  /* end game: a back corner of every farming area */
  ['prime',10,[[9,1],[10,2]]],['foreman',10,[[12,1]]],['enforcer',10,[[39,14],[40,16]]],['kingpin',10,[[40,2]]]])
@@ -498,7 +501,7 @@ function poly(p,fill,stroke){g.beginPath();p.forEach((q,i)=>i?g.lineTo(...q):g.m
 let fade=null;
 function tile(x,y,h){const v=venueAt(x,y),out=v&&v!==cur();g.globalAlpha=v&&h&&v===fade?.22:1;const a=iso(x,y,h),b=iso(x+1,y,h),c=iso(x+1,y+1,h),d=iso(x,y+1,h);
  if(h){poly([d,c,iso(x+1,y+1),iso(x,y+1)],'#2c2c42','#0008');poly([c,b,iso(x+1,y),iso(x+1,y+1)],'#23233a','#0008')}
- poly([a,b,c,d],!h&&porch(x,y)?((x+y)%2?'#1f5c48':'#236852'):v?(!h?(v.id&&v.id===G.home?theme():v).floor[(x+y)%2]:out?v.roof:H[y][x]===3||H[y][x]===1.6||v.kind==='home'?(v.id&&v.id===G.home?theme():v).wall:'#7a5236'):h===2?'#55557a':h?'#4a4a6c':inPlaza(x,y)?(y<SAFE_Y?((x+y)%2?'#2b4a47':'#31534f'):((x+y)%2?'#3a3d52':'#42465e')):road(x,y)?((x+y)%2?'#41415a':'#484864'):y>18?(x<14?((x+y)%2?'#3a2f22':'#423628'):x<28?((x+y)%2?'#22362a':'#284031'):((x+y)%2?'#2b2b3f':'#32324a')):x<18?((x+y)%2?'#232c3a':'#273142'):x>24?((x+y)%2?'#32232f':'#382735'):((x+y)%2?'#23342f':'#273a34'),'#ffffff14');
+ poly([a,b,c,d],!h&&porch(x,y)?((x+y)%2?'#1f5c48':'#236852'):v?(!h?(v.id&&v.id===G.home?theme():v).floor[(x+y)%2]:out?v.roof:H[y][x]===3||H[y][x]===1.6||v.kind==='home'?(v.id&&v.id===G.home?theme():v).wall:'#7a5236'):southStair(x,y)?(h===1?'#6a6a92':'#8484ac'):h===2?'#55557a':h?'#4a4a6c':inPlaza(x,y)?(y<SAFE_Y?((x+y)%2?'#2b4a47':'#31534f'):((x+y)%2?'#3a3d52':'#42465e')):road(x,y)?((x+y)%2?'#41415a':'#484864'):y>18?(x<14?((x+y)%2?'#3a2f22':'#423628'):x<28?((x+y)%2?'#22362a':'#284031'):((x+y)%2?'#2b2b3f':'#32324a')):x<18?((x+y)%2?'#232c3a':'#273142'):x>24?((x+y)%2?'#32232f':'#382735'):((x+y)%2?'#23342f':'#273a34'),'#ffffff14');
  if(h&&out){if(v.back!==undefined&&y===v.y&&x===v.x+v.back){const [sx,sy]=iso(x+1,y,v.h);neon(v.kind==='farm'?'▼ BACK DOOR':'▼ '+v.sign,sx,sy-8,11,v.neon)}
   if(y===v.y+v.d-1)wall(v,x-v.x,false);if(x===v.x+v.w-1)wall(v,v.y+v.d-1-y,true);
   /* rooftop units */
