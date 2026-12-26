@@ -2,13 +2,14 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Neon Roots Test Arena</title>
 <meta name="claude:search" content="Neon Roots Test Arena is a grey-box isometric combat prototype. The player moves with a joystick, uses an attack button that picks a target, and aims five abilities and an ultimate that come from their gear, aimed by dragging. They farm drones and gang members in two areas to earn XP and level up.">
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}
 body{height:100vh;height:100dvh;overflow:hidden;background:#101018;color:#eee;font:14px system-ui,sans-serif;user-select:none;-webkit-user-select:none;touch-action:none}
 canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+html{touch-action:manipulation;overflow:hidden;-webkit-text-size-adjust:100%}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -725,6 +726,11 @@ $('gbtn').onclick=gearUI;
 /* keyboard, for testing on a computer: WASD or arrows move, Space attacks, 1 2 3 weapon and boot abilities, 4 ultimate, Q chest, E head, F food, G drink */
 const keys=new Set(),WAY={w:[0,-1],a:[-1,0],s:[0,1],d:[1,0],arrowup:[0,-1],arrowleft:[-1,0],arrowdown:[0,1],arrowright:[1,0]},SKILLKEY={1:0,2:1,3:2,4:3,q:4,e:5};
 function keyMove(){let x=0,y=0;for(const k of keys)if(WAY[k]){x+=WAY[k][0];y+=WAY[k][1]}if(x||y){const m=Math.hypot(x,y);steer(x/m*40,y/m*40)}else{stick=null;$('knob').style.transform=''}}
+/* phone browsers: stop pinch and double-tap zoom; once zoomed, let a pinch through so the player can get back */
+const zoomed=()=>!!window.visualViewport&&visualViewport.scale>1.01;
+const holdZoom=e=>{if(!zoomed()&&e.cancelable)e.preventDefault()};
+for(const t of ['gesturestart','gesturechange','dblclick'])document.addEventListener(t,holdZoom,{passive:false});
+document.addEventListener('touchmove',e=>{if(e.touches.length>1)holdZoom(e)},{passive:false});
 addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(paused||e.ctrlKey||e.metaKey||e.altKey||!(WAY[k]||k===' '||k in SKILLKEY||k==='f'||k==='g'))return;e.preventDefault();if(e.repeat)return;
  if(WAY[k]){keys.add(k);keyMove()}else if(k===' '){holding=true;target=(manual&&!manual.dead&&dist(P,manual)<=10)?manual:pick(7)}else if(k==='f')useSlot('food');else if(k==='g')useSlot('bar');else quick(SKILLKEY[k])});
 addEventListener('keyup',e=>{const k=e.key.toLowerCase();if(WAY[k]&&keys.delete(k))keyMove();if(k===' ')holding=false});
