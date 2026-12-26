@@ -109,11 +109,17 @@ function boomFloor(b){const f=b.f,d=BOMBS[b.type].hit[1];if(!d)return say(`${BOM
  if(f===1&&stairsList().some(([i,j])=>k2(i,j-2)===b.hole))return say('The stairs hold this piece up','#8d8d99');if(!B.t[f][b.hole])return;delete B.t[f][b.hole];(B.holes=B.holes||{})[f+','+b.hole]=1;if(lad&&lad.tz===f&&k2(...tileAt(lad.tu,lad.tv))===b.hole)dropLad('The blast knocked the ladder down');say(f===2?'You blew a hole in the roof':'You blew a hole in the ceiling','#ffce78');
  if(mode==='raid')raidT=900;rebuild();store();const[u,v]=hu();if(fl===f&&k2(...tileAt(u,v))===b.hole){let g=f-1;if(g===1&&!floorAt(1,u,v))g=0;fl=g;let to=null;for(let n=0;n<300&&!to;n++){const a=u+Math.cos(n*2.4)*n*.15,c=v+Math.sin(n*2.4)*n*.15;if(!blocked(X(a,c),Y(a,c)))to=[a,c]}fl=f;leap(to||[u,v],g)}}
 // BACK UP THROUGH A HOLE: stand under a hole that was blown open and the Search button becomes Jump up. You land on the floor beside it
-function holeSpot(){if(mode==='build'||fl>1||hs||drop||climb)return null;const up=fl+1,[u,v]=hu(),[i,j]=tileAt(u,v);if(B.t[up][k2(i,j)])return null;const around=[[1,0],[-1,0],[0,1],[0,-1]].filter(([x,y])=>B.t[up][k2(i+x,j+y)]).length;if(!(B.holes||{})[up+','+k2(i,j)]&&around<2)return null; // blown, or a gap with ceiling on two sides or more
- 
- const here=fl;let best=null,bd=1e9;for(const[x,y]of[[1,0],[-1,0],[0,1],[0,-1]]){if(!B.t[up][k2(i+x,j+y)]||B.e[up][x?`v,${i+(x>0)},${j}`:`h,${i},${j+(y>0)}`])continue;
-  const to=[x?U0+(i+(x>0))*S+x*9:lim(u,U0+i*S+8,U0+i*S+S-8),y?V0+(j+(y>0))*S+y*9:lim(v,V0+j*S+8,V0+j*S+S-8)],d=Math.hypot(to[0]-u,to[1]-v);fl=up;const free=!blocked(X(...to),Y(...to));fl=here;if(free&&d<bd){bd=d;best={to,lev:up}}}
+// Jump up button: under a hole, beside an open floor edge, or under a floor that hangs out with no wall below
+const edgeKey=(i,j,x,y)=>x?`v,${i+(x>0)},${j}`:`h,${i},${j+(y>0)}`,SIDES=[[1,0],[-1,0],[0,1],[0,-1]];
+function holeSpot(){if(mode==='build'||fl>1||hs||drop||climb)return null;const up=fl+1,[u,v]=hu(),[i,j]=tileAt(u,v),under=!!B.t[up][k2(i,j)],here=fl;let best=null,bd=1e9;
+ for(const[x,y]of SIDES){const k=edgeKey(i,j,x,y),over=!!B.t[up][k2(i+x,j+y)];if(B.e[up][k]||(under?over||B.e[fl][k]:!over))continue;
+  const s=under?-1:1,to=[x?U0+(i+(x>0))*S+x*9*s:lim(u,U0+i*S+8,U0+i*S+S-8),y?V0+(j+(y>0))*S+y*9*s:lim(v,V0+j*S+8,V0+j*S+S-8)],d=Math.hypot(to[0]-u,to[1]-v);
+  fl=up;const free=!blocked(X(...to),Y(...to));fl=here;if(free&&d<bd){bd=d;best={to,lev:up,edge:k}}}
  return best}
+// what gets an outline: holes and open floor edges one level up, close to you
+function jumpMarks(){if(mode==='build'||fl>1||hs||climb)return[];const up=fl+1,[u,v]=hu(),out=[],has=(i,j)=>!!B.t[up][k2(i,j)],near=(i,j)=>Math.hypot(U0+i*S+14-u,V0+j*S+14-v)<80,hole=(i,j)=>!has(i,j)&&((B.holes||{})[up+','+k2(i,j)]||SIDES.filter(([x,y])=>has(i+x,j+y)).length>=3);
+ for(let i=0;i<N;i++)for(let j=0;j<N;j++){if(hole(i,j)&&near(i,j))out.push({tile:[i,j]});if(has(i,j)&&near(i,j))for(const[x,y]of SIDES){const k=edgeKey(i,j,x,y);if(!has(i+x,j+y)&&!hole(i+x,j+y)&&!B.e[up][k])out.push({edge:k})}}
+ return out}
 function holeButton(){const on=!!holeSpot();if(document.body.classList.contains('hole')!==on){document.body.classList.toggle('hole',on);if(on){$('use').textContent='Jump up';$('use').style.setProperty('--p',0)}}}
 $('use').addEventListener('pointerdown',e=>{const go=holeSpot();if(!go)return;e.preventDefault();leap(go.to,go.lev)});
 const LADC={},ladPic=(d,top)=>LADC[d+top]=LADC[d+top]||(()=>{const c=document.createElement('canvas'),W=24;c.width=W;c.height=top+16;const q=c.getContext('2d'),m=d==='h'?1:-1,y0=x=>top+6+Math.round((x-W/2)*m/2),bar=(x,w,o,col)=>{q.fillStyle=col;for(let a=x-o;a<x+w+o;a++)q.fillRect(a,y0(a)-top-o,1,top+2*o)},rung=(z,o,col)=>{q.fillStyle=col;for(let a=5;a<19;a++)q.fillRect(a,y0(a)-z-o,1,3+2*o)};bar(3,3,1,'#0b090e');bar(18,3,1,'#0b090e');for(let z=10;z<top-3;z+=9)rung(z,1,'#0b090e');for(let z=10;z<top-3;z+=9)rung(z,0,'#d9b45c');bar(3,3,0,'#f0cd74');bar(18,3,0,'#c79a48');return c})();
@@ -145,6 +151,9 @@ function hookDraw(cx,cy,put,mob,hx,hy){const show=(o,al)=>{if(o.lamp||o.prop!==u
  if(lad&&lad.s>0){drawLad(cx,cy);if(!climb&&!hi&&Math.hypot(u-lad.u,v-lad.v)<60&&(lad.d==='h'?v>lad.v-6:u>lad.u-6))mob({me:1,x:hx,y:hy})}if(climb||drop)mob({me:1,x:hx,y:hy-Math.round(heroZ)});
  if(mode==='build'&&(!hold||hold.act==='place')){const o=ghost();if(o)stamp(o.cv,o.sx-cx,o.sy-cy,o.gl,aim.ok?.8:.35)}}
 function baseOver(at,k){const z=lev*LV,L=(a,b,c,d)=>{const[x,y]=at(U0+a*S,V0+b*S,z),[p,q]=at(U0+c*S,V0+d*S,z);og.moveTo(x,y);og.lineTo(p,q)};
+ const marks=jumpMarks();if(marks.length){const go=holeSpot(),h=(fl+1)*LV,line=(a,b,c,d)=>{const[x,y]=at(U0+a*S,V0+b*S,h),[p,q]=at(U0+c*S,V0+d*S,h);og.moveTo(x,y);og.lineTo(p,q)};
+  for(const m of marks){og.beginPath();if(m.edge){const[d,i,j]=EDGE(m.edge);d==='h'?line(i,j,i+1,j):line(i,j,i,j+1)}else{const[i,j]=m.tile;line(i,j,i+1,j);line(i+1,j,i+1,j+1);line(i+1,j+1,i,j+1);line(i,j+1,i,j)}
+   const on=go&&m.edge===go.edge;og.lineCap='round';og.lineWidth=(on?5:3)*k;og.strokeStyle='#0b090e';og.stroke();og.lineWidth=(on?3:1.5)*k;og.strokeStyle=on?'#fff0b8':'#ffce78';og.stroke();og.lineCap='butt'}}
  if(mode==='build'){og.lineWidth=1*k;og.strokeStyle=lev?'#ffce7855':'#9fe8ff55';og.beginPath();for(let i=0;i<=N;i++){L(i,0,i,N);L(0,i,N,i)}og.stroke();og.lineWidth=2*k;og.strokeStyle=lev?'#ffce78':'#9fe8ff';og.beginPath();L(0,0,N,0);L(N,0,N,N);L(N,N,0,N);L(0,N,0,0);og.stroke();
   if(aim){const path=(h,c)=>{og.beginPath();if(h.edge){const[d,i,j]=EDGE(h.edge);d==='h'?L(i,j,i+1,j):L(i,j,i,j+1)}else{const[i,j]=h.tile,a=tool==='stairs'&&h===aim.hit?j-2:j;L(i,a,i+1,a);L(i+1,a,i+1,j+1);L(i+1,j+1,i,j+1);L(i,j+1,i,a)}og.lineCap='round';og.lineWidth=5*k;og.strokeStyle='#0b090e';og.stroke();og.lineWidth=3*k;og.strokeStyle=c;og.stroke();og.lineCap='butt'};if(aim.have)path(aim.have,'#fff');if(!hold||hold.act==='place')path(aim.hit,aim.ok?'#8ff0b0':'#ff6a5a')}}
  for(const b of fuse){const[x,y]=at(b.bu,b.bv,b.f*LV+10),on=(b.t*(b.t<1?12:4)|0)&1;og.fillStyle='#0b090e';og.fillRect(x-8*k,y-7*k,16*k,12*k);og.fillStyle=BOMBS[b.type].c;og.fillRect(x-6*k,y-5*k,12*k,8*k);og.fillStyle=on?'#fff':'#5a1a16';og.fillRect(x-2*k,y-3*k,4*k,4*k)}
