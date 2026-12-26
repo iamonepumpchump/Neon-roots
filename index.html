@@ -182,16 +182,22 @@ const GEAR={
  plate:{ult:S('Fortress','giant shield and a heal','self',45,{shield:240,heal:.2}),n:'Plate Vest',set:'Scrapper',slot:'chest',hp:80,passive:'8% less damage taken',armor:.08,skills:[[S('Shield','absorbs damage for 4s','self',14,{shield:90}),S('Magnet','pulls enemies to you','nova',14,{r:4,dmg:10,pull:1})]]},
  jacket:{ult:S('Phoenix','heal almost everything','self',55,{heal:.8}),n:'Fang Jacket',set:'Fang',slot:'chest',hp:50,passive:'heal 3% per kill',leech:.03,skills:[[S('Rush','heal a little and speed up','self',15,{heal:.15,speed:3}),S('Smoke','enemies lose you for 2.5s','self',16,{calm:2.5,shield:40}),S('Second Wind','big heal when you need it','self',25,{heal:.45})]]},
  treads:{ult:S('Meteor','crash down and stun','area',38,{range:5,r:3,dmg:120,stun:1.5}),n:'Stomp Treads',set:'Scrapper',slot:'boots',hp:40,passive:'+40 HP',skills:[[S('Charge','dash that stuns','dash',11,{range:3.5,dmg:15,stun:1}),S('Brace','small shield and a speed boost','self',10,{shield:45,speed:2})]]},
- runners:{ult:S('Ghost','vanish and run for 4s','self',40,{calm:4,speed:5}),n:'Arc Runners',set:'Fang',slot:'boots',hp:20,passive:'move 10% faster',swift:.1,skills:[[S('Sprint','run much faster for 3s','self',10,{speed:3}),S('Flip','leap away from danger','dash',8,{range:3.5,dmg:0,back:1}),S('Blitz','dash through enemies','dash',9,{range:4,dmg:40})]]}};
+ runners:{ult:S('Ghost','vanish and run for 4s','self',40,{calm:4,speed:5}),n:'Arc Runners',set:'Fang',slot:'boots',hp:20,passive:'move 10% faster',swift:.1,skills:[[S('Sprint','run much faster for 3s','self',10,{speed:3}),S('Flip','leap away from danger','dash',8,{range:3.5,dmg:0,back:1}),S('Blitz','dash through enemies','dash',9,{range:4,dmg:40})]]},
+ cgloves:{ult:S('Blur Fists','a flurry of hits around you','nova',30,{r:2,dmg:70}),n:'Courier Gloves',set:'Courier',slot:'gloves',price:220,atk:3,passive:'+3 attack',skills:[[]]},
+ rgloves:{ult:S('Ground Pound','hit and stun around you','nova',40,{r:2.6,dmg:55,stun:1.2}),n:'Riot Gauntlets',set:'Riot',slot:'gloves',price:220,hp:30,passive:'+30 HP',skills:[[]]},
+ mgloves:{ult:S('Haymaker','one heavy blow up close','nova',32,{r:1.6,dmg:95,stun:.5}),n:'Market Gloves',set:'Market',slot:'gloves',price:130,atk:2,passive:'+2 attack',skills:[[]]},
+ wraps:{ult:S('Knuckle Up','35% more damage for 6s','self',30,{rage:6}),n:'Work Gloves',set:'Street',slot:'gloves',hp:10,passive:'+10 HP',skills:[[]]},
+ sgloves:{ult:S('Rivet Burst','a heavy burst in a line','line',34,{range:7,dmg:130}),n:'Servo Gloves',set:'Scrapper',slot:'gloves',atk:5,passive:'+5 attack',skills:[[]]},
+ claws:{ult:S('Shred','rips everything around you','nova',34,{r:2.2,dmg:140}),n:'Fang Claws',set:'Fang',slot:'gloves',atk:7,passive:'+7 attack',skills:[[]]}};
 /* everyone starts classless, with fists and nothing on. Empty slots give no abilities */
 const NOTHING=S('—','nothing equipped','self',0,{});
-for(const [id,n,slot] of [['fist','Fists','weapon'],['nohead','No headgear','head'],['nochest','No armor','chest'],['noboots','No boots','boots']])GEAR[id]={n,set:'None',slot,empty:true,passive:'',skills:slot==='weapon'?[[NOTHING],[NOTHING]]:[[NOTHING]],ult:NOTHING};
-const SLOTS=['weapon','head','chest','boots'],MAT={Courier:'chips',Riot:'scrap',Market:'scrap',Street:'scrap',Scrapper:'chips',Fang:'scrap'};
+for(const [id,n,slot] of [['fist','Fists','weapon'],['nohead','No headgear','head'],['nochest','No armor','chest'],['nogloves','No gloves','gloves'],['noboots','No boots','boots']])GEAR[id]={n,set:'None',slot,empty:true,passive:'',skills:slot==='weapon'?[[NOTHING],[NOTHING]]:[[NOTHING]],ult:NOTHING};
+const SLOTS=['weapon','head','chest','gloves','boots'],MAT={Courier:'chips',Riot:'scrap',Market:'scrap',Street:'scrap',Scrapper:'chips',Fang:'scrap'};
 /* crafting: basic gear mixes both areas; the best also needs boss parts */
 const RECIPE={Street:{weapon:{scrap:8},other:{scrap:5}},Scrapper:{weapon:{scrap:30,chips:10},other:{scrap:18,chips:6}},Fang:{weapon:{chips:30,scrap:15,parts:2},other:{chips:20,scrap:10,parts:1}}};
-const NAMES={scrap:'scrap',chips:'chips',parts:'boss parts'},STARTERS={weapon:'fist',head:'nohead',chest:'nochest',boots:'noboots'};
+const NAMES={scrap:'scrap',chips:'chips',parts:'boss parts'},STARTERS={weapon:'fist',head:'nohead',chest:'nochest',gloves:'nogloves',boots:'noboots'};
 const BONUS={Scrapper:'2 pieces: 8% less damage. 4 pieces: 20% less.',Fang:'2 pieces: 8% more damage. 4 pieces: 20% more.'};
-let G={home:'docks',own:{fist:0,nohead:0,nochest:0,noboots:0},eq:{...STARTERS},pick:{},gxp:{},mods:{},socket:{},ult:'weapon',credits:150,scrap:0,chips:0,parts:0,v:8};
+let G={home:'docks',own:{fist:0,nohead:0,nochest:0,nogloves:0,noboots:0},eq:{...STARTERS},pick:{},gxp:{},mods:{},socket:{},ult:'weapon',credits:150,scrap:0,chips:0,parts:0,v:8};
 function loadSave(old){if(!old)return;G.bench=old.bench||0;G.auto=old.auto||0;G.vault=old.vault||{};G.bodies=old.bodies||[];G.stored=old.stored||{};G.themes=old.themes||{};G.theme=old.theme||'slate';G.decor=old.decor||{};G.placed=old.placed||{};G.bosses=old.bosses||0;G.home=old.home||'docks';G.buff=old.buff||{};G.bag=old.bag||{};G.slot=old.slot||{};G.scrap=old.scrap||0;G.chips=old.chips||0;G.parts=old.parts||0;
  /* older saves had everything unlocked for testing: keep only what was upgraded */
  for(const k in GEAR){const l=(old.own||{})[k];if(l>0||old.v>=5&&l===0)G.own[k]=l}
@@ -255,7 +261,7 @@ const RARITY=[['Common','#d8d8e8'],['Uncommon','#8dff6a'],['Rare','#4fb0ff'],['E
 let drops=[];
 /* weight, as in Albion: what you carry counts, what you wear does not. Over the limit you slow down.
    G.vault and G.stored are what sits in your locker: crafting can use it, and dying cannot take it */
-const CAP=100,MAXLOAD=1.5,WEIGHT={scrap:1,chips:1,parts:5,weapon:12,head:6,chest:10,boots:6,item:2};
+const CAP=100,MAXLOAD=1.5,WEIGHT={scrap:1,chips:1,parts:5,weapon:12,head:6,chest:10,gloves:4,boots:6,item:2};
 const carried=m=>{const v=G.vault||(G.vault={});v[m]=Math.min(v[m]||0,G[m]);return G[m]-v[m]};
 const spares=()=>Object.keys(G.own).filter(i=>!GEAR[i].empty&&G.eq[GEAR[i].slot]!==i&&!(G.stored||{})[i]);
 const weight=()=>Object.keys(NAMES).reduce((t,m)=>t+carried(m)*WEIGHT[m],0)+spares().reduce((t,i)=>t+WEIGHT[GEAR[i].slot],0)+Object.keys(MENU).reduce((t,id)=>t+held(id)*WEIGHT.item,0);
@@ -283,17 +289,17 @@ let paused=false;
 function gearUI(){paused=true;holding=false;stick=null;$('knob').style.transform='';const box=$('gear'),top=box.scrollTop;box.style.display='block';box.textContent='';
  const add=(tag,text,par=box,cls)=>{const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;par.append(e);return e};
  const apply=()=>{AB=loadout();P.max=maxHp();P.hp=Math.min(P.hp,P.max);save();gearUI()};
- const home=canKit();add('h2','Gear and crafting');add('p','Workbench: '+bench().n+(benchNo()?'. '+bench().note+'.':'. Build the basic one in your workshop.'));add('p',home?'You are home: change anything.':'Gear can only be changed, crafted or upgraded inside your apartment, '+homeName()+'.');add('p','Each piece uses one ability (your weapon two), and your set uses one ultimate. Fight with a piece to unlock its other abilities. Craft gear, and mods for extra set bonuses.');add('p','Scrap: '+G.scrap+' (Old Docks) · Chips: '+G.chips+' (Alleys) · Boss parts: '+G.parts+' (bosses)');
+ const home=canKit();add('h2','Gear and crafting');add('p','Workbench: '+bench().n+(benchNo()?'. '+bench().note+'.':'. Build the basic one in your workshop.'));add('p',home?'You are home: change anything.':'Gear can only be changed, crafted or upgraded inside your apartment, '+homeName()+'.');add('p','Each piece uses one ability (your weapon two; gloves give only a passive and an ultimate), and your set uses one ultimate. Fight with a piece to unlock its other abilities. Craft gear, and mods for extra set bonuses.');add('p','Scrap: '+G.scrap+' (Old Docks) · Chips: '+G.chips+' (Alleys) · Boss parts: '+G.parts+' (bosses)');
  add('h3','Auto pick up');add('p','Drops of the rarity you choose, and better, are picked up when you walk over to them. Tap the others on the ground. Common: scrap. Uncommon: chips. Rare: gear. Epic: boss parts.');
  const opts=add('div','',box,'opts');PICKS.forEach((t,i)=>{const b=add('button',t,opts);if(i===(G.auto||0))b.className='sel';b.onclick=()=>{G.auto=i;save();gearUI()}});
- for(const set in SHOP_SETS)if(pieces(set))add('p',set+' set, worn '+pieces(set)+'/4. '+SHOP_SETS[set]);
- for(const set in BONUS)add('p',set+' set, worn '+pieces(set)+'/4. '+BONUS[set]);
+ for(const set in SHOP_SETS)if(pieces(set))add('p',set+' set, worn '+pieces(set)+'/5. '+SHOP_SETS[set]);
+ for(const set in BONUS)add('p',set+' set, worn '+pieces(set)+'/5. '+BONUS[set]);
  add('p','Range, Poison, Fire and Lightning mods change that piece\'s ability. On your weapon they change basic attacks too.');
  for(const [k,m] of Object.entries(MODS))if(m.d)add('p',m.n+' mods, worn '+modCount(k)+'/4. '+m.d+'.');
  for(const slot of SLOTS){const title=add('div','',box,'row');add('h3',slot[0].toUpperCase()+slot.slice(1),title);
   
   for(const [i,it] of Object.entries(GEAR).filter(e=>e[1].slot===slot&&!e[1].empty&&(!shopGear(e[0])||e[0] in G.own))){const has=i in G.own,on=G.eq[slot]===i,l=G.own[i]||0,m=MAT[it.set],cost=5*(l+1),card=add('div','',box,on?'card on':'card');
-   const head=add('div','',card,'row');add('span',it.n+(has?' +'+l:'')+' · '+skillsOf(i).filter((x,n)=>unlocked(i,n)).length+' of '+skillsOf(i).length+(skillsOf(i).length>1?' abilities':' ability'),head);
+   const head=add('div','',card,'row');add('span',it.n+(has?' +'+l:'')+(skillsOf(i).length?' · '+skillsOf(i).filter((x,n)=>unlocked(i,n)).length+' of '+skillsOf(i).length+(skillsOf(i).length>1?' abilities':' ability'):' · passive and ultimate'),head);
    if(has){const w=add('button',on?'Worn':'Wear',head);w.disabled=on||!home;w.onclick=()=>{G.eq[slot]=i;apply()};
     const u=add('button',l>=5?'Max':l>=bench().max?'Better bench':'Up: '+cost+' '+m,head);u.disabled=!home||l>=Math.min(5,bench().max)||G[m]<cost;u.onclick=()=>{G[m]-=cost;G.own[i]++;apply()}}
    else{const r=RECIPE[it.set][slot==='weapon'?'weapon':'other'],can=bench().sets.includes(it.set),c=add('button',can?'Craft':it.set==='Fang'?'Pro bench':'Basic bench',head);c.disabled=!home||!can||Object.entries(r).some(([k,v])=>G[k]<v);
@@ -301,11 +307,11 @@ function gearUI(){paused=true;holding=false;stick=null;$('knob').style.transform
     add('p','Needs '+Object.entries(r).map(([k,v])=>v+' '+NAMES[k]+' (have '+G[k]+')').join(', '),card)}
    add('p',(it.set==='Street'?'':it.set+' set. ')+'Passive: '+it.passive,card);
    const two=slot==='weapon',picks=two&&has?weaponPicks(i):[G.pick[i]||0];
-   for(let k=0;k<(two?2:1);k++){if(two)add('p','Weapon button '+(k+1)+':',card);const list=add('div','',card,'opts');skillsOf(i).forEach((s,n)=>{const open=unlocked(i,n);
+   for(let k=0;k<(skillsOf(i).length?(two?2:1):0);k++){if(two)add('p','Weapon button '+(k+1)+':',card);const list=add('div','',card,'opts');skillsOf(i).forEach((s,n)=>{const open=unlocked(i,n);
     const b=add('button',s.n+': '+s.d+(open?'':' · unlocks at gear level '+openLv(i,n)),list,has&&open&&picks[k]===n?'sel':open?'':'lock');b.disabled=!has||!open||!home;
     b.onclick=()=>{if(two){const next=[...picks];if(next[1-k]===n)next[1-k]=next[k];next[k]=n;G.pick[i]=next[0];G.pick[i+'2']=next[1]}else G.pick[i]=n;apply()}})}
    const ult=ultOf(i),mine=on&&G.ult===slot,u2=add('div','',card,'opts'),ub=add('button','ULTIMATE · '+ult.n+': '+ult.d+(mine?' (in use)':'')+(ultOpen(i)?'':' · unlocks at gear level '+PER),u2,mine?'sel gold':'gold');ub.disabled=!has||!ultOpen(i)||!home;ub.onclick=()=>{G.eq[slot]=i;G.ult=slot;apply()};
-   if(has){const L=gearLv(i),x=G.gxp[i]||0;add('p','Gear level '+L+(L<topLv(i)?' · '+(x-gxpFor(L))+'/'+(gxpFor(L+1)-gxpFor(L))+' XP to level '+(L+1):' · all unlocked'),card);
+   if(has){const L=gearLv(i),x=G.gxp[i]||0;add('p','Gear level '+L+(L<topLv(i)?' · '+(x-gxpFor(L))+'/'+(gxpFor(L+1)-gxpFor(L))+' XP to level '+(L+1):skillsOf(i).length?' · all unlocked':' · max'),card);
     add('p','Mod slot:',card);const mods=add('div','',card,'opts');for(const [k,m] of Object.entries(MODS)){const made=(G.mods[i]||[]).includes(k),inIt=G.socket[i]===k;
      const b=add('button',made?m.n+(inIt?' (in)':' (fit)'):'Craft '+m.n+(m.fx?' ('+m.fx+')':' (set bonus)')+': '+Object.entries(m.cost).map(([c,v])=>v+' '+NAMES[c]).join(', '),mods,inIt?'sel':'');
      b.disabled=made?!home:!home||!benchNo()||Object.entries(m.cost).some(([c,v])=>G[c]<v);
@@ -521,7 +527,7 @@ function hidden(e,tall,depth){const [x,y]=iso(e.x,e.y,hAt(e.x,e.y)),tx=e.x|0,ty=
  for(let j=Math.max(0,ty-1);j<Math.min(N,ty+8);j++)for(let i=Math.max(0,tx-1);i<Math.min(COLS,tx+8);i++)if(vh(i,j)&&i+j+1>depth&&inPoly(x,y-tall*.6,hull(i,j,1,1,vh(i,j))))return true;return false}
 function outline(e,tall,col){const [x,y]=iso(e.x,e.y,hAt(e.x,e.y));g.fillStyle=col+'33';g.strokeStyle=col;g.lineWidth=2;g.beginPath();g.rect(x-11,y-tall,22,tall);g.fill();g.stroke()}
 /* inside the shop: each set has a wall, four stands to walk up to. Nothing pauses and nothing pops up over the game. */
-const RACKS=[['Courier','#4ff0ff',[[16,2],[16,3],[16,4],[16,5]]],['Market','#ffd23f',[[17,1],[18,1],[19,1],[20,1]]],['Riot','#ff6a5a',[[22,2],[22,3],[22,4],[22,5]]]];
+const RACKS=[['Courier','#4ff0ff',[[16,2],[16,3],[16,4],[16,5],[16,6]]],['Market','#ffd23f',[[17,1],[18,1],[19,1],[20,1],[21,1]]],['Riot','#ff6a5a',[[22,2],[22,3],[22,4],[22,5],[22,6]]]];
 const STANDS=RACKS.flatMap(([set,col,spots])=>SLOTS.map((slot,i)=>({id:Object.keys(GEAR).find(k=>GEAR[k].set===set&&GEAR[k].slot===slot),col,x:spots[i][0]+.5,y:spots[i][1]+.5})));
 let cardKey='';
 const atCounter=()=>{const v=cur();if(v&&v.kind==='home')return !!station();return !!v&&!!v.keeper&&Math.hypot(P.x-v.keeper.pay[0],P.y-v.keeper.pay[1])<=1};
@@ -531,7 +537,7 @@ const MENU={ramen:{at:'food',n:'Neon Ramen',price:30,secs:600,hp:.15,d:'+15% max
 const SLOTNAME={food:'Food',bar:'Drink'};
 const buff=k=>Object.values(G.buff||{}).reduce((a,b)=>a+(MENU[b.id][k]||0),0);
 /* bought at the counter, carried with you, used from the two buttons by the joystick */
-const CARRY=10,ICON={food:'🍜',bar:'🧪'},GEARICON={weapon:'🗡️',head:'🧢',chest:'🦺',boots:'👟'};
+const CARRY=10,ICON={food:'🍜',bar:'🧪'},GEARICON={weapon:'🗡️',head:'🧢',chest:'🦺',gloves:'🧤',boots:'👟'};
 const bag=()=>G.bag||(G.bag={}),slots=()=>G.slot||(G.slot={}),held=id=>bag()[id]||0;
 function purchase(id){const m=MENU[id];if(!atCounter()||cur().kind!==m.at||G.credits<m.price||held(id)>=CARRY)return;G.credits-=m.price;bag()[id]=held(id)+1;slots()[m.at]=id;fx.push({x:P.x,y:P.y,t:'+1 '+m.n,c:'#7fffb0',a:1.2});save()}
 function useSlot(kind){const id=slots()[kind];if(!id||!held(id)){fx.push({x:P.x,y:P.y,t:'Buy some at the '+(kind==='bar'?'bar':'noodle house'),c:'#fff',a:1.4});return}
@@ -563,7 +569,7 @@ function itemCard(){const box=$('item');if(!atCounter()){closed=false;box.hidden
   box.scrollTop=top;return}
  add(box,'p',SHOP_SETS[tab]);
  for(const slot of SLOTS){const i=Object.keys(GEAR).find(k=>GEAR[k].set===tab&&GEAR[k].slot===slot),it=GEAR[i],has=i in G.own,on=G.eq[slot]===i;
-  add(box,'b',it.n+' · '+slot);add(box,'p',it.passive+' · '+skillsOf(i).map(s=>s.n).join(', ')+' · Ultimate: '+it.ult.n);
+  add(box,'b',it.n+' · '+slot);add(box,'p',[it.passive,...skillsOf(i).map(s=>s.n)].join(' · ')+' · Ultimate: '+it.ult.n);
   const b=add(box,'button',on?'Worn':has?'Owned · wear it at home':'Buy · '+it.price+' credits');b.disabled=has||G.credits<it.price;b.onclick=()=>buy(i)}
  box.scrollTop=top}
 /* looks for the floor and walls of your own apartment */
@@ -606,7 +612,7 @@ const DECOR={rug:{n:'Neon Rug',buy:60,spot:[3.6,5.6]},plant:{n:'Holo Plant',buy:
  sofa:{n:'Scrap Sofa',craft:{scrap:12},spot:[2.2,4.7]},lamp:{n:'Chip Lamp',craft:{chips:8},spot:[1.3,4.2]},
  tank:{n:'Koi Aquarium',buy:120,spot:[4.4,4.2]},sign:{n:'Neon Dragon Sign',buy:90,spot:[6.4,6.3]},shelf:{n:'Bookshelf',craft:{scrap:8},spot:[5.5,4.1]},rack:{n:'Katana Rack',craft:{parts:2},spot:[1.4,5.6]},
  trophy:{n:'World Boss Trophy',how:'Take down a world boss',earn:()=>G.bosses>0,spot:[4.4,1.3]},
- stand:{n:'Gear Mannequin',how:'Own all four pieces of a set you bought or crafted',earn:()=>[...Object.keys(SHOP_SETS),...Object.keys(BONUS)].some(set=>Object.keys(GEAR).filter(i=>GEAR[i].set===set&&i in G.own).length>=4),spot:[6.4,1.4]},
+ stand:{n:'Gear Mannequin',how:'Own four pieces of a set you bought or crafted',earn:()=>[...Object.keys(SHOP_SETS),...Object.keys(BONUS)].some(set=>Object.keys(GEAR).filter(i=>GEAR[i].set===set&&i in G.own).length>=4),spot:[6.4,1.4]},
  banner:{n:'Veteran Banner',how:'Reach level 5',earn:()=>P.lv>=5,spot:[1.1,5.3]}};
 const hasDecor=id=>DECOR[id].earn?DECOR[id].earn():!!(G.decor||{})[id],placed=id=>hasDecor(id)&&!!(G.placed||{})[id];
 function getDecor(id){(G.decor||(G.decor={}))[id]=1;(G.placed||(G.placed={}))[id]=1;fx.push({x:P.x,y:P.y,t:DECOR[id].n+' is at your place',c:'#7fffb0',a:1.4});save()}
@@ -663,6 +669,7 @@ function stand(s){const [x,y]=iso(s.x,s.y,0),it=GEAR[s.id];circle(s.x,s.y,0,.38,
  if(it.slot==='weapon'){box(x-2,y-37,4,18,g.fillStyle);box(x-6,y-22,12,3,'#8a8fa0')}
  else if(it.slot==='head'){g.beginPath();g.arc(x,y-23,8,Math.PI,0);g.fill();box(x-10,y-23,20,3,g.fillStyle)}
  else if(it.slot==='chest')poly([[x-10,y-32],[x-4,y-34],[x+4,y-34],[x+10,y-32],[x+7,y-19],[x-7,y-19]],own?'#7fffb0':'#e8e8f4');
+ else if(it.slot==='gloves'){for(const d of [-8,2]){box(x+d,y-32,6,10,g.fillStyle);box(x+d+(d<0?6:-2),y-28,2,4,g.fillStyle);box(x+d,y-21,6,3,'#8a8fa0')}}
  else{box(x-8,y-30,6,11,g.fillStyle);box(x-8,y-22,9,3,g.fillStyle);box(x+2,y-30,6,11,g.fillStyle);box(x+2,y-22,9,3,g.fillStyle)}}
 function circle(x,y,z,r,fill,stroke){const [sx,sy]=iso(x,y,z);g.beginPath();g.ellipse(sx,sy,r*TW*.7,r*TH*.7,0,0,7);if(fill){g.fillStyle=fill;g.fill()}if(stroke){g.strokeStyle=stroke;g.lineWidth=2;g.stroke()}}
 function block(e,color,tall,name){const z=hAt(e.x,e.y),[sx,sy]=iso(e.x,e.y,z),w=11;
