@@ -178,7 +178,7 @@ function stamp(pic,x,y,glow,al=1,...cut){const n=night;if(x>vw||y>vh)return;g.gl
   eg.globalAlpha=al;eg.globalCompositeOperation='destination-out';cut.length?eg.drawImage(pic,...cut,x,y,cut[2],cut[3]):eg.drawImage(pic,x,y);eg.globalCompositeOperation='source-over';if(glow)eg.drawImage(glow,x,y);eg.globalAlpha=1}
 function draw(now){
   const hx=Math.round(hero.x),hy=Math.round(hero.y),[u,v]=uv(hx,hy);
-  const[kx,ky]=camKick(performance.now()),cx=Math.round(Math.max(OX,Math.min(OX+GW-vw,hx-vw/2)))+kx,cy=Math.round(Math.max(CAMY,Math.min(OY+GH-vh,hy-34-vh/2)))+ky;
+  const[kx,ky]=camKick(performance.now()),cx=Math.round(Math.max(OX,Math.min(OX+GW-vw,hx-vw/2)))+kx,cy=Math.round(Math.max(CAMY,Math.min(OY+GH-vh,hy-34-(window.zoff?zoff():0)-vh/2)))+ky;if(window.zoff)cam=[cx,cy];
   g.fillStyle='#14121a';g.fillRect(0,0,vw,vh);g.drawImage(img.ground,OX-cx,OY-cy);if(night)eg.clearRect(0,0,vw,vh);
   const fx=hx-cx,fy=hy-cy,sees=(x,y,m)=>x>-m&&x<vw+m&&y>-m&&y<vh+m;
   if(GLINT.length)for(const[a,b,k]of GLINT){const x=X(a,b)-cx,y=Y(a,b)-cy;if(x<-9||y<-9||x>vw||y>vh)continue;const t=Math.sin(now/700+k);if(t>.2){g.fillStyle=t>.8?'#8fc4d8':'#4f86a4';g.fillRect(x|0,y|0,t>.8?7:4,1)}}
@@ -200,17 +200,17 @@ function draw(now){
     if(o.prop!==undefined){const x=X(o.u,o.v)-cx,y=Math.round(Y(o.u,o.v))-cy;if(!sees(x,y-30,90))return;g.fillStyle='#0006';if(o.car!==undefined){ell(g,x,y,46,.44);stamp(o.pic,x-64,y-74);mark(o,x-64,y-74,now);return}ell(g,x,y-2,o.pic.width*.36,.4);stamp(o.pic,x-o.pic.width/2|0,y-o.pic.height+(o.u1-o.u0)/2|0);mark(o,x-o.pic.width/2|0,y-o.pic.height+(o.u1-o.u0)/2|0,now);if(night&&o.l){eg.globalAlpha=.42;eg.drawImage(o.pic,x-o.pic.width/2|0,y-o.pic.height+(o.u1-o.u0)/2|0);eg.globalAlpha=1}return}
     const x=o.sx-cx,y=o.sy-cy+(o.float?Math.sin(now/900+o.u0)*2|0:0),cover=!o.float&&u<o.u1&&v<o.v1&&hx>o.sx-8&&hx<o.sx+o.w+8&&hy>o.sy+4&&hy-60<o.sy+o.hh;o.fade+=((cover?.3:1)-o.fade)*.18;
     if(x>vw||y>vh||x+o.w<0||y+o.hh<0)return;stamp(o.cv,x,y,o.gl,o.fade)};
-  ORDER.forEach((o,i)=>{slot[i].sort((a,b)=>a.y-b.y).forEach(mob);put(o)});tail.sort((a,b)=>a.y-b.y).forEach(mob);drawBits(cx,cy);
+  if(window.hookDraw)hookDraw(cx,cy,put,mob,hx,hy);else ORDER.forEach((o,i)=>{slot[i].sort((a,b)=>a.y-b.y).forEach(mob);put(o)});if(!window.hookDraw)tail.sort((a,b)=>a.y-b.y).forEach(mob);drawBits(cx,cy);
   for(const s of STEAM){const x=X(s[0],s[1])-cx,y=Y(s[0],s[1])-cy;if(sees(x,y,80))for(let i=0;i<7;i++){const t=(now/2600+i/7+s[0]*.37+999)%1,k=3+t*9|0;g.fillStyle=`rgba(190,186,200,${.2*(1-t)})`;g.fillRect(x+Math.sin(t*5+i)*7-k/2|0,y-t*58|0,k,k)}}
   if(night){
     dg.globalCompositeOperation='source-over';dg.fillStyle='rgb(116,114,160)';dg.fillRect(0,0,vw,vh);dg.globalCompositeOperation='lighter';
     const light=(U,V,r,c,q)=>{const x=X(U,V)-cx,y=Y(U,V)-cy;if(x>-r&&x<vw+r&&y>-r&&y<vh+r)pool(x,y,r,c,q)};
-    if(window.sceneLoop)sceneLights(light);for(const l of LAMPS)if(!l.off)light(l.u+10,l.v-6,118,'150,122,76');
+    if(window.sceneLights)sceneLights(light);for(const l of LAMPS)if(!l.off)light(l.u+10,l.v-6,118,'150,122,76');
     for(const p of PROPS)if(p.l)light(p.u+8,p.v+8,64,p.l);
     const m=BOX.find(b=>b.n==='Ramen shop');if(m){light(m.u1+56,m.v1-60,150,`${120*neon|0},${62*neon|0},${36*neon|0}`,.75);light(m.u1+20,m.v1-150,86,'14,84,84',.9);light(m.u1-60,m.v1-60,150,'96,74,56',.95);light(m.u0-20,m.v1-70,110,'70,58,60',1)}
     for(const b of BOX){if(b.lamp2)light(b.u1-46,b.v1+30,120,b.lamp2);else if(backlit(b)===1)light(b.u1-60,b.v1+24,92,['60,46,28','18,58,62','58,26,50'][Math.abs(b.u1)%3]);else if(backlit(b)===2)light(b.u1+24,b.v1-60,92,['60,46,28','18,58,62','58,26,50'][Math.abs(b.v1)%3])}
     for(const c of traffic)c.al?light(c.p+c.dir*46,c.line,46,'110,100,70'):light(c.line,c.p+c.dir*46,46,'110,100,70');
-    if(lit)pool(fx,fy-16,82,'178,160,112',.68);
+    if(lit)pool(fx,fy-16-(window.zoff?zoff():0),82,'178,160,112',.68);
     g.globalCompositeOperation='multiply';g.drawImage(dk,0,0);g.globalCompositeOperation='source-over';g.globalAlpha=neon<1?.86:1;g.drawImage(emc,0,0);g.globalAlpha=1;
   }
   const at3=(U,V,Z)=>[X(U,V)-cx,Y(U,V)-Z-cy];
@@ -234,7 +234,7 @@ function rim(pic,c){const k=c;let m=RIMS.get(pic);if(!m)RIMS.set(pic,m={});if(m[
 function mark(o,x,y,now){if(!o.kind||o.empty>now)return;const on=o===aim,r=rim(o.pic,on?'#fff6d8':'#ffc861'),al=on?1:.6+Math.sin(now/520+o.u)*.18;for(const c of night?[g,eg]:[g]){c.globalAlpha=al;c.drawImage(r,x-3,y-3);c.globalAlpha=1}}
 function showBag(){const b=$('bag');b.textContent='';const t=document.createElement('span');t.textContent=[['Scrap','scrap'],['Chips','chips'],['Credits','credits'],['Tech data','data'],['Fish','fish'],['Seaweed','weed'],['Junk','junk'],['Cut fish','cut'],['Broth base','broth']].filter(([,k],i)=>i<4||sack[k]).map(([n,k])=>`${n} ${sack[k]}`).join('  ·  ');b.append(t);for(const k in CARDC)if(sack.cards[k]){const s=document.createElement('span'),i=document.createElement('i');i.className='card';i.style.background=CARDC[k];s.append(i,'×'+sack.cards[k]);b.append(s)}}
 function toast(t,c){const e=document.createElement('div');e.textContent=t;e.style.setProperty('--c',c);$('got').append(e);while($('got').children.length>4)$('got').firstChild.remove();$('got').className=$('bench').style.display==='flex'?'mid':'';setTimeout(()=>e.remove(),2200)}
-const keep=()=>{showBag();try{localStorage.setItem('nrlook1',JSON.stringify(sack))}catch(e){}};
+const keep=()=>{showBag();if(AREA==='base')return;try{localStorage.setItem('nrlook1',JSON.stringify(sack))}catch(e){}};
 function fish(s,now){s.empty=now+5e3;const r=Math.random();if(r<.62){const n=Math.random()<.2?2:1;sack.fish+=n;toast(`+${n} fish`,'#7fd0ff')}else if(r<.78){sack.weed++;toast('+1 seaweed','#58d07a')}else if(r<.93){sack.junk++;toast('Junk','#8d8d99')}else{sack.scrap++;toast('+1 scrap','#c78a3a')}keep()}
 // two raw make one; every raw used has a 37% chance to come back (the matching place rate)
 function process(){let did=0;const run=(raw,out,n,name,c)=>{const m=sack[raw]/n|0;if(!m)return;let back=0;for(let i=0;i<m*n;i++)if(Math.random()<.37)back++;sack[raw]+=back-m*n;sack[out]+=m;did=1;toast(`+${m} ${name}`+(back?`, ${back} ${raw==='weed'?'seaweed':raw} back`:''),c)};

@@ -8,9 +8,9 @@ q=((u//60)*7+(v//60)*13)%5
 c=np.stack([np.where(q<3,74,np.where(q==3,69,79)),np.where(q<3,70,np.where(q==3,66,74)),np.where(q<3,76,np.where(q==3,72,80))],-1).astype(np.float32)
 c[(u%60<1.2)|(v%60<1.2)]=(50,47,54)
 road=(v>640)&(v<760); c[road]=(54,53,62); c[(v>696)&(v<703)&(u%46<24)]=(118,106,86)
-base=(u>300)&(u<520)&(v>300)&(v<520); m=base; plank=np.where(v%16<1.3,.7,1)
+base=(u>300)&(u<524)&(v>300)&(v<524); m=base; plank=np.where(v%16<1.3,.7,1)
 c[m]=(np.stack([108+0*u,96+0*u,88+0*u],-1)*plank[...,None])[m]
-edge=((u>284)&(u<536)&(v>284)&(v<536))&~base; c[edge]=np.where((((u+v)//14)%2==0)[...,None],(150,120,58),(44,40,46))[edge]
+edge=((u>284)&(u<540)&(v>284)&(v<540))&~base; c[edge]=np.where((((u+v)//14)%2==0)[...,None],(150,120,58),(44,40,46))[edge]
 d=(noise(46)*22+noise(12)*9+rs.randint(-4,5,(H,W)))[...,None]; c=np.clip(c+d,0,255); c[rs.rand(H,W)<.02]*=.86
 im=Image.fromarray(c.astype('uint8')); dr=ImageDraw.Draw(im)
 for _ in range(170):
