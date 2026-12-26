@@ -156,7 +156,7 @@ function step(dt){
   if(m<.15){hero.st=0;hero.t=0;return}
   const r=m>.72&&!P.use?2:1;if(r!==hero.st){hero.st=r}
   const a=Math.atan2(y,x);hero.dir=((2-Math.round(a/(Math.PI/4)))%8+8)%8;
-  const sp=r===2?125:56,nx=Math.cos(a)*sp*dt,ny=Math.sin(a)*sp*.62*dt;
+  const sp=(r===2?125:56)*(P.speed>0?1.5:1),nx=Math.cos(a)*sp*dt,ny=Math.sin(a)*sp*.62*dt;
   if(!blocked(hero.x+nx,hero.y+ny)){hero.x+=nx;hero.y+=ny}
   else{ // slide along walls
     const s=Math.hypot(nx,ny);let best=null;
@@ -237,14 +237,14 @@ function fish(s,now){s.empty=now+5e3;const r=Math.random();if(r<.62){const n=Mat
 function process(){let did=0;const run=(raw,out,n,name,c)=>{const m=sack[raw]/n|0;if(!m)return;let back=0;for(let i=0;i<m*n;i++)if(Math.random()<.37)back++;sack[raw]+=back-m*n;sack[out]+=m;did=1;toast(`+${m} ${name}`+(back?`, ${back} ${raw==='weed'?'seaweed':raw} back`:''),c)};
   run('fish','cut',2,'cut fish','#7fd0ff');run('weed','broth',2,'broth base','#58d07a');run('junk','scrap',3,'scrap from junk','#c78a3a');if(!did)toast('Bring 2 fish, 2 seaweed or 3 junk','#8d8d99');keep()}
 // GEAR: a fixed list everyone shares. [id, name, tier, tech data to research, scrap, chips]
-const ITEMS=[['pipe','Street Pipe',1,8,8,0],['cutter','Box Cutter',1,8,8,0],['pistol','Scrap Pistol',1,12,10,2],['vest','Street Vest',1,8,8,0],['shoes','Street Boots',1,8,6,0],['hood','Old Hood',1,8,6,0],['gloves','Work Gloves',1,8,6,0],['bow','Nail Bow',2,24,14,8],['rod','Shock Rod',2,24,12,12],['hook','Chain Hook',2,24,16,8],['riot','Riot Vest',2,28,20,8]];
+const ITEMS=[['pipe','Street Pipe',1,8,8,0],['cutter','Box Cutter',1,8,8,0],['pistol','Scrap Pistol',1,12,10,2],['vest','Street Vest',1,8,8,0],['shoes','Street Boots',1,8,6,0],['hood','Old Hood',1,8,6,0],['gloves','Work Gloves',1,8,6,0],['bow','Nail Bow',2,24,14,8],['rod','Shock Rod',2,24,12,12],['hook','Chain Hook',2,24,16,8],['riot','Riot Vest',2,28,20,8],['courier','Courier Shoes',2,24,14,8]];
 const have=k=>sack[k]+((sack.bank||{})[k]||0),spend=(k,n)=>{const c=Math.min(sack[k],n);sack[k]-=c;if(n>c)sack.bank[k]-=n-c};
 const SLOT=id=>GEARS[id].slot;
 function panel(title,sub){$('bench').querySelector('#top b').textContent=title;$('have').textContent=sub;$('list').textContent='';$('bench').style.display='flex'}
 function line(name,note,c,btns){const row=document.createElement('div'),i=document.createElement('div'),n=document.createElement('b'),p=document.createElement('span'),box=document.createElement('div');row.className='row';row.style.setProperty('--c',c);n.textContent=name;p.textContent=note;i.append(n,p);for(const[l,ok,f,col]of btns){const e=document.createElement('button');e.textContent=l;if(col&&ok)e.style.background=col;e.disabled=!ok;e.onclick=()=>{f()};box.append(e)}row.append(i,box);$('list').append(row)}
 const drop1=k=>{sack.gear[k]--;if(!sack.gear[k])delete sack.gear[k]},add1=k=>sack.gear[k]=(sack.gear[k]||0)+1;
 function wear(k){const i=info(k),s=SLOT(i.id),was=sack.eq[s];drop1(k);if(was)add1(was);sack.eq[s]=k;loadout();P.cd.fill(0);P.hp=Math.min(P.hp,maxHp());P.sh=Math.min(P.sh,maxSh());toast('Wearing '+i.full,i.color)}
-const head=t=>{const e=document.createElement('div');e.className='sec';e.textContent=t;$('list').append(e)},perk=id=>[...GEARS[id].sk.map(k=>k.n),...(GEARS[id].ult?[GEARS[id].ult.n]:[])].join(', ')||'+'+GEARS[id].hp+' health',about=i=>`${i.sh} shields  ·  ${i.mods} mod slot${i.mods>1?'s':''}  ·  ${perk(i.id)}`;
+const head=t=>{const e=document.createElement('div');e.className='sec';e.textContent=t;$('list').append(e)},kind=k=>{const t=[k.back?'escape':k.kind==='dash'?'dash':'',k.pull?'pull':'',k.slow?'slow':'',k.stun?'stun':'',k.speed?'escape':''].filter(Boolean);return k.n+(t.length?` (${t.join(', ')})`:'')},perk=id=>[...GEARS[id].sk.map(kind),...(GEARS[id].ult?[GEARS[id].ult.n]:[])].join(', ')||'+'+GEARS[id].hp+' health',about=i=>`${i.sh} shields  ·  ${i.mods} mod slot${i.mods>1?'s':''}  ·  ${perk(i.id)}`;
 // crafting cost by color: [scrap times, extra chips]
 const GRADE=[[1,0],[2,4],[4,10]];
 function bench(){const top=$('list').scrollTop;panel('Workbench',`Tech data ${have('data')}  ·  Scrap ${have('scrap')}  ·  Chips ${have('chips')}  ·  Junk ${have('junk')}`);const re=f=>()=>{f();keep();bench()};

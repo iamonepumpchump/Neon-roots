@@ -1,14 +1,14 @@
 // ===== COMBAT =====  distances are in tiles (T units). Rules and numbers follow the main game
 const T=28,Sk=(n,kind,cd,o)=>({n,kind,cd,...o}),NONE={n:'—',locked:1};
 const GEARS={
- pipe:{slot:'weapon',atk:2,rate:.6,range:1.9,mult:1,sk:[Sk('Swing','nova',3,{r:1.7,dmg:20}),Sk('Step','dash',8,{range:3,dmg:12})],ult:Sk('Smash','nova',32,{r:2.8,dmg:90,stun:1})},
- cutter:{slot:'weapon',atk:2,rate:.42,range:1.7,mult:.75,sk:[Sk('Slash','nova',2.5,{r:1.5,dmg:18}),Sk('Dash Cut','dash',7,{range:3.5,dmg:18})],ult:Sk('Flurry','nova',30,{r:2,dmg:110})},
- pistol:{slot:'weapon',atk:2,rate:.55,range:5,mult:.8,sk:[Sk('Quick Shot','line',3,{range:6,dmg:22}),Sk('Roll Back','dash',8,{range:3,dmg:0,back:1})],ult:Sk('Full Clip','line',30,{range:8,dmg:100})},
+ pipe:{slot:'weapon',atk:2,rate:.6,range:1.9,mult:1,sk:[Sk('Swing','nova',3,{r:1.7,dmg:20}),Sk('Step','dash',8,{range:3,dmg:12,slow:2})],ult:Sk('Smash','nova',32,{r:2.8,dmg:90,stun:1})},
+ cutter:{slot:'weapon',atk:2,rate:.42,range:1.7,mult:.75,sk:[Sk('Slash','nova',2.5,{r:1.5,dmg:18}),Sk('Dash Cut','dash',7,{range:3.5,dmg:18,slow:1.5})],ult:Sk('Flurry','nova',30,{r:2,dmg:110})},
+ pistol:{slot:'weapon',atk:2,rate:.55,range:5,mult:.8,sk:[Sk('Quick Shot','line',3,{range:6,dmg:22,slow:1.2}),Sk('Roll Back','dash',8,{range:3,dmg:0,back:1})],ult:Sk('Full Clip','line',30,{range:8,dmg:100})},
  bow:{slot:'weapon',atk:2,rate:.85,range:6.5,mult:1.35,sk:[Sk('Pierce','line',5,{range:8,dmg:30}),Sk('Pin','line',9,{range:7,dmg:10,slow:3})],ult:Sk('Nail Rain','area',34,{range:7,r:3,dmg:100})},
  rod:{slot:'weapon',atk:2,rate:.7,range:3,mult:1,sk:[Sk('Zap','area',5,{range:4.5,r:1.3,dmg:22,stun:.4}),Sk('Static','nova',10,{r:2.6,dmg:10,slow:3})],ult:Sk('Surge','nova',40,{r:3.5,dmg:70,stun:2})},
  hook:{slot:'weapon',atk:2,rate:.65,range:3,mult:1.05,sk:[Sk('Yank','nova',9,{r:3.5,dmg:12,pull:1}),Sk('Spin','nova',4,{r:1.8,dmg:24})],ult:Sk('Reel In','nova',35,{r:5,dmg:80,pull:1,stun:1})},
  vest:{slot:'chest',hp:25,sk:[Sk('Guard','self',15,{shield:55})]},riot:{slot:'chest',hp:60,sk:[Sk('Shield','self',14,{shield:90})]},
- shoes:{slot:'boots',hp:10,sk:[Sk('Hop','dash',10,{range:2.5,dmg:0,back:1})]},gloves:{slot:'gloves',hp:10,sk:[]},hood:{slot:'head',hp:10,sk:[Sk('Focus','self',18,{rage:3})]}};
+ shoes:{slot:'boots',hp:10,sk:[Sk('Hop','dash',10,{range:2.5,dmg:0,back:1})]},courier:{slot:'boots',hp:10,sk:[Sk('Sprint','self',14,{speed:3})]},gloves:{slot:'gloves',hp:10,sk:[]},hood:{slot:'head',hp:10,sk:[Sk('Focus','self',18,{rage:3})]}};
 const FIST={atk:0,rate:.6,range:1.6,mult:.8,sk:[NONE,NONE],ult:{n:'Ult',locked:1}};
 // RARITY: a piece is stored as id|color|shields|mod slots, for example 'bow|1|2.7|3'. Base power never changes with color
 const RAR=[['Green','#58d07a'],['Blue','#4f9bff'],['Purple','#c07bff'],['Gold','#ffc93c']],SHIELD=.025; // one shield = 2.5% of health
@@ -72,9 +72,9 @@ function useMed(k){if(down)return;if(P.use){const same=P.use.k===k;stopMed();if(
 function healing(dt){if(!P.use)return;const{k}=P.use,m=MED[k];if(P.on||P.lunge>0)return stopMed();P.use.t+=dt;if(P.use.t<m.time)return;stopMed();sack[k]--;if(k==='band')P.hp=Math.min(maxHp(),P.hp+maxHp()*m.much);else P.sh=Math.min(maxSh(),P.sh+maxSh()*m.much);const[u,v]=hu();ring(u,v,1,m.c);snd('heal');keep()}
 for(const k in MED)$(MED[k].el).addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();useMed(k)});
 function hitAround(u,v,r,s,d){snd(d>60?'boom':'swingBig');jab(0,1,d>60?6:2);spray(u,v,3,1,0,8,'dust',1.2);spray(u,v,3,-1,0,8,'dust',1.2);ring(u,v,r,s.ult||d>60?'#ffce78':'#c9b8ff');for(const f of up())if(dT([u,v],[f.u,f.v])<=r+.3)affect(f,s,d)}
-function affect(f,s,d){const big=KINDS[f.kind].elite;if(s.stun)f.stun=s.stun*(big?.5:1);if(s.slow)f.slow=s.slow;if(s.pull&&!big){const h=hu();for(let i=0;i<40&&dT(h,[f.u,f.v])>1.1;i++){const e=dT(h,[f.u,f.v])*T;slide(f,(h[0]-f.u)/e*5,(h[1]-f.v)/e*5,mobFree)}}if(d)strike(f,d,'#ffce78');else rouse(f)}
+function affect(f,s,d){const big=KINDS[f.kind].elite;if(s.stun)f.stun=s.stun*(big?.5:1);if(s.slow){f.slow=s.slow;if(!s.stun)pop(f.u,f.v,'Slowed','#9fd8ff')}if(s.stun)pop(f.u,f.v,'Stunned','#ffce78');if(s.pull&&!big)pop(f.u,f.v,'Pulled','#d8b98a');if(s.pull&&!big){const h=hu();for(let i=0;i<40&&dT(h,[f.u,f.v])>1.1;i++){const e=dT(h,[f.u,f.v])*T;slide(f,(h[0]-f.u)/e*5,(h[1]-f.v)/e*5,mobFree)}}if(d)strike(f,d,'#ffce78');else rouse(f)}
 function fire(i,dx,dy,pw){const s=AB[i];if(s.locked||P.cd[i]>0||down)return;if(safe()&&s.kind!=='self'&&s.kind!=='dash')return noFight();stopMed();P.cd[i]=s.cd;const d=Math.round((s.dmg||0)*power()),[u,v]=hu();
- if(s.kind==='self'){if(s.shield){P.shield=Math.round(s.shield*power());P.shieldT=4}if(s.rage)P.rage=s.rage;ring(u,v,1,'#9fe8ff');return}
+ if(s.kind==='self'){if(s.shield){P.shield=Math.round(s.shield*power());P.shieldT=4}if(s.rage)P.rage=s.rage;if(s.speed){P.speed=s.speed;snd('swingBig')}ring(u,v,1,'#9fe8ff');return}
  if(s.kind==='nova'){P.lunge=SWING*1.25;P.sw=[Math.atan2((P.fx+P.fy)/2,P.fx-P.fy),1,true];return hitAround(u,v,s.r,s,d)}
  if(!s.back)face(dx,dy);const len=s.range*(s.kind==='line'?1:pw)*T;
  if(s.kind==='line')snd(i===3?'boom':'gun'),shots.push({u,v,du:dx,dv:dy,left:s.range*T,d,s,seen:new Set(),big:i===3});
@@ -98,7 +98,7 @@ function ducking(dt){const was=P.cover;if(hero.st||hero.auto>0||P.lunge>0||safe(
 const behind=f=>{if(!P.cover)return false;const[u,v]=hu(),d=Math.hypot(f.u-u,f.v-v)||1;return((f.u-u)*P.cover[0]+(f.v-v)*P.cover[1])/d>.35};
 function hitHero(f,n){if(behind(f)&&Math.random()<COVER.miss){const[u,v]=hu();pop(u,v,'Miss','#cfd6e6');snd('miss');return}wound(n)}
 const steps=(o,u,v,dt)=>{o.step=(o.step||0)-dt;if(o.step<=0){o.step=.32;pops.push({ring:.55,u,v,c:'#e9e2d6',a:.6,m:.6,faint:1})}};
-function fight(dt){P.ouch=(P.ouch||0)-dt;if(P.stop>0){P.stop-=dt;dt*=.04}else if(P.slow>0){P.slow-=dt;dt*=.4}fly(dt);clk+=dt;if(down)return;let h=hu();const calm=safe();P.swing-=dt;P.lunge-=dt;P.shieldT-=dt;P.rage-=dt;if(P.shieldT<=0)P.shield=0;for(let i=0;i<6;i++)P.cd[i]=Math.max(0,P.cd[i]-dt);if(hero.st&&!P.on){const a=hero.dir,s=[[1,1],[1,0],[1,-1],[0,-1],[-1,-1],[-1,0],[-1,1],[0,1]][a],m=Math.hypot(...s);P.fx=s[0]/m;P.fy=s[1]/m}
+function fight(dt){P.ouch=(P.ouch||0)-dt;if(P.stop>0){P.stop-=dt;dt*=.04}else if(P.slow>0){P.slow-=dt;dt*=.4}fly(dt);clk+=dt;if(down)return;let h=hu();const calm=safe();P.swing-=dt;P.lunge-=dt;P.shieldT-=dt;P.rage-=dt;P.speed=(P.speed||0)-dt;if(P.shieldT<=0)P.shield=0;for(let i=0;i<6;i++)P.cd[i]=Math.max(0,P.cd[i]-dt);if(hero.st&&!P.on){const a=hero.dir,s=[[1,1],[1,0],[1,-1],[0,-1],[-1,-1],[-1,0],[-1,1],[0,1]][a],m=Math.hypot(...s);P.fx=s[0]/m;P.fy=s[1]/m}
  const M=maxHp();const S=maxSh();if(calm){P.hp=Math.min(M,P.hp+50*dt);P.sh=Math.min(S,P.sh+50*dt)} // nothing comes back by itself in the danger zones
  healing(dt);
  if(target&&(target.dead||!target.live||dT(h,[target.u,target.v])>11))target=manual=null;
@@ -126,6 +126,7 @@ function marks(cx,cy){const el=(c,u,v,r,w)=>{c.lineWidth=w;c.beginPath();c.ellip
  for(const p of piles){const x=X(p.u,p.v)-cx|0,y=Y(p.u,p.v)-cy|0;g.fillStyle='#0007';ell(g,x,y,11,.4);const r=rim(PACK,p.m.gear?info(p.m.gear).color:'#ffc861');for(const c of night?[g,eg]:[g]){c.drawImage(PACK,x-PACK.width/2|0,y-PACK.height+5);c.drawImage(r,(x-PACK.width/2|0)-3,y-PACK.height+2)}}
  const b=sack.body;if(b&&b.area===AREA){const x=X(b.u,b.v)-cx|0,y=Y(b.u,b.v)-cy|0,r=rim(BAGPIC,'#ffffff');for(const c of night?[g,eg]:[g]){c.drawImage(BAGPIC,x-BAGPIC.width/2|0,y-BAGPIC.height+8);c.drawImage(r,(x-BAGPIC.width/2|0)-3,y-BAGPIC.height+5)}}
  if(target&&!target.dead){g.strokeStyle='#ff6a5a';el(g,target.u,target.v,.55,2);g.stroke();if(night){eg.strokeStyle='#ff6a5a';el(eg,target.u,target.v,.55,2);eg.stroke()}}
+ for(const f of up())if(f.slow>0){for(const q of night?[g,eg]:[g]){q.strokeStyle='#7fc4ff';el(q,f.u,f.v,.42,2);q.globalAlpha=.8;q.stroke();q.globalAlpha=1}}
  for(const f of up())if(f.wind>0&&!KINDS[f.kind].shoots){g.fillStyle='#ff5a4a55';el(g,f.u,f.v,KINDS[f.kind].reach,1);g.fill()}}
 // white copy of one frame, for the hit flash
 const WH=document.createElement('canvas');WH.width=WH.height=88;const wh=WH.getContext('2d');
