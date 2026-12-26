@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Builds hd.html (the HD-2D test view) from index.html + hd.js. Run after changing either one."""
 import pathlib,re
-d=pathlib.Path(__file__).parent;s=(d/'index.html').read_text();hd=(d/'hd.js').read_text()
+d=pathlib.Path(__file__).parent;s=(d/'index.html').read_text();hd=(d/'hd_art.js').read_text()+(d/'hd.js').read_text()
 def rep(a,b):
     global s
     assert s.count(a)==1,(a,s.count(a));s=s.replace(a,b)
