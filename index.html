@@ -122,14 +122,14 @@ const canStep=(x,y,nx,ny)=>Math.abs(hAt(nx,ny)-hAt(x,y))<=.6;
 const HOME={x:21,y:9},P={lv:1,xp:0,x:21,y:9,hp:200,max:200,fx:1,fy:0,cd:[0,0,0,0,0,0],swing:0,hits:0,shield:0,shieldT:0,speedT:0,rageT:0,calmT:0};
 let cores=0,foes=[],shots=[],fx=[],kills=0,target=null,stick=null,aim=null,holding=false,manual=null,hurtAt=0,clock=0;
 const KIND={dummy:{n:'Dummy',hp:120,dmg:0,sp:0,xp:2,col:'#8d8d99',tall:30},
- drone:{n:'Scrap drone',hp:55,dmg:7,sp:1.9,xp:14,col:'#c78a3a',tall:20,reach:1.3},
+ drone:{n:'Scrap drone',temper:'calm',hp:55,dmg:7,sp:1.9,xp:14,col:'#c78a3a',tall:20,reach:1.3},
  heavy:{n:'Heavy drone',hp:130,dmg:13,sp:1.3,xp:34,col:'#8a5a2a',tall:28,reach:1.3},
  prime:{n:'Elite prime drone',hp:300,dmg:9,sp:2,xp:120,col:'#ffb020',tall:30,reach:1.3,cores:1},
  foreman:{n:'BOSS Scrap Foreman',hp:620,dmg:10,sp:1.4,xp:600,col:'#ff7a00',tall:52,reach:1.8,cores:5},
  enforcer:{n:'Elite enforcer',hp:320,dmg:10,sp:2.2,xp:130,col:'#ff3f6a',tall:36,reach:1.3,cores:1},
  kingpin:{n:'BOSS Alley Kingpin',hp:520,dmg:10,sp:1.8,xp:650,col:'#ff1493',tall:54,reach:1.8,cores:5},
- punk:{n:'Gang brawler',hp:160,dmg:13,sp:2.3,xp:60,col:'#b5484f',tall:32,reach:1.3},
- slinger:{n:'Gang slinger',hp:110,dmg:11,sp:1.7,xp:70,col:'#9a48b5',tall:30,reach:5}};
+ punk:{n:'Gang brawler',temper:'pack',hp:160,dmg:13,sp:2.3,xp:60,col:'#b5484f',tall:32,reach:1.3},
+ slinger:{n:'Gang slinger',temper:'pack',hp:110,dmg:11,sp:1.7,xp:70,col:'#9a48b5',tall:30,reach:5}};
 const foe=(type,x,y,lv)=>{const hp=Math.round(KIND[type].hp*(1+.12*(lv-1)));return{type,lv,x:x+.5,y:y+.5,hx:x+.5,hy:y+.5,hp,max:hp,dead:0,cd:1}};
 /* packs: [type, level, spots] */
 for(const [t,lv,spots] of [['dummy',1,[[19,12],[22,13]]],
@@ -336,7 +336,11 @@ function climb(){const v=cur();for(const w of VENUES)if(PLANS[w.id]){const n=w==
  if(i<0){P.onStair=false;return}if(P.onStair)return;P.onStair=true;P.fl=fl(P)===i?i+1:i;if(PLANS[v.id])layFloor(v,P.fl);target=manual=null;aim=null;shots=[];fx=[{x:P.x,y:P.y,t:'Floor '+(P.fl+1),c:'#fff',a:1.4}]}
 function move(e,dx,dy){if(upstairsWall(e,e.x+dx+Math.sign(dx)*.22,e.y))dx=0;if(upstairsWall(e,e.x,e.y+dy+Math.sign(dy)*.22))dy=0;if(canStep(e.x,e.y,e.x+dx+Math.sign(dx)*.22,e.y))e.x+=dx;if(canStep(e.x,e.y,e.x,e.y+dy+Math.sign(dy)*.22))e.y+=dy}
 function pick(range){let l=alive().filter(f=>dist(P,f)<=range&&level(P,f));return l.sort((a,b)=>dist(P,a)-dist(P,b))[0]||null}
-function hurt(f,n,col){if(f.dead||farmAt(f)!==farmAt(P)||fl(f)!==fl(P))return;if(offGround(f)){if(clock-(f.said||0)>1.5){f.said=clock;fx.push({x:f.x,y:f.y,t:sheltered()?'Leave the safe area to fight it':'Step into its ring',c:'#fff',a:1.2})}return}f.fought=clock;f.hp-=n;fx.push({x:f.x,y:f.y,t:''+n,c:col||'#ffd23f',a:.8});if(f.hp<=0){const k=KIND[f.type],gain=Math.round(k.xp*(1+.15*(f.lv-1))*(P.lv-f.lv>=4?.25:1));f.dead=f.type==='dummy'?5:k.cores===5?180:k.cores?45:15;if(k.cores){cores+=k.cores;fx.push({x:P.x,y:P.y,t:'+'+k.cores+' cores',c:'#5ff',a:2});save()}if(target===f)target=manual=null;if(f.type!=='dummy')kills++;fx.push({x:f.x,y:f.y,t:'+'+gain+' XP',c:'#7fffb0',a:1.2});if(f.type!=='dummy')loot(f,k);train(Math.round(k.xp*(1+.15*(f.lv-1))));earn(gain);save()}}
+/* temper: 'calm' mobs leave you alone until you hit them. 'pack' mobs do too, but hit one and any pack mob
+   within HELP tiles joins in. No temper: attacks on sight. They forget you once you are CHASE tiles away or safe */
+const HELP=5,CHASE=11;
+function rouse(f){const t=KIND[f.type].temper;if(!t)return;f.mad=true;if(t==='pack')for(const o of alive())if(o!==f&&KIND[o.type].temper==='pack'&&level(o,f)&&dist(o,f)<=HELP)o.mad=true}
+function hurt(f,n,col){if(f.dead||farmAt(f)!==farmAt(P)||fl(f)!==fl(P))return;if(offGround(f)){if(clock-(f.said||0)>1.5){f.said=clock;fx.push({x:f.x,y:f.y,t:sheltered()?'Leave the safe area to fight it':'Step into its ring',c:'#fff',a:1.2})}return}f.fought=clock;rouse(f);f.hp-=n;fx.push({x:f.x,y:f.y,t:''+n,c:col||'#ffd23f',a:.8});if(f.hp<=0){const k=KIND[f.type],gain=Math.round(k.xp*(1+.15*(f.lv-1))*(P.lv-f.lv>=4?.25:1));f.dead=f.type==='dummy'?5:k.cores===5?180:k.cores?45:15;if(k.cores){cores+=k.cores;fx.push({x:P.x,y:P.y,t:'+'+k.cores+' cores',c:'#5ff',a:2});save()}if(target===f)target=manual=null;if(f.type!=='dummy')kills++;fx.push({x:f.x,y:f.y,t:'+'+gain+' XP',c:'#7fffb0',a:1.2});if(f.type!=='dummy')loot(f,k);train(Math.round(k.xp*(1+.15*(f.lv-1))));earn(gain);save()}}
 /* nothing taller than a step between shooter and target */
 function clear(a,b){const n=Math.ceil(dist(a,b)*4),top=hAt(a.x,a.y)+.6;for(let i=1;i<n;i++)if(hAt(a.x+(b.x-a.x)*i/n,a.y+(b.y-a.y)*i/n)>top)return false;return true}
 function cast(i,dx,dy,pw){const s=AB[i];if(s.locked||P.cd[i]>0)return;
@@ -467,10 +471,11 @@ function step(dt){if(paused)return;clock+=dt;P.swing-=dt;worldTick(dt);
    const wp=GEAR[G.eq.weapon],rng=(wp.range||2.2)*(G.socket[G.eq.weapon]==='range'?1.3:1);
    if(d>rng||rng>2.9&&!clear(P,target)){if(!stick){P.fx=dx;P.fy=dy;move(P,dx*run*dt,dy*run*dt)}}
    else if(P.swing<=0&&level(P,target)){P.swing=(G.eq.weapon==='katana'?.51:wp.rate||.6)*(G.socket[G.eq.weapon]==='lightning'?.88:1);P.fx=dx;P.fy=dy;fx.push({line:[P.x,P.y,target.x,target.y],c:'#f6a',a:.15});hit(target,Math.round(swing()*(wp.mult||1)*(G.eq.weapon==='blade'&&++P.hits%4===0?1.6:1)),G.socket[G.eq.weapon])}}}
- for(const f of foes){if(!f.dead&&(f.poison||f.burn))ailments(f,dt);if(f.dead){f.dead-=dt;if(f.dead<=0){f.poison=f.burn=null;f.dead=0;f.hp=f.max;f.x=f.hx;f.y=f.hy}continue}
+ for(const f of foes){if(!f.dead&&(f.poison||f.burn))ailments(f,dt);if(f.dead){f.dead-=dt;if(f.dead<=0){f.poison=f.burn=null;f.mad=false;f.dead=0;f.hp=f.max;f.x=f.hx;f.y=f.hy}continue}
   if(farmAt(f)&&(farmAt(f)!==farmAt(P)||fl(f)!==fl(P))){f.x=f.hx;f.y=f.hy;f.hp=f.max;continue}
   const k=KIND[f.type];f.slow=(f.slow||0)-dt;if(f.stun>0){f.stun-=dt;continue}if(!k.sp)continue;f.cd-=dt;const d=dist(P,f),safe=P.x>=17.5&&P.x<24.5&&P.y<(k.world?13:18)||haven(P.x,P.y)||farmAt(f)!==farmAt(P)||fl(f)!==fl(P)||P.calmT>0,sp=k.sp*(f.slow>0?.45:1);
-  const on=!safe&&d<(k.world?(f.hp<f.max?10:7):k.cores?4:6)&&!offGround(f);
+  if(f.mad&&(safe||d>CHASE))f.mad=false;
+  const on=!safe&&d<(k.world?(f.hp<f.max?10:7):f.mad?CHASE:k.cores?4:6)&&!offGround(f)&&(!k.temper||f.mad);
   if(k.world&&on){f.fought=clock;bossAttack(f,d,dt)}
   if(on){if(d>k.reach-.2){const ox=f.x,oy=f.y,was=Math.hypot(ox-f.hx,oy-f.hy);move(f,(P.x-f.x)/d*sp*dt,(P.y-f.y)/d*sp*dt);const is=Math.hypot(f.x-f.hx,f.y-f.hy);if(k.world&&is>ROAM&&is>was){f.x=ox;f.y=oy}}
    if(d<=k.reach&&f.cd<=0&&level(P,f)){f.cd=k.reach>2?2:1.2;const n=Math.round(k.dmg*(1+.08*(f.lv-1)));if(k.reach>2)fx.push({line:[f.x,f.y,P.x,P.y],c:'#e8f',a:.2});
@@ -695,7 +700,7 @@ function block(e,color,tall,name){const z=hAt(e.x,e.y),[sx,sy]=iso(e.x,e.y,z),w=
  circle(e.x,e.y,z,.35,'#0006');
  g.fillStyle=color;g.fillRect(sx-w,sy-tall,w*2,tall);poly([[sx-w,sy-tall],[sx,sy-tall-6],[sx+w,sy-tall],[sx,sy-tall+6]],'#ffffffaa');
  const bw=34,top=sy-tall-16;g.fillStyle='#000a';g.fillRect(sx-bw/2,top,bw,5);g.fillStyle=e===P?'#4f8':'#f55';g.fillRect(sx-bw/2,top,bw*Math.max(0,e.hp)/e.max,5);
- if(name){g.fillStyle=e!==P&&e.lv>P.lv+2?'#ff8a8a':'#ccd';g.font='11px system-ui';g.textAlign='center';g.fillText(name,sx,top-3)}}
+ if(name){const mood=e!==P&&KIND[e.type]?.temper;g.fillStyle=mood?(e.mad?'#ffb347':'#9fe8b0'):e!==P&&e.lv>P.lv+2?'#ff8a8a':'#ccd';g.font='11px system-ui';g.textAlign='center';g.fillText(name,sx,top-3)}}
 let zoom=1;
 const near=(x,y)=>Math.abs(x-P.x)<28&&Math.abs(y-P.y)<28;
 function draw(){const dpr=devicePixelRatio||1,W=innerWidth,Hh=innerHeight;
