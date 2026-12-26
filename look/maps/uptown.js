@@ -34,3 +34,4 @@ const EXITS=[{at:(u,v)=>u<-430&&v>164&&v<282,to:'docks.html'}];
 // [kind, level, u, v, only at night]
 const CAMPS=[['stray',1,60,-290],['stray',1,110,-300],['stray',1,84,-268],['stray',2,400,-290],['stray',2,440,-300],['runner',2,470,-272],['stray',1,-360,-120],['stray',1,-372,-60],['stray',2,780,-30],['stray',2,792,20],
  ['runner',2,-120,-288,1],['stray',2,-160,-300,1],['stray',3,650,-292,1],['runner',3,690,-300,1],['runner',2,-350,40,1],['runner',3,770,70,1]];
+const CHARGES=[];
