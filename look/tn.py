@@ -10,16 +10,26 @@ with sync_playwright() as p:
         g.wait_for_timeout(500); I=lambda s:g.evaluate('s=>inBase(s)',s); shot=lambda n:g.screenshot(path=f'n{name}{n}.jpg',type='jpeg')
         scr=lambda i,j,f=0:I(f"(()=>{{const d=devicePixelRatio,x=X(U0+{i}*S,V0+{j}*S)-cam[0],y=Y(U0+{i}*S,V0+{j}*S)-{f}*LV-cam[1];return[x*K/d,y*K/d]}})()")
         tap=lambda i,j,f=0:(g.mouse.click(*scr(i,j,f)),g.wait_for_timeout(60)); tool=lambda t:g.evaluate("t=>document.querySelector(`#tools [data-t=${t}]`).click()",t)
-        def drag(a,z,f=0):
-            x,y=scr(*a,f); X2,Y2=scr(*z,f); g.mouse.move(x,y); g.mouse.down()
-            for n in range(1,13): g.mouse.move(x+(X2-x)*n/12,y+(Y2-y)*n/12)
-            g.mouse.up(); g.wait_for_timeout(60)
+        def aim(i,j): I(f"camU=U0+{i}*S;camV=V0+{j}*S;glide=null"); g.wait_for_timeout(60)
+        def press(b='bPlace'): x=g.locator('#'+b).bounding_box(); g.mouse.move(x['x']+x['width']/2,x['y']+x['height']/2); g.mouse.down(); g.wait_for_timeout(50)
+        def put(i,j,b='bPlace'): aim(i,j); press(b); g.mouse.up(); g.wait_for_timeout(50)
+        def row(a,z,b='bPlace'):
+            aim(*a); press(b)
+            for n in range(1,4): aim(a[0]+(z[0]-a[0])*n/3,a[1]+(z[1]-a[1])*n/3)
+            g.mouse.up(); g.wait_for_timeout(50)
+        turn=lambda:g.click('#bTurn'); hint=lambda:g.inner_text('#hint')
         if name=='l':
-            tool('wall'); tap(2.5,2); print('wall before core',I('Object.keys(B.e[0]).length')); tool('core'); tap(3.5,3.5); print('core',I('B.core'))
-            tool('wall'); drag((1.5,1.02),(6.5,1.02)); drag((1.02,1.5),(1.02,6.5)); drag((1.5,6.02),(6.5,6.02)); drag((6.02,1.5),(6.02,5.5)); print('walls',I('Object.keys(B.e[0]).join(" ")')); shot(0)
-            tool('door'); tap(3.5,6.02); tool('upgrade'); tap(2.5,6.02); tap(2.5,6.02); print('door+concrete',I('[B.e[0]["h,3,6"].d,B.e[0]["h,2,6"].t]'))
-            tool('stairs'); tap(5.5,4.5); print('stairs',I('[JSON.stringify(B.t[0]["5,4"]),JSON.stringify(B.t[1])]')); g.click('#lvl'); tool('floor'); drag((2.5,2.5),(5.5,2.5),1); drag((2.5,3.5),(4.5,3.5),1); print('upstairs tiles',I('Object.keys(B.t[1]).length'))
-            tool('wall'); drag((2.5,2.02),(4.5,2.02),1); tool('turret'); tap(3.5,3.5,1); print('up walls, turret',I('[Object.keys(B.e[1]).length,JSON.stringify(B.t[1]["3,3"])]')); shot(1); tool('remove'); tap(3.5,3.5,1); print('removed turret, floor stays',I('JSON.stringify(B.t[1]["3,3"])'))
+            tool('wall'); put(2.5,2); print('wall before core',I('Object.keys(B.e[0]).length'),hint()); tool('core'); put(3.5,3.5); print('core',I('B.core'))
+            tool('wall'); row((1.5,1),(6.5,1)); row((6.5,6.1),(1.5,5.9)); turn(); row((1,1.5),(1,5.5)); row((6,1.5),(6,5.5)); print('walls',I('Object.keys(B.e[0]).length'),'of 22')
+            g.click('#bUndo'); print('undo takes the whole row',I('Object.keys(B.e[0]).length')); row((6,1.5),(6,5.5)); turn()
+            # slide the map by hand: the aim moves the other way, nothing is placed; a tap moves the aim there
+            n0=I('Object.keys(B.e[0]).length'); aim(4,4); g.mouse.move(420,180); g.mouse.down(); g.mouse.move(450,200,steps=4); g.mouse.move(476,180,steps=4); g.mouse.up(); g.wait_for_timeout(80); print('slid',I('[((camU-U0)/S).toFixed(1),((camV-V0)/S).toFixed(1)].join()'),'placed',I('Object.keys(B.e[0]).length')-n0)
+            x,y=scr(2,5); g.mouse.click(x,y); g.wait_for_timeout(900); print('tap aims at 2,5:',I('[((camU-U0)/S).toFixed(1),((camV-V0)/S).toFixed(1)].join()'))
+            # one thumb: press Place and slide without letting go
+            tool('wall'); aim(2.5,4); press(); b0=g.locator('#bPlace').bounding_box(); g.mouse.move(b0['x']-40,b0['y']+20,steps=6); g.wait_for_timeout(80); g.mouse.up(); print('one-thumb row',I('Object.keys(B.e[0]).filter(k=>k.endsWith(",4")&&k[0]==="h").join(" ")')); g.click('#bUndo'); shot(0)
+            tool('door'); put(3.5,6); aim(2.5,6); put(2.5,6,'bUp'); put(2.5,6,'bUp'); print('door+concrete',I('[B.e[0]["h,3,6"].d,B.e[0]["h,2,6"].t]'),hint()); row((1.5,1),(6.5,1),'bUp'); print('row upgraded',I('[1,2,3,4,5].map(i=>B.e[0][`h,${i},1`].t).join()')); put(4.5,1,'bRem'); print('removed',I('!B.e[0]["h,4,1"]')); g.click('#bUndo'); print('undo remove',I('!!B.e[0]["h,4,1"]'))
+            tool('stairs'); put(5.5,4.5); print('stairs',I('[JSON.stringify(B.t[0]["5,4"]),JSON.stringify(B.t[1])]')); tool('floor'); row((2.5,2.5),(5.5,2.5)); row((2.5,3.5),(4.5,3.5)); print('upstairs tiles',I('Object.keys(B.t[1]).length'))
+            tool('wall'); row((2.5,2),(4.5,2)); aim(3.5,3); g.wait_for_timeout(300); shot(1); tool('turret'); put(3.5,3.5); print('up walls, turret',I('[Object.keys(B.e[1]).length,JSON.stringify(B.t[1]["3,3"])]')); put(3.5,3.5,'bRem'); print('removed turret, floor stays',I('JSON.stringify(B.t[1]["3,3"])'))
             g.reload(); g.wait_for_function('window.ready'); g.wait_for_timeout(400); print('saved',I('[B.core,Object.keys(B.e[0]).length,Object.keys(B.t[1]).length]')); print("your game save untouched",g.evaluate("localStorage.getItem('nrlook1')"))
         g.click('#sample'); g.wait_for_timeout(500); shot(2); g.click('#lvl'); g.wait_for_timeout(700); shot(3); g.click('#lvl')
         # walk: door opens, up the stairs and back
