@@ -274,7 +274,7 @@ const RARITY=[['Common','#d8d8e8'],['Uncommon','#8dff6a'],['Rare','#4fb0ff'],['E
 let drops=[];
 /* weight, as in Albion: what you carry counts, what you wear does not. Over the limit you slow down.
    G.vault and G.stored are what sits in your locker: crafting can use it, and dying cannot take it */
-const CAP=100,MAXLOAD=1.5,WEIGHT={scrap:1,chips:1,parts:5,weapon:12,head:6,chest:10,gloves:4,boots:6,item:2};
+const CAP=100,MAXLOAD=1.5,WEIGHT={scrap:.25,chips:.25,parts:2,weapon:12,head:6,chest:10,gloves:4,boots:6,item:2};
 const carried=m=>{const v=G.vault||(G.vault={});v[m]=Math.min(v[m]||0,G[m]);return G[m]-v[m]};
 const spares=()=>Object.keys(G.own).filter(i=>!GEAR[i].empty&&G.eq[GEAR[i].slot]!==i&&!(G.stored||{})[i]);
 const weight=()=>Object.keys(NAMES).reduce((t,m)=>t+carried(m)*WEIGHT[m],0)+spares().reduce((t,i)=>t+WEIGHT[GEAR[i].slot],0)+Object.keys(MENU).reduce((t,id)=>t+held(id)*WEIGHT.item,0);
