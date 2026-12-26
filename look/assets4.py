@@ -37,12 +37,12 @@ for n,(ax,ay) in FRONT.items():
         b2=im.copy(); print('bar awning',solid(b2,lambda r,g,b:r>105 and not(b>120 and r>150 and g<120),(140,46,52))); outs.append(('bar2',b2))
     for k,i2 in outs:
         bb=i2.getbbox(); c=i2.crop(bb); A['b_'+k]=uri(c); ART[k]=[ax-bb[0],ay-bb[1],c.width,c.height]
-for k in range(4):
-    im=Image.open(f'art/car{k}.png').convert('RGBA'); clean(im,10); p=im.load()
-    for y in range(96):
-        for x in(0,95):
-            if p[x,y][3]: p[x,y]=(8,6,10,255)
-    A[f'car{k}']=uri(im)
+for name,f,c,r,z in(('cars','art/cars_sheet.png',8,4,128),('bikes','art/bikes_sheet.png',8,1,64)):   # every car and bike, from 8 sides
+    im=Image.open(f).convert('RGB'); im=key(im.crop((0,im.height-r*z,c*z,im.height))); o=Image.new('RGBA',im.size); n=0
+    for y in range(r):
+        for x in range(c):
+            q=im.crop((x*z,y*z,x*z+z,y*z+z)); n+=clean(q,9); o.paste(q,(x*z,y*z)); bb=q.getbbox(); assert bb[0]>0 and bb[1]>0 and bb[2]<z and bb[3]<z,(name,x,y,bb)
+    A[name]=uri(o); print(name,'stray pixels',n)
 idle=Image.open(T+'1798301570012-a28832-551b0fcb.png').convert('RGB'); idle=key(idle.crop((0,idle.height-256,512,idle.height)))
 W=[('1798301558488-r5bc69-9f77f9cc.png',92),('1798301561872-6ufm9d-cd22925c.png',88),('1798301565155-jrwuo4-cea9908d.png',88),('1798301568093-2kyg4r-7491eb04.png',88)]
 prev=Image.new('RGB',(9*88*2,8*88*2),(70,75,85)); 
