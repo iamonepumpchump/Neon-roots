@@ -1,0 +1,44 @@
+# Start here (handoff, Dec 26 2026)
+
+Neon Roots is a mobile-first isometric cyberpunk MMO: RaidZone's looting and raids, Albion Online's economy, a Japanese neon city. Everything so far is a single-player browser test. Design decisions live in the Notion page "Neon Roots: project hub", which wins over this file on game rules.
+
+## Set up
+1. Clone this repo, run `bash setup.sh`. Work in `/home/claude/courier`.
+2. Tests need `pip install playwright pillow --break-system-packages` and a Chromium for Playwright.
+3. `bash ship.sh "message"` builds, checks, commits and pushes. Render then publishes in about a minute (static site `srv-dcnh9fek1f9s738v7jp0`). The shell cannot open onrender.com; check live pages with a browser tool.
+
+## Pages
+| Page | What it is | Made from |
+| --- | --- | --- |
+| look.html | Uptown, the hub | maps/uptown.js |
+| docks.html | Old Docks: fighting, looting | maps/docks.js |
+| raid.html | Raid scene, plays by itself | maps/raid.js, scene_raid.js |
+| base.html | Base building, walking and raiding test | maps/base.js, scene_base.js |
+| upstairs.html | Second floor raid, three endings, plays by itself | scene_base.js + scene_up.js |
+
+All share engine.src.html, combat.js and feel.js. build.py puts them together. index.html and hd.html are older versions with their own code.
+
+## Rules from the owner
+- Combat button positions and sizes are locked. Never move them.
+- Zoom level 3 is the default, 4 is the toggle, nothing wider. The phone browser must never zoom the page; build.py stops if a page loses its guard.
+- The courier and ramen shop look is locked. No flying cars. Clean stray pixels.
+- Mechanics first, visuals second. Code first; spend PixelLab generations only once something feels good and he agrees.
+- Floor plans and layouts are designed with him before building. Every building can be entered.
+- Every change goes to GitHub and Render, and decisions go to Notion.
+- He mostly talks by voice on a phone: short answers, plain words, one question at a time.
+
+## Tests (run in /home/claude/courier; `[]` means no page errors)
+tn.py base building and ladders, tu.py second floor raid, tr.py raid scene, tc.py combat, td.py docks, tb.py Uptown, tg.py gear, tx.py explosives, ts.py buttons, tz.py zoom.
+
+## Inside scene_base.js
+- Wrapped in a function; tests reach in with `inBase("code")`.
+- Plot is 8 by 8 tiles of 28 units starting at u=v=300. World u goes down-right, v goes down-left.
+- `B` is the base: `e[floor]` walls and doors on edges like `h,2,8`, `t[floor]` things on tiles like `3,2`. Saved in localStorage `nrbase1`.
+- `place` puts pieces down, `target`/`look`/`work` run the aiming and Place button, `rebuild` redraws, `blocked` and `walker` handle walls and stairs, `guns` the turrets, `goBoom` explosives, `useLadder`/`ladders` the ladders.
+- All costs, damage, charges per wall and ladder times are test numbers.
+
+## Where to continue
+1. Ask how the new build controls and ladders feel on his phone, and fix what does not.
+2. Ladder rules still open: cost, whether stronger upstairs walls stop them, owners knocking them down (needs a second player or a stand-in defender).
+3. Then the working list in Notion: tune the docks fighting, cargo pods, the green card room at the docks (floor plan with him first), gear leveling, mods, ammo and suppressive fire, gold effects.
+4. Multiplayer needs a real game server and is not started.

@@ -42,6 +42,14 @@ with sync_playwright() as p:
         print('back down',[I(f"walkTo({P(6.5,3.4)})"),I(f"walkTo({P(6.5,6.7)})"),I("[fl,heroZ|0].join()"),I("window.w0=walkTo("+P(6.5,9.5)+",200)"),'(wall holds)'])
         # raid: wrong tool, right tool, timer, EMP, upstairs hidden
         I("setMode('raid');window.at=(u,v)=>{hero.x=X(u,v);hero.y=Y(u,v);st=null;hero.st=0};window.sit=n=>{for(let i=0;i<n;i++)tickBase(.02,i)}"); I(f"at({P(5.5,8.7)})"); print('door shut to raiders',I(f"walkTo({P(5.5,7)},150)"))
+        I("sel='ladder';hud()"); I(f"at({P(2.5,10)});plant()"); print('ladder too far',I('!!lad'))
+        for nm,(a1,b1),n in(('side over a wall',(8.6,1.5),10),('inside edge, no wall',(5.5,4.6),0),('yard edge',(3.5,4.6),12)):
+            I("fl=0;lad=null;climb=null;heroZ=0;P.hp=255;P.sh=0"); I(f"at({P(a1,b1)});plant();sit(140);draw(1)")
+            if n: shot(n)
+            r=I("[lad&&lad.t.toFixed(1),lad&&lad.wall].join()"); I("sit(140)"); r+=' ready '+str(I("[canClimb(),AB[3].n].join()")); I("P.hp=255;plant();sit(55);draw(1)")
+            if n: shot(n+1)
+            I("sit(90)"); r+=' top '+str(I("[fl,heroZ|0,upTile(...tileAt(...hu()))].join()")); I("P.hp=255;hud();plant();sit(150)"); print(nm,r,'down',I("[fl,heroZ|0,!!lad].join()"),'hp',I('P.hp|0'))
+        I(f"fl=0;lad=null;at({P(8.6,1.5)});plant();sit(50);at({P(11,1.5)});sit(3)"); print('walk away cancels',I('!lad')); I("P.hp=255;lad=null;hud();emp=0;seenUp=0")
         I(f"at({P(1.5,8.5)});sel='pipe';hud();fire(3,0,-1,1);sit(160)"); print('pipe on sheet',I("[!!B.e[0]['h,1,8'],raidT].join()"))
         I(f"at({P(1.5,8.5)});P.hp=255;sel='breach';hud();fire(3,0,-1,1);sit(60);draw(1)"); shot(6); I(f"at({P(1.5,11)});sit(95);draw(1)"); shot(7); print('breach on sheet',I("[!!B.e[0]['h,1,8'],raidT|0,P.hp|0].join()"))
         I("setMode('build')"); print('build blocked, still in',I('mode')); I("sel='emp';hud();plant();sit(10);draw(1)"); shot(8); print('emp',I("[emp|0,seenUp|0].join()")); print('walk in the hole',I(f"[walkTo({P(1.5,8.6)}),walkTo({P(1.5,7.3)})].join()"))
