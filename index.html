@@ -431,12 +431,14 @@ const park=()=>{const j=$('joy').style;j.left=j.top=j.bottom='';stick=null;$('kn
 control($('zone'),steer,steer,park,e=>{const j=$('joy').style;j.left=e.clientX-50+'px';j.top=e.clientY-50+'px';j.bottom='auto';tapLoot(e);return[e.clientX,e.clientY]});
 /* drag Attack toward an enemy to lock on: compare directions as they look on screen */
 let pull=null;
-function choose(x,y){const m=Math.hypot(x,y);if(m<24)return;pull=[x/m,y/m];holding=false;let best=null,score=.85;
+/* x,y: how far the thumb has slid from where it landed. PULL: how far before that counts as choosing a target */
+const PULL=48;
+function choose(x,y){const m=Math.hypot(x,y);if(m<PULL)return;pull=[x/m,y/m];holding=false;let best=null,score=.85;
  const [px,py]=iso(P.x,P.y,hAt(P.x,P.y));
- for(const f of alive()){const d=dist(P,f);if(d>10||!level(P,f))continue;const [ex,ey]=iso(f.x,f.y,hAt(f.x,f.y)),len=Math.hypot(ex-px,ey-py)||1,c=((ex-px)*pull[0]+(ey-py)*pull[1])/len-d*.015;if(c>score){score=c;best=f}}
+ for(const f of alive()){const d=dist(P,f);if(d>10||!level(P,f))continue;const [ex,ey]=iso(f.x,f.y,hAt(f.x,f.y)),len=Math.hypot(ex-px,ey-py)||1,c=((ex-px)*pull[0]+(ey-py)*pull[1])/len-d*.015+(f===manual?.05:0);if(c>score){score=c;best=f}}
  /* aimed at empty space: drop the lock and go back to the closest enemy */
  if(best)manual=target=best;else{manual=null;target=pick(10)}}
-control($('atk'),()=>{holding=true;pull=null;target=(manual&&!manual.dead&&dist(P,manual)<=10)?manual:pick(7)},choose,()=>{holding=false;pull=null});
+control($('atk'),()=>{holding=true;pull=null;target=(manual&&!manual.dead&&dist(P,manual)<=10)?manual:pick(7)},choose,()=>{holding=false;pull=null},e=>[e.clientX,e.clientY]);
 const overCancel=e=>{const r=$('cancel').getBoundingClientRect();return e.clientX>r.left-10&&e.clientX<r.right+10&&e.clientY>r.top-10&&e.clientY<r.bottom+10};
 [0,1,2,3,4,5].forEach(i=>{let cancel=false;
  const drag=(x,y,e)=>{if(!aim||aim.i!==i)return;const d=Math.hypot(x,y);cancel=overCancel(e);if(d>26){const [dx,dy]=toWorld(x,y);Object.assign(aim,{dx,dy,pw:Math.min(1,(d-26)/70),on:true})}else aim.on=false;aim.cancel=cancel};
