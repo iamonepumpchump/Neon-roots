@@ -22,7 +22,7 @@ with sync_playwright() as p:
             tool('wall'); put(2.5,2); print('wall before core',I('Object.keys(B.e[0]).length'),hint()); tool('core'); put(3.5,3.5); print('core',I('B.core'))
             tool('wall'); row((1.5,1),(6.5,1)); row((6.5,6.1),(1.5,5.9)); turn(); row((1,1.5),(1,5.5)); row((6,1.5),(6,5.5)); print('walls',I('Object.keys(B.e[0]).length'),'of 22')
             g.click('#bUndo'); print('undo takes the whole row',I('Object.keys(B.e[0]).length')); row((6,1.5),(6,5.5)); turn()
-            # slide the map by hand: the aim moves the other way, nothing is placed; a tap moves the aim there
+            # slide by hand: the aim moves the same way as the finger, nothing is placed; a tap moves the aim there
             n0=I('Object.keys(B.e[0]).length'); aim(4,4); g.mouse.move(420,180); g.mouse.down(); g.mouse.move(450,200,steps=4); g.mouse.move(476,180,steps=4); g.mouse.up(); g.wait_for_timeout(80); print('slid',I('[((camU-U0)/S).toFixed(1),((camV-V0)/S).toFixed(1)].join()'),'placed',I('Object.keys(B.e[0]).length')-n0)
             x,y=scr(2,5); g.mouse.click(x,y); g.wait_for_timeout(900); print('tap aims at 2,5:',I('[((camU-U0)/S).toFixed(1),((camV-V0)/S).toFixed(1)].join()'))
             # one thumb: press Place and slide without letting go
