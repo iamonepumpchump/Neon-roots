@@ -71,6 +71,12 @@ for(let x=0;x<COLS;x++)if(!(x>=7&&x<=10||x>=20&&x<=22||x>=33&&x<=35))H[18][x]=1.
 for(let x=28;x<37;x++){H[5][x]=1.6;H[12][x]=1.6}
 for(let x=38;x<41;x++)for(let y=7;y<11;y++)H[y][x]=1;
 for(let y=7;y<11;y++)H[y][37]=.5;
+/* CENTRAL PLAZA: one big open square, gear shop to the north, bar and noodle house to the south, wide roads out.
+   North of SAFE_Y nobody can fight; the south end is Home Block boss ground */
+const PLAZA={x0:12,x1:31.5,y0:8,y1:20},SAFE_Y=13;
+const inPlaza=(x,y)=>x>=PLAZA.x0&&x<PLAZA.x1&&y>=PLAZA.y0&&y<PLAZA.y1;
+const road=(x,y)=>x>=19&&x<24&&y>=20&&y<36||y>=14&&y<17&&(x<12||x>=32);
+for(let y=0;y<36;y++)for(let x=0;x<COLS;x++)if(inPlaza(x,y)||road(x,y)||y===18&&x>=5&&x<38)H[y][x]=0;
 /* buildings you walk into: the gear shop, a bar for drinks and a noodle house for food.
    Each has walls all round, a doorway in the front, a counter and a safe porch. */
 const VENUES=[
@@ -82,7 +88,7 @@ const VENUES=[
  ...[['warehouse','Scrap Warehouse',2,'Lv 2-4','scrap','#ff9a3c','#5a4a32'],['factory','Chip Factory',16,'Lv 6','chips','#35f0ff','#28485a'],['hideout','Gang Hideout',30,'Lv 8-10','chips','#ff3f6a','#4a2434']].map(([id,name,x,levels,mat,neon,wall])=>({kind:'farm',id,name,x,y:36,w:10,d:9,h:5,door:x+4,porch:[0,0],levels,mat,counter:[[x+2,38],[x+7,38],[x+2,42],[x+7,42]],floor:['#2b2b33','#33333d'],wall,roof:'#2a2a36',face:[wall,'#20202a'],sign:name.toUpperCase(),neon}))];
 /* more ways in. side: a door in the right-hand wall, this many tiles down. back: in the far wall, this many along.
    noFront: the front is shut */
-for(const [id,more] of [['bar',{side:3}],['food',{side:2}],['warehouse',{side:8,x:2,y:48,w:18,d:15,door:10,counter:[],stairs:[[16,1]]}],['factory',{side:8,x:22,y:48,w:18,d:15,door:30,counter:[],stairs:[[1,8]]}],['hideout',{side:4,noFront:true}]])Object.assign(VENUES.find(v=>(v.id||v.kind)===id),more);
+for(const [id,more] of [['bar',{side:3,back:1}],['food',{side:2,back:1}],['warehouse',{side:8,x:2,y:48,w:18,d:15,door:10,counter:[],stairs:[[16,1]]}],['factory',{side:8,x:22,y:48,w:18,d:15,door:30,counter:[],stairs:[[1,8]]}],['hideout',{side:4,noFront:true}]])Object.assign(VENUES.find(v=>(v.id||v.kind)===id),more);
 /* the warehouse (office overlook) and factory (two wings) follow drawn floor plans, one per floor.
    # wall, = glass, R railing, ^ stairs; letters are fittings: S rack, C crates, K container, F hover lifter,
    L lockers, D desk, U couch, T terminal, V vat, G generator, B conveyor, A robot arm */
@@ -108,7 +114,8 @@ for(const v of VENUES)if(v.kind==='home')for(const [dx,dy] of [[3,1],[3,2],[3,3]
 for(const [x,y] of [[25,24],[29,24]])H[y][x]=.9; /* noodle house tables */
 /* nobody can be hurt in a building or on the porch outside its door */
 const porch=(x,y)=>VENUES.some(v=>x>=v.porch[0]&&x<v.porch[1]&&y>=v.y+v.d&&y<v.y+v.d+3
- ||v.kind!=='farm'&&v.side!==undefined&&x>=v.x+v.w&&x<v.x+v.w+3&&y>=v.y+v.side-1&&y<v.y+v.side+3),haven=(x,y)=>{const v=venueAt(x,y);return v?v.kind!=='farm':porch(x,y)};
+ ||v.kind!=='farm'&&v.side!==undefined&&x>=v.x+v.w&&x<v.x+v.w+3&&y>=v.y+v.side-1&&y<v.y+v.side+3
+ ||v.kind!=='farm'&&v.back!==undefined&&x>=v.porch[0]&&x<v.porch[1]&&y>=v.y-3&&y<v.y),haven=(x,y)=>{const v=venueAt(x,y);return v?v.kind!=='farm':porch(x,y)||inPlaza(x,y)&&y<SAFE_Y};
 /* farming buildings are their own room: nothing fights or picks up through their walls */
 const farmAt=e=>{const v=venueAt(e.x,e.y);return v&&v.kind==='farm'?v:null};
 /* how tall a tile looks: a solid building from outside, cut away when you are in it */
@@ -132,9 +139,9 @@ const KIND={dummy:{n:'Dummy',hp:120,dmg:0,sp:0,xp:2,col:'#8d8d99',tall:30},
  slinger:{n:'Gang slinger',temper:'pack',hp:110,dmg:11,sp:1.7,xp:70,col:'#9a48b5',tall:30,reach:5}};
 const foe=(type,x,y,lv)=>{const hp=Math.round(KIND[type].hp*(1+.12*(lv-1)));return{type,lv,x:x+.5,y:y+.5,hx:x+.5,hy:y+.5,hp,max:hp,dead:0,cd:1}};
 /* packs: [type, level, spots] */
-for(const [t,lv,spots] of [['dummy',1,[[19,12],[22,13]]],
- ['drone',1,[[7,10],[6,13],[7,15]]],['drone',2,[[8,16],[16,16],[4,17]]],['drone',3,[[2,13],[3,15],[4,12]]],['heavy',4,[[9,14],[2,9]]],['heavy',5,[[3,3],[5,4]]],
- ['punk',5,[[27,8],[28,9],[27,10]]],['slinger',6,[[33,8],[34,10]]],['punk',7,[[30,2],[32,2],[34,3]]],['slinger',8,[[30,15],[33,15]]],['punk',9,[[36,8],[35,10],[36,10]]],
+for(const [t,lv,spots] of [['dummy',1,[[14,14],[14,17]]],
+ ['drone',1,[[7,10],[6,13],[7,15]]],['drone',2,[[8,16],[10,17],[4,17]]],['drone',3,[[2,13],[3,15],[4,12]]],['heavy',4,[[9,14],[2,9]]],['heavy',5,[[3,3],[5,4]]],
+ ['punk',5,[[33,8],[34,9],[33,10]]],['slinger',6,[[37,3],[38,4]]],['punk',7,[[30,2],[32,2],[34,3]]],['slinger',8,[[34,15],[36,16]]],['punk',9,[[36,8],[35,10],[36,10]]],
  /* end game: a back corner of every farming area */
  ['prime',10,[[9,1],[10,2]]],['foreman',10,[[12,1]]],['enforcer',10,[[39,14],[40,16]]],['kingpin',10,[[40,2]]]])
  for(const [x,y] of spots)foes.push(foe(t,x,y,lv));
@@ -147,7 +154,7 @@ for(const [id,t,lv,spots,up] of [['warehouse','drone',2,[[3,2],[8,2],[13,2]]],['
  ['hideout','punk',10,[[3,4],[6,4],[4,6]],1],['hideout','slinger',10,[[8,5],[1,5]],1],
  ['hideout','enforcer',11,[[3,4],[6,4]],2],['hideout','slinger',11,[[2,5],[8,5],[5,6]],2]]){const v=VENUES.find(v=>v.id===id);
  for(const [dx,dy] of spots)foes.push({...foe(t,v.x+dx,v.y+dy,lv),mat:v.mat,fl:up||0})}
-const area=()=>inside()?cur().name+' · '+(cur().kind==='farm'?'Floor '+(fl(P)+1)+' of '+cur().floors+' · '+cur().levels:'safe zone'):porch(P.x,P.y)?'Porch · safe zone':P.y>=18.5?(P.x<14?'Night Market':P.x<28?'Shrine Gardens':'Tower Core'):P.x<18?'Old Docks · Lv 1-5':P.x>=24.5?'The Alleys · Lv 5-9':'Home Block';
+const area=()=>inside()?cur().name+' · '+(cur().kind==='farm'?'Floor '+(fl(P)+1)+' of '+cur().floors+' · '+cur().levels:'safe zone'):porch(P.x,P.y)?'Porch · safe zone':inPlaza(P.x,P.y)?'Central Plaza · '+(P.y<SAFE_Y?'safe zone':'boss ground'):P.y>=18.5?(P.x<14?'Night Market':P.x<28?'Shrine Gardens':'Tower Core'):P.x<18?'Old Docks · Lv 1-5':'The Alleys · Lv 5-9';
 /* gear grants the abilities: the weapon carries three skills (Q, W, E), head, chest and boots one each */
 const S=(n,d,kind,cd,o)=>({n,d,kind,cd,...o});
 const GEAR={
@@ -367,7 +374,7 @@ function quick(i){const s=AB[i];if(s.kind==='self'||s.kind==='nova')return cast(
 const HOUR=3600,BACK=300;
 const DISTRICTS=['Home Block','Night Market','Old Docks','Shrine Gardens','the Alleys','Tower Core'];
 /* [name, attack, colour, height, hp, speed, spot] in district order */
-const SETS=[[['Junk King','slam','#d9a441',70,1700,1.3,[21,16]],['Lantern Tyrant','rain','#ff9f43',76,1700,1.4,[12,31]],['Harbor Titan','slam','#2fbf9a',80,2000,1.1,[4,10]],['Stone Komainu','mark','#8fd18a',68,1800,1.9,[21,28]],['Neon Oni','mark','#ff2d55',72,1600,2.1,[31,9]],['Core Sentinel','ring','#7a8cff',82,2100,1.1,[32,23]]],
+const SETS=[[['Junk King','slam','#d9a441',70,1700,1.3,[21,16]],['Lantern Tyrant','rain','#ff9f43',76,1700,1.4,[12,31]],['Harbor Titan','slam','#2fbf9a',80,2000,1.1,[4,10]],['Stone Komainu','mark','#8fd18a',68,1800,1.9,[21,28]],['Neon Oni','mark','#ff2d55',72,1600,2.1,[35,9]],['Core Sentinel','ring','#7a8cff',82,2100,1.1,[36,30]]],
  [['Block Warden','line','#c9c9d6',74,1800,1.2,[20,16]],['Vendor Mech','ring','#ffcf56',68,1800,1.3,[9,30]],['Rust Leviathan','line','#b8622f',84,2100,1.0,[11,4]],['Paper Fox','rain','#f4f0e6',62,1500,2.4,[18,31]],['Wire Widow','ring','#b44dff',66,1600,1.8,[34,15]],['Chrome Shogun','line','#e6f0ff',86,2300,1.5,[32,31]]]];
 const WORLD=SETS.flatMap((set,n)=>set.map(([name,attack,col,tall,hp,sp,at],d)=>{const type='w'+n+d;KIND[type]={n:'WORLD BOSS '+name,attack,col,tall,hp,sp,dmg:10,xp:900,reach:2.1,cores:8,world:1};return{type,name,at,where:DISTRICTS[d]}}));
 let now=()=>Date.now()/1000,zones=[],bosses=[];
@@ -393,7 +400,7 @@ function worldTick(dt){const t=now();if(!G.lanes){G.lanes=[{n:0,from:t},{n:0,fro
    LEASH: its territory, the ring on the ground. It only fights, and can only be hurt by, someone inside it */
 const PATROL=2.5,ROAM=5,LEASH=7;
 /* the north end of Home Block stays safe even from bosses; its south end is their ground */
-const sheltered=()=>P.x>=17.5&&P.x<24.5&&P.y<13;
+const sheltered=()=>inPlaza(P.x,P.y)&&P.y<SAFE_Y;
 const offGround=f=>KIND[f.type].world&&(sheltered()||Math.hypot(P.x-f.hx,P.y-f.hy)>LEASH);
 function patrol(f,k,dt){f.wt=(f.wt||0)-dt;if(Math.hypot(f.x-f.hx,f.y-f.hy)>PATROL+.5){f.to=[f.hx,f.hy];f.wt=1}
  else if(!f.to||f.wt<=0){const a=Math.random()*7,r=1+Math.random()*(PATROL-1),x=f.hx+Math.cos(a)*r,y=f.hy+Math.sin(a)*r;f.wt=3+Math.random()*3;f.to=haven(x,y)||venueAt(x,y)?[f.hx,f.hy]:[x,y]}
@@ -473,7 +480,7 @@ function step(dt){if(paused)return;clock+=dt;P.swing-=dt;worldTick(dt);
    else if(P.swing<=0&&level(P,target)){P.swing=(G.eq.weapon==='katana'?.51:wp.rate||.6)*(G.socket[G.eq.weapon]==='lightning'?.88:1);P.fx=dx;P.fy=dy;fx.push({line:[P.x,P.y,target.x,target.y],c:'#f6a',a:.15});hit(target,Math.round(swing()*(wp.mult||1)*(G.eq.weapon==='blade'&&++P.hits%4===0?1.6:1)),G.socket[G.eq.weapon])}}}
  for(const f of foes){if(!f.dead&&(f.poison||f.burn))ailments(f,dt);if(f.dead){f.dead-=dt;if(f.dead<=0){f.poison=f.burn=null;f.mad=false;f.dead=0;f.hp=f.max;f.x=f.hx;f.y=f.hy}continue}
   if(farmAt(f)&&(farmAt(f)!==farmAt(P)||fl(f)!==fl(P))){f.x=f.hx;f.y=f.hy;f.hp=f.max;continue}
-  const k=KIND[f.type];f.slow=(f.slow||0)-dt;if(f.stun>0){f.stun-=dt;continue}if(!k.sp)continue;f.cd-=dt;const d=dist(P,f),safe=P.x>=17.5&&P.x<24.5&&P.y<(k.world?13:18)||haven(P.x,P.y)||farmAt(f)!==farmAt(P)||fl(f)!==fl(P)||P.calmT>0,sp=k.sp*(f.slow>0?.45:1);
+  const k=KIND[f.type];f.slow=(f.slow||0)-dt;if(f.stun>0){f.stun-=dt;continue}if(!k.sp)continue;f.cd-=dt;const d=dist(P,f),safe=haven(P.x,P.y)||farmAt(f)!==farmAt(P)||fl(f)!==fl(P)||P.calmT>0,sp=k.sp*(f.slow>0?.45:1);
   if(f.mad&&(safe||d>CHASE))f.mad=false;
   const on=!safe&&d<(k.world?(f.hp<f.max?10:7):f.mad?CHASE:k.cores?4:6)&&!offGround(f)&&(!k.temper||f.mad);
   if(k.world&&on){f.fought=clock;bossAttack(f,d,dt)}
@@ -491,8 +498,8 @@ function poly(p,fill,stroke){g.beginPath();p.forEach((q,i)=>i?g.lineTo(...q):g.m
 let fade=null;
 function tile(x,y,h){const v=venueAt(x,y),out=v&&v!==cur();g.globalAlpha=v&&h&&v===fade?.22:1;const a=iso(x,y,h),b=iso(x+1,y,h),c=iso(x+1,y+1,h),d=iso(x,y+1,h);
  if(h){poly([d,c,iso(x+1,y+1),iso(x,y+1)],'#2c2c42','#0008');poly([c,b,iso(x+1,y),iso(x+1,y+1)],'#23233a','#0008')}
- poly([a,b,c,d],!h&&porch(x,y)?((x+y)%2?'#1f5c48':'#236852'):v?(!h?(v.id&&v.id===G.home?theme():v).floor[(x+y)%2]:out?v.roof:H[y][x]===3||H[y][x]===1.6||v.kind==='home'?(v.id&&v.id===G.home?theme():v).wall:'#7a5236'):h===2?'#55557a':h?'#4a4a6c':y>18?(x<14?((x+y)%2?'#3a2f22':'#423628'):x<28?((x+y)%2?'#22362a':'#284031'):((x+y)%2?'#2b2b3f':'#32324a')):x<18?((x+y)%2?'#232c3a':'#273142'):x>24?((x+y)%2?'#32232f':'#382735'):((x+y)%2?'#23342f':'#273a34'),'#ffffff14');
- if(h&&out){if(v.back!==undefined&&y===v.y&&x===v.x+v.back){const [sx,sy]=iso(x+1,y,v.h);neon('▼ BACK DOOR',sx,sy-8,11,v.neon)}
+ poly([a,b,c,d],!h&&porch(x,y)?((x+y)%2?'#1f5c48':'#236852'):v?(!h?(v.id&&v.id===G.home?theme():v).floor[(x+y)%2]:out?v.roof:H[y][x]===3||H[y][x]===1.6||v.kind==='home'?(v.id&&v.id===G.home?theme():v).wall:'#7a5236'):h===2?'#55557a':h?'#4a4a6c':inPlaza(x,y)?(y<SAFE_Y?((x+y)%2?'#2b4a47':'#31534f'):((x+y)%2?'#3a3d52':'#42465e')):road(x,y)?((x+y)%2?'#41415a':'#484864'):y>18?(x<14?((x+y)%2?'#3a2f22':'#423628'):x<28?((x+y)%2?'#22362a':'#284031'):((x+y)%2?'#2b2b3f':'#32324a')):x<18?((x+y)%2?'#232c3a':'#273142'):x>24?((x+y)%2?'#32232f':'#382735'):((x+y)%2?'#23342f':'#273a34'),'#ffffff14');
+ if(h&&out){if(v.back!==undefined&&y===v.y&&x===v.x+v.back){const [sx,sy]=iso(x+1,y,v.h);neon(v.kind==='farm'?'▼ BACK DOOR':'▼ '+v.sign,sx,sy-8,11,v.neon)}
   if(y===v.y+v.d-1)wall(v,x-v.x,false);if(x===v.x+v.w-1)wall(v,v.y+v.d-1-y,true);
   /* rooftop units */
   const at=(x-v.x)+','+(y-v.y);if(at==='0,0'||at==='2,1'){const [sx,sy]=iso(x+.5,y+.5,v.h);box(sx-13,sy-18,26,18,'#8a8fa0');box(sx-13,sy-22,26,5,'#b8bccb');box(sx-8,sy-13,16,3,'#4a4e5c')}
