@@ -25,7 +25,7 @@ const hero={x:F.x,y:F.y+58,dir:0,st:0,t:0};
 let K=3,near=false,vw=1,vh=1,night=true,lit=true,fade=1,neon=1;
 const uv=(x,y)=>[(x-F.x)/2+y-F.y,-(x-F.x)/2+y-F.y];
 function size(){const d=window.devicePixelRatio||1,w=innerWidth*d,h=innerHeight*d;
-  const n=Math.max(2,Math.round(Math.min(w,h)/390));K=near?n:n-1; // two views only: wide (default) and close
+  const n=Math.max(1,Math.round(Math.min(w,h)/390));K=near?n+1:n; // two views only: wide (default) and close
   vw=Math.ceil(w/K);vh=Math.ceil(h/K);cv.width=dk.width=vw;cv.height=dk.height=vh;g.imageSmoothingEnabled=false}
 addEventListener('resize',()=>size());
 // input
