@@ -30,3 +30,11 @@ const START=[1420,540],SPOTS=[[150,344],[260,344],[620,344],[800,344],[946,420],
 SPOTS.push({kind:'process',u:235,v:222});
 const backlit=b=>b.v1===-16?1:0,doored=b=>b.n==='Fish processor'||b.n==='Scrap warehouse',TRAFFIC=0,ODDS=[.34,.34];
 const EXITS=[{at:(u,v)=>u>1482&&v>478&&v<602,to:'look.html#docks'}];
+// [kind, level, u, v, only at night]
+const CAMPS=[['drone',1,1100,470],['drone',1,1160,440],['drone',1,1010,430],['drone',2,1010,560],
+ ['stray',1,800,280],['stray',1,850,262],['stray',2,770,250],['stray',2,820,232],['stray',2,600,290],['stray',2,570,262],['runner',3,630,268],
+ ['stray',3,490,470],['runner',3,476,520],['stray',3,505,600],['runner',3,490,690,1],
+ ['stray',3,150,270],['stray',3,200,284],['stray',3,330,276],['runner',4,110,262],
+ ['drone',3,1130,900],['drone',3,1160,1000],['drone',3,1390,960],['stray',3,1010,800],['stray',3,1040,830,1],
+ ['stray',4,760,1030],['stray',4,800,1050],['stray',4,860,1020],['runner',4,900,1050],['stray',4,600,1050,1],['runner',4,640,1060,1],
+ ['brute',5,300,945],['runner',5,250,900],['runner',5,350,990]];
