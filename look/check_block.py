@@ -6,11 +6,12 @@ const pts={alley:[200,-290],laneW:[-360,0],laneE:[780,0],docks:[-430,223],alleys
 for(const n in pts)if(!near(...pts[n]))out.push('unreachable '+n);return {bad:out,checked:Object.keys(pts).length,tiles:seen.size}}'''
 with sync_playwright() as p:
     b=p.chromium.launch(); c=b.new_context(viewport={'width':844,'height':390},device_scale_factor=3); g=c.new_page(); er=[]; g.on('pageerror',lambda e:er.append(str(e)))
-    g.goto('file:///home/claude/neon-roots/look.html'); g.wait_for_function('window.ready'); g.wait_for_timeout(500); print(g.evaluate(JS),er,g.evaluate('K'))
+    g.goto('file:///home/claude/neon-roots/look.html'); g.wait_for_function('window.ready'); g.wait_for_timeout(500); print(g.evaluate(JS),er,g.evaluate('K'),'ms/frame',g.evaluate('(()=>{const a=performance.now();for(let i=0;i<20;i++){live(.016);draw(i*16)}g.getImageData(0,0,1,1);return (performance.now()-a)/20})()'))
+    print('folk blocked',g.evaluate("folk.filter(p=>BOX.some(b=>p.u>b.u0&&p.u<b.u1&&p.v>b.v0&&p.v<b.v1)).length+' of '+folk.length"))
     def shot(n,u,v,extra=''):
         g.evaluate(f'hero.x=X({u},{v});hero.y=Y({u},{v});{extra}'); g.wait_for_timeout(1300); g.screenshot(path=n,type='jpeg')
     shot('b1.jpg',220,120); shot('b2.jpg',-40,150); shot('b3.jpg',130,-290); shot('b4.jpg',580,250,"night=true"); 
     g.set_viewport_size({'width':390,'height':844}); shot('b5.jpg',220,250,'night=false'); shot('b6.jpg',-20,120,'night=true')
     # whole block overview
-    g.set_viewport_size({'width':900,'height':500}); g.evaluate("night=false;size=()=>{};K=1;vw=2600;vh=1400;cv.width=dk.width=vw;cv.height=dk.height=vh;hero.x=0;hero.y=150;TAGS.length=0"); g.wait_for_timeout(1500)
-    import base64; open('b7.png','wb').write(base64.b64decode(g.evaluate("(draw(0),cv.toDataURL('image/png'))").split(',')[1])); print(er); b.close()
+    g.set_viewport_size({'width':900,'height':500}); g.evaluate("night=true;size=()=>{};K=1;vw=2900;vh=1860;cv.width=dk.width=emc.width=vw;cv.height=dk.height=emc.height=vh;hero.x=0;hero.y=150;TAGS.length=0"); g.wait_for_timeout(1500)
+    import base64; g.evaluate('CAMY=-860') if 0 else None; open('b7.png','wb').write(base64.b64decode(g.evaluate("(draw(0),cv.toDataURL('image/png'))").split(',')[1])); print(er); b.close()
