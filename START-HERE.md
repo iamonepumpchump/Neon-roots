@@ -38,7 +38,9 @@ tn.py base building and ladders, tu.py second floor raid, tr.py raid scene, tc.p
 - All costs, damage, charges per wall and ladder times are test numbers.
 
 ## Where to continue
-1. Ask how the new build controls and ladders feel on his phone, and fix what does not.
+Told to continue? Start right away: say briefly where things left off, then begin the first job below that needs no decision or feedback from him (now: tuning the docks fighting). The "Continue from here" section at the top of the Notion hub has the current steps.
+
+1. Once that is live, ask how the new build controls and ladders feel on his phone, and fix what does not.
 2. Ladder rules still open: cost, whether stronger upstairs walls stop them, owners knocking them down (needs a second player or a stand-in defender).
 3. Then the working list in Notion: tune the docks fighting, cargo pods, the green card room at the docks (floor plan with him first), gear leveling, mods, ammo and suppressive fire, gold effects.
 4. Multiplayer needs a real game server and is not started.
