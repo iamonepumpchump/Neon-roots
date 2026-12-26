@@ -109,7 +109,8 @@ function boomFloor(b){const f=b.f,d=BOMBS[b.type].hit[1];if(!d)return say(`${BOM
  if(f===1&&stairsList().some(([i,j])=>k2(i,j-2)===b.hole))return say('The stairs hold this piece up','#8d8d99');if(!B.t[f][b.hole])return;delete B.t[f][b.hole];(B.holes=B.holes||{})[f+','+b.hole]=1;if(lad&&lad.tz===f&&k2(...tileAt(lad.tu,lad.tv))===b.hole)dropLad('The blast knocked the ladder down');say(f===2?'You blew a hole in the roof':'You blew a hole in the ceiling','#ffce78');
  if(mode==='raid')raidT=900;rebuild();store();const[u,v]=hu();if(fl===f&&k2(...tileAt(u,v))===b.hole){let g=f-1;if(g===1&&!floorAt(1,u,v))g=0;fl=g;let to=null;for(let n=0;n<300&&!to;n++){const a=u+Math.cos(n*2.4)*n*.15,c=v+Math.sin(n*2.4)*n*.15;if(!blocked(X(a,c),Y(a,c)))to=[a,c]}fl=f;leap(to||[u,v],g)}}
 // BACK UP THROUGH A HOLE: stand under a hole that was blown open and the Search button becomes Jump up. You land on the floor beside it
-function holeSpot(){if(mode==='build'||fl>1||hs||drop||climb||!B.holes)return null;const up=fl+1,[u,v]=hu(),[i,j]=tileAt(u,v);if(!B.holes[up+','+k2(i,j)]||B.t[up][k2(i,j)])return null;
+function holeSpot(){if(mode==='build'||fl>1||hs||drop||climb)return null;const up=fl+1,[u,v]=hu(),[i,j]=tileAt(u,v);if(B.t[up][k2(i,j)])return null;const around=[[1,0],[-1,0],[0,1],[0,-1]].filter(([x,y])=>B.t[up][k2(i+x,j+y)]).length;if(!(B.holes||{})[up+','+k2(i,j)]&&around<2)return null; // blown, or a gap with ceiling on two sides or more
+ 
  const here=fl;let best=null,bd=1e9;for(const[x,y]of[[1,0],[-1,0],[0,1],[0,-1]]){if(!B.t[up][k2(i+x,j+y)]||B.e[up][x?`v,${i+(x>0)},${j}`:`h,${i},${j+(y>0)}`])continue;
   const to=[x?U0+(i+(x>0))*S+x*9:lim(u,U0+i*S+8,U0+i*S+S-8),y?V0+(j+(y>0))*S+y*9:lim(v,V0+j*S+8,V0+j*S+S-8)],d=Math.hypot(to[0]-u,to[1]-v);fl=up;const free=!blocked(X(...to),Y(...to));fl=here;if(free&&d<bd){bd=d;best={to,lev:up}}}
  return best}

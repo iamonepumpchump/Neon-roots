@@ -17,3 +17,15 @@ with sync_playwright() as p:
         I("put(0,3.5,6.5)"); print('nowhere near a hole',shown())
         g.close()
     print(er); b.close()
+# gaps that were not recorded as blown, and the plain outside edge of a building
+with sync_playwright() as p:
+    b=p.chromium.launch(); g=b.new_page(viewport={'width':390,'height':844}); er=[]; g.on('pageerror',lambda e:er.append(str(e)))
+    g.goto('file:///home/claude/neon-roots/base.html'); g.wait_for_function('window.ready',timeout=60000); g.wait_for_timeout(500)
+    I=lambda s:g.evaluate('s=>inBase(s)',s)
+    g.click('#sample')
+    for mode in('raid','walk'):
+        g.click(f'#modes [data-m={mode}]'); g.wait_for_timeout(100)
+        I("window.at=(f,i,j)=>{fl=f;heroZ=f*LV;hs=null;drop=null;climb=null;st=null;hero.st=0;hero.x=X(U0+i*S,V0+j*S);hero.y=Y(U0+i*S,V0+j*S);tickBase(.02,0)};delete B.t[1]['6,1'];delete B.holes;rebuild()")
+        I("at(0,6.5,1.5)"); a=g.is_visible('#use'); I("at(0,3.5,4.5)"); c=g.is_visible('#use'); I("at(0,3.5,9)"); d=g.is_visible('#use')
+        print(mode,'old hole',a,'| straight edge outside',c,'| open ground',d)
+    print(er); b.close()
