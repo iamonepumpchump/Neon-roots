@@ -60,8 +60,8 @@ const $=i=>document.getElementById(i),cv=$('c'),g=cv.getContext('2d');
 const N=66,COLS=42,TW=56,TH=28,ZH=18;
 /* heights: 0 floor, rooftop 2 reached by stairs, crates 1 */
 const H=[...Array(N)].map(()=>Array(COLS).fill(0));
-for(let x=1;x<7;x++)for(let y=1;y<7;y++)H[y][x]=2;
-[[7,.5*3],[8,1],[9,.5]].forEach(([x,h])=>{H[3][x]=h;H[4][x]=h});
+for(let x=1;x<6;x++)for(let y=1;y<7;y++)H[y][x]=2;
+[[6,1.5],[7,1],[8,.5]].forEach(([x,h])=>{H[3][x]=h;H[4][x]=h});
 [[11,7],[12,7],[7,12],[14,12],[14,13],[10,15]].forEach(([x,y])=>H[y][x]=1.2);
 /* The Alleys, east side: walls make lanes, plus a low rooftop */
 for(let y=0;y<18;y++)if(y<7||y>10)H[y][24]=1.6;
@@ -86,7 +86,7 @@ const VENUES=[
  {kind:'shop',name:'Gear Shop',x:15,y:0,w:9,d:8,h:6,door:19,porch:[17,24],keeper:{x:20,y:2.55,pay:[20,4.3]},counter:[[19,3],[20,3]],who:'SHOPKEEPER',coat:'#3fbf8a',floor:['#4a362a','#553f30'],wall:'#2f6470',roof:'#3a2f4a',face:['#27505a','#1d3a44']},
  {kind:'bar',name:'Bar',x:12,y:20,w:7,d:7,h:4,door:15,porch:[13,19],keeper:{x:16,y:21.55,pay:[16,23.3]},counter:[[15,22],[16,22]],who:'BARTENDER',coat:'#b44dff',floor:['#2a2238','#322945'],wall:'#4a2a5e',roof:'#2f2142',face:['#4a2660','#371c48'],sign:'THE VOLT BAR',neon:'#ff4fb0'},
  {kind:'food',name:'Noodle House',x:24,y:20,w:7,d:7,h:4,door:27,porch:[25,31],keeper:{x:28,y:21.55,pay:[28,23.3]},counter:[[27,22],[28,22]],who:'CHEF',coat:'#e8e2d0',floor:['#4a2f24','#57382a'],wall:'#6e2f2a',roof:'#48231f',face:['#7a302a','#5a231f'],sign:'NOODLE HOUSE',neon:'#ffd23f'},
- ...[['docks','Docks Flats',9,5,[10,16]],['market','Market Lofts',1,19,[2,8]],['core','Core Towers',34,19,[35,41]]].map(([id,name,x,y,porch])=>({kind:'home',id,name,x,y,w:8,d:8,h:5,door:x+3,porch,keeper:{x:x+2.5,y:y+1.4,pay:[x+2.5,y+2.4]},counter:[],who:'LOCKER',floor:['#2c3340','#353d4c'],wall:'#3a5a7a',roof:'#2a3a52',face:['#34506e','#253a52'],sign:'APARTMENTS',neon:'#7fffb0'})),
+ ...[['docks','Docks Flats',6,5,[7,13]],['market','Market Lofts',1,19,[2,8]],['core','Core Towers',34,19,[35,41]]].map(([id,name,x,y,porch])=>({kind:'home',id,name,x,y,w:8,d:8,h:5,door:x+3,porch,keeper:{x:x+2.5,y:y+1.4,pay:[x+2.5,y+2.4]},counter:[],who:'LOCKER',floor:['#2c3340','#353d4c'],wall:'#3a5a7a',roof:'#2a3a52',face:['#34506e','#253a52'],sign:'APARTMENTS',neon:'#7fffb0'})),
  /* farming buildings: mobs inside, no safe zone. mat is what their mobs drop */
  ...[['warehouse','Scrap Warehouse',2,'Lv 2-4','scrap','#ff9a3c','#5a4a32'],['factory','Chip Factory',16,'Lv 6','chips','#35f0ff','#28485a'],['hideout','Gang Hideout',30,'Lv 8-10','chips','#ff3f6a','#4a2434']].map(([id,name,x,levels,mat,neon,wall])=>({kind:'farm',id,name,x,y:36,w:10,d:9,h:5,door:x+4,porch:[0,0],levels,mat,counter:[[x+2,38],[x+7,38],[x+2,42],[x+7,42]],floor:['#2b2b33','#33333d'],wall,roof:'#2a2a36',face:[wall,'#20202a'],sign:name.toUpperCase(),neon}))];
 /* more ways in. side: a door in the right-hand wall, this many tiles down. back: in the far wall, this many along.
@@ -143,7 +143,7 @@ const KIND={dummy:{n:'Dummy',hp:120,dmg:0,sp:0,xp:2,col:'#8d8d99',tall:30},
 const foe=(type,x,y,lv)=>{const hp=Math.round(KIND[type].hp*(1+.12*(lv-1)));return{type,lv,x:x+.5,y:y+.5,hx:x+.5,hy:y+.5,hp,max:hp,dead:0,cd:1}};
 /* packs: [type, level, spots] */
 for(const [t,lv,spots] of [['dummy',1,[[14,14],[14,17]]],
- ['drone',1,[[7,10],[6,13],[7,15]]],['drone',2,[[8,16],[10,17],[4,17]]],['drone',3,[[2,13],[3,15],[4,12]]],['heavy',4,[[9,14],[3,13]]],['heavy',5,[[3,3],[5,4]]],
+ ['drone',1,[[3,11],[4,14],[5,17]]],['drone',2,[[8,16],[10,17],[4,17]]],['drone',3,[[2,13],[3,15],[4,12]]],['heavy',4,[[2,16],[3,13]]],['heavy',5,[[3,3],[5,4]]],
  ['punk',5,[[33,8],[34,9],[33,10]]],['slinger',6,[[37,3],[38,4]]],['punk',7,[[30,2],[32,2],[34,3]]],['slinger',8,[[34,15],[36,16]]],['punk',9,[[36,8],[35,10],[36,10]]],
  /* end game: a back corner of every farming area */
  ['prime',10,[[9,1],[10,2]]],['foreman',10,[[12,1]]],['enforcer',10,[[39,14],[40,16]]],['kingpin',10,[[40,2]]]])
