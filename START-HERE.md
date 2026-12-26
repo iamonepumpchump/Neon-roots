@@ -28,7 +28,7 @@ All share engine.src.html, combat.js and feel.js. build.py puts them together. i
 - He mostly talks by voice on a phone: short answers, plain words, one question at a time.
 
 ## Tests (run in /home/claude/courier; `[]` means no page errors)
-tn.py base building and ladders, tu.py second floor raid, tr.py raid scene, tc.py combat, td.py docks, tb.py Uptown, tg.py gear, tx.py explosives, ts.py buttons, tz.py zoom.
+tn.py base building and ladders, tu.py second floor raid, tr.py raid scene, tc.py combat, td.py docks, tb.py Uptown, tg.py gear, tx.py explosives, ts.py buttons, tz.py zoom. sim.py runs many docks fights per weapon (python3 sim.py pipe bow) to check balance.
 
 ## Inside scene_base.js
 - Wrapped in a function; tests reach in with `inBase("code")`.
@@ -38,7 +38,7 @@ tn.py base building and ladders, tu.py second floor raid, tr.py raid scene, tc.p
 - All costs, damage, charges per wall and ladder times are test numbers.
 
 ## Where to continue
-Told to continue? Start right away: say briefly where things left off, then begin the first job below that needs no decision or feedback from him (now: tuning the docks fighting). The "Continue from here" section at the top of the Notion hub has the current steps.
+Told to continue? Start right away: say briefly where things left off, then begin the first job below that needs no decision or feedback from him (docks fighting got a first tuning pass; next needs his feedback or a floor plan). The "Continue from here" section at the top of the Notion hub has the current steps.
 
 1. Once that is live, ask how the new build controls and ladders feel on his phone, and fix what does not.
 2. Ladder rules still open: cost, whether stronger upstairs walls stop them, owners knocking them down (needs a second player or a stand-in defender).

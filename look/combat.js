@@ -34,8 +34,8 @@ let foes=[],shots=[],pops=[],piles=[],target=null,manual=null,cast=null,clk=0,do
 const hu=()=>uv(hero.x,hero.y),dT=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1])/T,up=()=>foes.filter(f=>!f.dead&&f.live);
 const pop=(u,v,t,c,big)=>pops.push({u,v,t,c,big,a:.9,z:64}),ring=(u,v,r,c,a=.35)=>pops.push({ring:r,u,v,c,a,m:a});
 // kinds: hp, damage, speed in tiles a second, xp, reach, how it looks. calm = leaves you alone until hit. pack = its friends join in
-const KINDS={stray:{n:'Stray',hp:46,dmg:8,sp:2.5,reach:1.15,look:0,see:6},runner:{n:'Stray runner',hp:30,dmg:6,sp:3.7,reach:1.1,look:1,see:7},
- drone:{n:'Scrap drone',hp:55,dmg:6,sp:1.9,reach:4.6,shoots:1,calm:1,air:1,see:0},brute:{n:'Dock brute',hp:500,dmg:22,sp:1.9,reach:1.7,look:2,elite:1,big:1.4,see:6}};
+const KINDS={stray:{n:'Stray',hp:70,dmg:12,wind:.5,sp:2.5,reach:1.15,look:0,see:6},runner:{n:'Stray runner',hp:44,dmg:9,wind:.45,sp:3.7,reach:1.1,look:1,see:7},
+ drone:{n:'Scrap drone',hp:72,dmg:9,wind:.5,sp:1.9,reach:4.6,shoots:1,calm:1,air:1,see:0},brute:{n:'Dock brute',hp:720,dmg:32,wind:.9,sp:1.9,reach:1.7,look:2,elite:1,big:1.4,see:6}};
 // every enemy has set numbers. Harder areas use the tough version, never a hidden level
 const TOUGH={hp:1.35,dmg:1.25};
 function spawn(kind,lv,u0,v0,nightOnly){let u=u0,v=v0;const k=KINDS[kind],tough=!k.elite&&lv>=3,m=Math.round(k.hp*(tough?TOUGH.hp:1)),dmg=k.dmg*(tough?TOUGH.dmg:1),n=tough?'Tough '+k.n[0].toLowerCase()+k.n.slice(1):k.n;const ok=k.air?()=>1:(a,b)=>danger(a,b)&&[[0,0],[9,0],[-9,0],[0,9],[0,-9]].every(q=>!blocked(X(a+q[0],b+q[1]),Y(a+q[0],b+q[1])));for(let i=0;i<200&&!ok(u,v);i++){const r=4+i*.5;u=Math.round(u0+Math.cos(i*2.4)*r);v=Math.round(v0+Math.sin(i*2.4)*r)}foes.push({kind,tough,dmg,n,u,v,hu:u,hv:v,hp:m,max:m,cd:Math.random(),dead:0,live:1,t:Math.random()*8,dir:0,nightOnly,stun:0,slow:0,hit:0,skin:(foes.length*3)%4})}
@@ -140,7 +140,7 @@ function fight(dt){P.ouch=(P.ouch||0)-dt;if(P.stop>0){P.stop-=dt;dt*=.04}else if
   if(!f.mad&&!k.calm&&!calm&&d<(behind(f)?Math.min(COVER.hidden,k.see*hide):k.see*hide)&&(f.look=(f.look||0)-dt)<=0){f.look=.2;if(sees2([f.u,f.v],h)){rouse(f);pop(f.u,f.v,'!','#ff8a7a',1)}}
   if(f.mad&&(calm||d>12||far>16))f.mad=0;const sp=k.sp*(f.slow>0?.45:1)*T*dt;
   if(f.mad){const e=d*T||1,du=(h[0]-f.u)/e,dv=(h[1]-f.v)/e;f.dir=heading(du-dv,(du+dv)/2);const eye=!k.shoots||sees2([f.u,f.v],h);if(d>k.reach-.15||!eye){let a=0,b=0;for(const o of foes)if(o!==f&&!o.dead&&o.live){const q=Math.hypot(f.u-o.u,f.v-o.v);if(q<20&&q>0){a+=(f.u-o.u)/q*.7;b+=(f.v-o.v)/q*.7}}const m=Math.hypot(du+a,dv+b)||1;slide(f,(du+a)/m*sp,(dv+b)/m*sp,k.air?(u,v)=>danger(u,v):mobFree);f.go=1;f.t+=dt*k.sp*3.2;if(!k.air&&d<14)steps(f,f.u,f.v,dt)}
-    if(d<=k.reach&&f.cd<=0&&eye){f.wind=(f.wind||0)+dt;if(f.wind>(k.elite?.7:.32)){f.wind=0;f.cd=k.elite?1.6:k.shoots?1.8:1.1;f.lunge=.2;if(k.shoots)snd('zap');if(k.shoots)pops.push({trail:[f.u,f.v,h[0],h[1]],a:.16,m:.16,c:'#ff8a5a',thin:1});hitHero(f,f.dmg);if(P.hp<=0)return}}else f.wind=0}
+    if(d<=k.reach&&f.cd<=0&&eye){f.wind=(f.wind||0)+dt;if(f.wind>k.wind){f.wind=0;f.cd=k.elite?1.6:k.shoots?1.8:1.1;f.lunge=.2;if(k.shoots)snd('zap');if(k.shoots)pops.push({trail:[f.u,f.v,h[0],h[1]],a:.16,m:.16,c:'#ff8a5a',thin:1});hitHero(f,f.dmg);if(P.hp<=0)return}}else f.wind=0}
   else if(far>.3){const e=far*T,du=(f.hu-f.u)/e,dv=(f.hv-f.v)/e;f.dir=heading(du-dv,(du+dv)/2);slide(f,du*sp*.8,dv*sp*.8,k.air?(u,v)=>danger(u,v):mobFree);f.go=1;f.t+=dt*6;f.hp=Math.min(f.max,f.hp+f.max*.3*dt)}}
  for(const s of shots){const n=13*T*dt;s.u+=s.du*n;s.v+=s.dv*n;s.left-=n;if(WALLS.some(x=>s.u>x.u0&&s.u<x.u1&&s.v>x.v0&&s.v<x.v1)){s.left=0;continue}for(const f of up())if(!s.seen.has(f)&&Math.hypot(f.u-s.u,f.v-s.v)<(s.big?24:17)){s.seen.add(f);affect(f,s.s,s.d)}}shots=shots.filter(s=>s.left>0);
  for(const p of piles)p.t-=dt;charges(dt);grab(dt,h);piles=piles.filter(p=>p.t>0);body();for(const p of pops){p.a-=dt;if(p.z)p.z+=26*dt}pops=pops.filter(p=>p.a>0);
@@ -153,7 +153,7 @@ function marks(cx,cy){const el=(c,u,v,r,w)=>{c.lineWidth=w;c.beginPath();c.ellip
  const b=sack.body;if(b&&b.area===AREA){const x=X(b.u,b.v)-cx|0,y=Y(b.u,b.v)-cy|0,r=rim(BAGPIC,'#ffffff');for(const c of night?[g,eg]:[g]){c.drawImage(BAGPIC,x-BAGPIC.width/2|0,y-BAGPIC.height+8);c.drawImage(r,(x-BAGPIC.width/2|0)-3,y-BAGPIC.height+5)}}
  if(target&&!target.dead){g.strokeStyle='#ff6a5a';el(g,target.u,target.v,.55,2);g.stroke();if(night){eg.strokeStyle='#ff6a5a';el(eg,target.u,target.v,.55,2);eg.stroke()}}
  for(const f of up())if(f.slow>0){for(const q of night?[g,eg]:[g]){q.strokeStyle='#7fc4ff';el(q,f.u,f.v,.42,2);q.globalAlpha=.8;q.stroke();q.globalAlpha=1}}
- for(const f of up())if(f.wind>0&&!KINDS[f.kind].shoots){g.fillStyle='#ff5a4a55';el(g,f.u,f.v,KINDS[f.kind].reach,1);g.fill()}}
+ for(const f of up())if(f.wind>0&&!KINDS[f.kind].shoots){const r=KINDS[f.kind].reach,q=Math.min(1,f.wind/KINDS[f.kind].wind);g.fillStyle='#ff5a4a33';el(g,f.u,f.v,r,1);g.fill();g.fillStyle='#ff5a4a77';el(g,f.u,f.v,r*q,1);g.fill()}}
 // white copy of one frame, for the hit flash
 const WH=document.createElement('canvas');WH.width=WH.height=88;const wh=WH.getContext('2d');
 function white(pic,sx,sy,w,h){wh.globalCompositeOperation='source-over';wh.clearRect(0,0,88,88);wh.drawImage(pic,sx,sy,w,h,0,0,w,h);wh.globalCompositeOperation='source-in';wh.fillStyle='#fff';wh.fillRect(0,0,88,88);return WH}
