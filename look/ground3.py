@@ -35,11 +35,12 @@ for y in range(H):
             c=(62,56,60) if (int(u//14)+int(v//14))%2 else (57,52,57)
             if rnd()<.08: c=(48,44,50)
         elif k in 'SB':
-            b=(96,98,92) if k=='S' else (104,84,82); q=(int(u//44)*5+int(v//44)*3)%4
+            b=(98,96,96); q=(int(u//44)*5+int(v//44)*3)%4
             c=tuple(z+(q-1)*4 for z in b)
             if u%44<1 or v%44<1: c=(62,58,60)
             elif u%22<1 or v%22<1: c=tuple(z-9 for z in c)
-            if 204<=v<216: c=(176,146,70) if int((u+v)//12)%2 else (44,40,46)   # hazard stripe: safe half ends here
+            r2=max(abs(u-220),abs(v-220))
+            if 96<=r2<100 or 60<=r2<62: c=(126,118,114)      # paving pattern in the middle of the square
         elif k=='L':
             c=(80,70,64) if rnd()>.15 else (68,60,56)
         else:
@@ -47,6 +48,11 @@ for y in range(H):
             if u%30<1 or v%30<1: c=(66,58,62)
             elif rnd()<.06: c=(92,83,82)
             if any(kind(u+a,v+b) in 'RSB' for a,b in((4,0),(-4,0),(0,4),(0,-4))): c=(126,114,108)
+        if k=='R':      # crossings where the roads meet the square, and at the ring road
+            if (-44<=u<-10 or 450<=u<484) and 164<=v<282 and int(v-164)%20<11 or 450<=v<484 and 161<=u<279 and int(u-161)%20<11: c=(136,130,124) if rnd()>.12 else (104,100,98)
+        # hazard stripe: the safe inner city ends here
+        if (-290<=u<=715 and -199<=v<-191) or (-294<=u<-286 and -195<=v<150) or (711<=u<719 and -195<=v<150) or (146<=v<154 and (-444<=u<-290 or 715<u<=884)) or (164<=v<282 and (-444<=u<-436 or 876<=u<884)) or (161<=u<279 and 736<=v<744):
+            c=(176,146,70) if int((u+v)//12)%2 else (44,40,46)
         out=u<-450 or u>890 or v<-338 or v>750
         d=sh[y][x]; c=[max(0,min(255,z+d)) for z in c]
         gp[x,y]=tuple(int(z*.8) for z in c) if out else tuple(c)
@@ -58,7 +64,10 @@ def crack(x,y,n,col):
         d.line([(x,y),(nx,ny)],fill=col); x,y=nx,ny
 for _ in range(200): crack(random.randrange(W),random.randrange(H),random.randint(4,10),(38,35,43))
 def at(u,v): return u-v-X0,(u+v)/2-Y0
-for _ in range(240):
+for mu,mv in((-250,250),(620,200),(230,600),(-360,-290),(350,-290),(120,330),(330,120),(-120,430),(700,470),(770,-60)):   # drain covers
+    x,y=at(mu,mv); d.ellipse((x-13,y-7,x+13,y+7),fill=(70,68,76),outline=(26,24,30)); [d.line([(x-8,y+k),(x+8,y+k)],fill=(34,32,40)) for k in(-3,0,3)]
+def at(u,v): return u-v-X0,(u+v)/2-Y0
+for _ in range(900):
     x,y=random.randrange(W),random.randrange(H); w=random.randint(2,5)
     d.polygon([(x,y),(x+w,y-2),(x+w+2,y+1),(x+2,y+3)],fill=random.choice([(112,102,96),(88,80,80),(134,122,104)]),outline=(28,26,32))
 for _ in range(60):   # rubble on the empty lot
