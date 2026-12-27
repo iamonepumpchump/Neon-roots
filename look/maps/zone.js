@@ -42,10 +42,13 @@ const START=[2200,1150],SPOTS=[{kind:'bench',u:1045,v:990},{kind:'locker',u:990,
 const backlit=()=>0,doored=()=>0,TRAFFIC=0,ODDS=[.34,.34];
 const EXITS=[{at:(u,v)=>u>2276&&v>1080&&v<1220,to:'docks.html'},{at:(u,v)=>v>2276&&u>1080&&u<1220,to:'docks.html'}];
 // [kind, level, u, v]
-const CAMPS=[['stray',2,1700,1240],['runner',2,1760,1010],['stray',2,1240,1750],['runner',2,1010,1760],
- ['drone',3,1700,560],['stray',3,1900,620],['stray',3,620,1200],['runner',3,520,1400],
+const CAMPS=[['stray',2,1700,1240],['stray',2,1240,1750],['runner',2,1010,1760],
+ ['drone',3,1700,560],['stray',3,620,1200],['runner',3,520,1400],
  ['stray',3,560,1720],['stray',3,620,1900],['drone',3,1900,1700],['stray',3,1500,2000],
  ['stray',4,700,560],['stray',4,560,640],['drone',4,900,420],['runner',4,620,300],['brute',5,520,520],
  // the world bosses, two to a district
- ['junk',5,700,700],['warden',5,700,1600],['titan',5,320,880],['leviathan',5,320,1420],['oni',5,880,320],['widow',5,1420,320],['lantern',5,880,1980],['vendor',5,1420,1980],['sentinel',5,1960,760],['shogun',5,1980,1420],['komainu',5,2080,1790],['fox',5,2070,2080]];
+ ['junk',5,700,700],['warden',5,700,1600],['titan',5,320,880],['leviathan',5,320,1420],['oni',5,880,320],['widow',5,1420,320],['lantern',5,880,1980],['vendor',5,1420,1980],['sentinel',5,1960,760],['shogun',5,1980,1420],['komainu',5,2080,1790],['fox',5,2070,2080],
+ // Tower Core: what serves the Core Sentinel
+ ['shard',3,1830,640],['crawler',3,1780,860],['guard_s',4,1840,720],['orb',4,1850,1160],['rifle',4,1770,1260],['repair',3,1860,1320],['ring',3,1780,1500],
+ ['knight',5,2070,860],['mech',5,1850,1560],['twin',5,1840,540],['lord',5,2080,1200]];
 const CHARGES=[[1850,1650],[500,700]];

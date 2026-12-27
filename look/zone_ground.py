@@ -27,4 +27,5 @@ for u,v in((S-30,C),(C,S-30)): Q(u-30,v-70,u+30,v+70,(88,208,122))
 b=io.BytesIO();im.quantize(32,dither=Image.Dither.NONE).save(b,'PNG',optimize=True)
 a=json.load(open('assets_docks.json'));a['ground']='data:image/png;base64,'+base64.b64encode(b.getvalue()).decode()
 for f in __import__('glob').glob('bosses/*.png'): a['boss_'+f[7:-4]]='data:image/png;base64,'+base64.b64encode(open(f,'rb').read()).decode()  # the world bosses
+for f in __import__('glob').glob('mobs/*.png'): a['mob_'+f[5:-4]]='data:image/png;base64,'+base64.b64encode(open(f,'rb').read()).decode()  # their mobs and elites
 json.dump(a,open('assets_zone.json','w'));print('ground',len(b.getvalue())//1000,'KB')
