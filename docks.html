@@ -373,6 +373,9 @@ const XP={stray:10,runner:10,drone:12,guard:60,brute:150},OPEN2=5;if(!sack.gl)sa
 const gearLv=id=>{let x=sack.gl[id]||0,l=1;while(x>=30+10*(l-1)){x-=30+10*(l-1);l++}return{l,x,need:30+10*(l-1)}};
 function learn(kind){for(const s of SLOTS){const i=info(sack.eq[s]),was=gearLv(i.id).l;sack.gl[i.id]=(sack.gl[i.id]||0)+(XP[kind]||0);const now=gearLv(i.id).l;if(now>was){toast(`${i.name} is level ${now}`,'#8ff0b0');if(s==='weapon'&&was<OPEN2&&now>=OPEN2){toast(`${wep().sk[1].n} unlocked`,'#ffce78');loadout();P.cd[1]=0}}}}
 const mine=()=>{const[a,b]=wep().sk,id=info(sack.eq.weapon).id;return[a,b.locked||gearLv(id).l>=OPEN2?b:{n:b.n,locked:1,lv:OPEN2}]};
+// for now he starts with a pistol (his ask, Dec 27): given once, the old weapon goes to spare gear
+const WEAPONGUN=k=>!!(GEARS[info(k).id]||{}).gun;
+if(!sack.gunGift){sack.gunGift=1;const old=sack.eq.weapon;if(!WEAPONGUN(old)){sack.gear[old]=(sack.gear[old]||0)+1;sack.eq.weapon='pistol|0|1.5|1'}}
 const loadout=()=>{AB=[...mine(),sack.extra?GOODS[sack.extra].sk:NONE,sack.carry?CHARGE:window.ultBack>0?BACK:wep().ult,sideSk(sack.side[0]),sideSk(sack.side[1])];return AB};loadout();
 const maxHp=()=>200+SLOTS.reduce((n,s)=>n+((worn(s)||{}).hp||0),0),power=()=>P.rage>0?1.35:1; // FIXED STATS: nobody levels up health or damage. Power comes from gear, shields and skill
 const maxSh=()=>Math.round(maxHp()*SHIELD*SLOTS.reduce((n,s)=>n+info(sack.eq[s]).sh,0));
