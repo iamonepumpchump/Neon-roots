@@ -276,7 +276,8 @@ function draw(now){
   const z=zone(u,v);if($('area').textContent!==z){const was=$('area').textContent,wb=$('area').dataset.bad==='1';$('area').textContent=z;const bad=!!danger(u,v);$('area').dataset.bad=+bad;$('area').style.color=bad?'#ff8a7a':'#8ff0b0';if(was&&bad!==wb)toast(bad?'Leaving the safe zone':'You are safe here',bad?'#ff5a4a':'#58d07a')}
 }
 // LOOT: boxes, bins and parked cars. Hold still and search. Rare finds are keycards for the locked rooms.
-const CARDC={green:'#58d07a',blue:'#4f9bff',red:'#ff5a5a'},REFILL=180e3;
+const CARDC={green:'#58d07a',blue:'#4f9bff',red:'#ff5a5a'},REFILL=900e3; // searched things stay empty 15 minutes, saved so that leaving the area or reloading does not refill them
+const spotKey=s=>AREA+':'+Math.round(s.u0)+':'+Math.round(s.v0);
 let sack={research:0,scrap:0,chips:0,credits:0,junk:0,dry:0,fish:0,weed:0,cut:0,broth:0,data:0,gdry:0,gear:{},known:{},cards:{green:0,blue:0,red:0}},spots=[],aim=null,hunt=0;
 try{const o=JSON.parse(localStorage.getItem('nrlook1'));if(o&&o.cards)sack={...sack,...o}}catch(e){}
 function loot(){spots=PROPS.filter((p,i)=>p.car!==undefined||[6,10,12].includes(p.prop)&&R(i,7,3)<(danger(p.u,p.v)?ODDS[0]:ODDS[1]));for(const s of spots){s.kind=s.car!==undefined?'car':s.prop===6?'box':'bin';s.empty=0}spots.push(...SPOTS.map(s=>({...s,u0:s.u-4,v0:s.v-4,u1:s.u+4,v1:s.v+4,empty:0})));showBag()}
