@@ -23,14 +23,14 @@ const LAMPS=[[830,830],[1150,822],[1470,830],[1478,1150],[1470,1470],[1150,1478]
 const PROPS=[];
 for(const[i,al,u,v,dir]of[[1,1,1500,1205,5],[2,0,1090,400,0],[0,0,1215,1800,3],[3,1,350,1090,2],[2,1,1900,1205,2],[1,0,1090,1640,3],[0,1,640,1095,5],[3,0,1215,720,0],[1,1,900,2150,5],[2,0,2180,900,3]])PROPS.push({car:i,al,dir,prop:-1,u,v,z:1,u0:u-(al?40:18),v0:v-(al?18:40),u1:u+(al?40:18),v1:v+(al?18:40)});
 const tag=(t,u,v)=>({t,x:X(u,v),y:Y(u,v)});
-const TAGS=[tag('Safe zone',1150,1150),tag('Workbench',1045,940),tag('Stash',950,1070),tag('Trader',1238,900),tag('To Docks (A)',2250,1150),tag('To Docks (B)',1150,2250),...BOX.slice(0,6).map(b=>tag(b.n,(b.u0+b.u1)/2,b.v1+50))];
+const TAGS=[tag('Safe zone',1150,1150),tag('Your base',420,1990),tag('Workbench',1045,940),tag('Stash',950,1070),tag('Trader',1238,900),tag('To Docks (A)',2250,1150),tag('To Docks (B)',1150,2250),...BOX.slice(0,6).map(b=>tag(b.n,(b.u0+b.u1)/2,b.v1+50))];
 const PATHS=[],COUNT=[],STAND=[[1238,932,0]];
 const AREAS=[[60,60,760,760,16,[0,2,4,3]],[800,60,1500,760,16,[0,2,3,4,5]],[1560,60,2240,760,16,[0,2,4,8,10]],[60,800,760,1500,14,[2,4,0,8]],[1560,800,2240,1500,14,[0,2,3]],[60,1560,760,2240,16,[0,2,4,3,8,9]],[800,1560,1500,2240,16,[0,2,3,4,5,8]],[1560,1560,2240,2240,16,[0,2,4,3,9]]];
 const inSafe=(u,v)=>Math.abs(u-CEN)<SAFE&&Math.abs(v-CEN)<SAFE;
 const danger=(u,v)=>!inSafe(u,v);
 const zone=(u,v)=>inSafe(u,v)?'Safe zone':'Black zone';
 const CABLES=[],HOLO=[],STEAM=[];
-const START=[2200,1150],SPOTS=[{kind:'bench',u:1045,v:990},{kind:'locker',u:990,v:1045},{kind:'trader',u:1238,v:962}];
+const START=[2200,1150],SPOTS=[{kind:'bench',u:1045,v:990},{kind:'locker',u:990,v:1045},{kind:'trader',u:1238,v:962},{kind:'base',u:420,v:1990}];
 const backlit=()=>0,doored=()=>0,TRAFFIC=0,ODDS=[.34,.34];
 const EXITS=[{at:(u,v)=>u>2276&&v>1080&&v<1220,to:'docks.html'},{at:(u,v)=>v>2276&&u>1080&&u<1220,to:'docks.html'}];
 // [kind, level, u, v]
