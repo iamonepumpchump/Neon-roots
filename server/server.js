@@ -10,23 +10,31 @@ let bags=[],bagN=1;
 const tidy=o=>{const out={};if(o&&typeof o==='object')for(const k of Object.keys(o).slice(0,40))if(/^([a-z]{1,10}|[a-z]{1,10}\|\d\|\d(\.\d)?\|\d)$/.test(k)){const n=int(o[k],0,100000);if(n)out[k]=n}return out};
 const send=(c,m)=>{if(c.readyState===1)c.send(JSON.stringify(m))};
 const find=id=>[...wss.clients].find(c=>c.id===id),live=c=>c.s&&Date.now()-c.at<5000;
-const can=(a,b,far)=>b&&b!==a&&live(a)&&live(b)&&a.s.a===b.s.a&&PVP.includes(a.s.a)&&!a.s.dn&&!b.s.dn&&Math.hypot(a.s.u-b.s.u,a.s.v-b.s.v)<far*T;
+// parties: up to 4, kept by each phone's own key so they last through changing areas. Party members cannot hurt each other
+const parties=new Map(),PMAX=4,mates=(a,b)=>!!(a.key&&b.key&&parties.has(a.key)&&parties.get(a.key)===parties.get(b.key));
+const leave=k=>{const p=parties.get(k);if(!p)return;parties.delete(k);p.keys.delete(k);if(p.keys.size<2)for(const x of p.keys)parties.delete(x)};
+const can=(a,b,far)=>b&&b!==a&&!mates(a,b)&&live(a)&&live(b)&&a.s.a===b.s.a&&PVP.includes(a.s.a)&&!a.s.dn&&!b.s.dn&&Math.hypot(a.s.u-b.s.u,a.s.v-b.s.v)<far*T;
 wss.on('connection',c=>{if(wss.clients.size>MAX)return c.close(1013,'full');c.id=next++;c.at=Date.now();c.count=0;c.spent=0;c.hurtBy={};send(c,{t:'you',id:c.id});
   c.on('error',()=>{});c.on('message',raw=>{if(++c.count>60)return c.close(1008,'too fast');let m;try{m=JSON.parse(raw)}catch(e){return}if(!m||typeof m!=='object')return;
-    if(m.t==='s'){if(!AREAS.includes(m.a))return;c.at=Date.now();if(c.col===undefined){const used=[...wss.clients].filter(o=>o!==c&&o.col!==undefined).map(o=>o.col),want=int(m.w,-1,7),free=[0,1,2,3,4,5,6,7].filter(i=>!used.includes(i));c.col=free.includes(want)?want:free.length?free[0]:c.id%8;send(c,{t:'col',col:c.col})}c.s={a:m.a,u:num(m.u,-5000,5000),v:num(m.v,-5000,5000),d:int(m.d,0,7),c:int(m.c,0,16),hp:int(m.hp,0,2000),mhp:int(m.mhp,1,2000),dn:m.dn?1:0};c.hid=m.z?1:0;return}
+    if(m.t==='s'){if(!AREAS.includes(m.a))return;c.at=Date.now();if(c.col===undefined){const used=[...wss.clients].filter(o=>o!==c&&o.col!==undefined).map(o=>o.col),want=int(m.w,-1,7),free=[0,1,2,3,4,5,6,7].filter(i=>!used.includes(i));c.col=free.includes(want)?want:free.length?free[0]:c.id%8;send(c,{t:'col',col:c.col})}c.s={a:m.a,u:num(m.u,-5000,5000),v:num(m.v,-5000,5000),d:int(m.d,0,7),c:int(m.c,0,16),hp:int(m.hp,0,2000),mhp:int(m.mhp,1,2000),dn:m.dn?1:0};c.hid=m.z?1:0;if(typeof m.k==='string'&&/^[a-z0-9]{8,24}$/.test(m.k))c.key=m.k;return}
     if(m.t==='bag'){const now=Date.now();if(live(c)&&PVP.includes(c.s.a)&&Object.values(c.hurtBy).some(t=>t>now-8000)&&!(c.bagAt>now-5000)&&bags.length<60){c.bagAt=now;bags.push({id:bagN++,a:c.s.a,u:c.s.u,v:c.s.v,until:now+180000,m:tidy(m.m),gear:tidy(m.gear),cards:tidy(m.cards)})}return}
     if(m.t==='take'){const b=bags.find(b=>b.id===m.id);if(b&&live(c)&&!c.s.dn&&b.a===c.s.a&&Math.hypot(b.u-c.s.u,b.v-c.s.v)<3*T){bags=bags.filter(x=>x!==b);send(c,{t:'loot',m:b.m,gear:b.gear,cards:b.cards})}return}
     // shared mobs: one phone in each area (the host) runs them and tells the rest where they are
     if(m.t==='mobs'){if(c.host&&live(c)&&Array.isArray(m.l)){const l=m.l.slice(0,60).filter(e=>Array.isArray(e)&&e.length===9&&e.every(Number.isFinite));for(const p of wss.clients)if(p!==c&&live(p)&&p.s.a===c.s.a)send(p,{t:'mobs',l})}return}
     if(m.t==='mhit'){const h=live(c)&&hostOf(c.s.a),n=int(m.n,0,200);if(h&&h!==c&&c.spent+n<=600){c.spent+=n;send(h,{t:'mhit',id:int(m.id,0,59),n,stun:num(m.stun,0,3),slow:num(m.slow,0,5)})}return}
     const o=find(m.to);
+    if(m.t==='pinv'){if(o&&o!==c&&live(c)&&live(o)&&c.key&&o.key&&c.key!==o.key&&!mates(c,o)&&!(c.invAt>Date.now()-2000)){c.invAt=Date.now();(o.asked||(o.asked={}))[c.id]=Date.now();send(o,{t:'pinv',from:c.id,col:c.col})}return}
+    if(m.t==='pjoin'){const h=find(m.from);if(!h||!live(c)||!live(h)||!c.key||!h.key||c.key===h.key||!(c.asked&&c.asked[h.id]>Date.now()-60000))return;delete c.asked[h.id];let p=parties.get(h.key);if(mates(c,h))return;if(p&&p.keys.size>=PMAX){send(c,{t:'pfull'});return}leave(c.key);if(!p){p={keys:new Set([h.key])};parties.set(h.key,p)}p.keys.add(c.key);parties.set(c.key,p);send(h,{t:'pjoined',col:c.col});return}
+    if(m.t==='pleave'){if(c.key)leave(c.key);return}
     if(m.t==='mobhit'){if(c.host&&o&&o!==c&&live(c)&&live(o)&&o.s.a===c.s.a&&!o.s.dn)send(o,{t:'mobhit',n:int(m.n,1,80),u:num(m.u,-5000,5000),v:num(m.v,-5000,5000),sh:m.sh?1:0});return}
     if(m.t==='hit'){const n=int(m.n,1,200);if(!can(c,o,14)||c.spent+n>400)return;c.spent+=n;o.hurtBy[c.id]=Date.now();return send(o,{t:'hit',from:c.id,n,u:c.s.u,v:c.s.v})}
     if(m.t==='sup'){if(can(c,o,14))send(o,{t:'sup'});return}
     if(m.t==='down'){if(o&&c.hurtBy[o.id]>Date.now()-8000){c.hurtBy={};send(o,{t:'downed',id:c.id})}return}
     if(m.t==='fx'&&live(c)){for(const p of wss.clients)if(p!==c&&live(p)&&p.s.a===c.s.a)send(p,{t:'fx',u:c.s.u,v:c.s.v,x:num(m.x,-5000,5000),y:num(m.y,-5000,5000)})}})});
 const hostOf=a=>[...wss.clients].filter(c=>live(c)&&c.s.a===a&&c.host)[0];
-setInterval(()=>{const all=[...wss.clients].filter(live);for(const a of AREAS){const here=all.filter(c=>c.s.a===a),ok=c=>!c.s.dn&&!c.hid,h=here.find(c=>c.host&&ok(c))||here.filter(ok).sort((x,y)=>x.id-y.id)[0];for(const c of here)c.host=c===h}bags=bags.filter(b=>b.until>Date.now());for(const c of all)send(c,{t:'w',h:c.host?1:0,b:bags.filter(b=>b.a===c.s.a).map(b=>({id:b.id,u:b.u,v:b.v})),p:all.filter(o=>o!==c&&o.s.a===c.s.a).map(o=>({id:o.id,col:o.col,...o.s,a:undefined}))})},100);
+setInterval(()=>{const all=[...wss.clients].filter(live);for(const a of AREAS){const here=all.filter(c=>c.s.a===a),ok=c=>!c.s.dn&&!c.hid,h=here.find(c=>c.host&&ok(c))||here.filter(ok).sort((x,y)=>x.id-y.id)[0];for(const c of here)c.host=c===h}bags=bags.filter(b=>b.until>Date.now());for(const c of all)send(c,{t:'w',h:c.host?1:0,all:all.filter(o=>o!==c&&o.key!==c.key).map(o=>({id:o.id,col:o.col,a:o.s.a,pt:mates(c,o)?1:0})),b:bags.filter(b=>b.a===c.s.a).map(b=>({id:b.id,u:b.u,v:b.v})),p:all.filter(o=>o!==c&&o.s.a===c.s.a).map(o=>({id:o.id,col:o.col,pt:mates(c,o)?1:0,...o.s,a:undefined}))})},100);
 // message rate is 60 a second at most, and damage 400 a second at most
 setInterval(()=>{for(const c of wss.clients){c.count=0;c.spent=0;if(Date.now()-c.at>60000)c.terminate()}},1000);
+// a party nobody in it has been online for in 30 minutes is forgotten
+const seen=new Map();setInterval(()=>{const now=Date.now(),on=new Set([...wss.clients].map(c=>c.key));for(const[k,p]of parties){if([...p.keys].some(x=>on.has(x)))seen.set(p,now);else if(now-(seen.get(p)||seen.set(p,now).get(p))>18e5){for(const x of p.keys)parties.delete(x);seen.delete(p)}}},60000);
 web.listen(PORT,()=>console.log('listening on '+PORT));
