@@ -3,20 +3,25 @@
 const http=require('http'),{WebSocketServer}=require('ws');
 const PORT=process.env.PORT||10000,MAX=60,AREAS=['uptown','docks'],PVP=['docks'],T=28;
 const web=http.createServer((q,r)=>{r.writeHead(200,{'content-type':'text/plain'});r.end(`Neon Roots server. ${wss.clients.size} connected.`)});
-const wss=new WebSocketServer({server:web,maxPayload:600});let next=1;
+const wss=new WebSocketServer({server:web,maxPayload:4000});let next=1;
 const num=(x,a,b)=>Number.isFinite(x)?Math.max(a,Math.min(b,x)):0,int=(x,a,b)=>Math.round(num(x,a,b));
+// loot bags of players downed by players: whoever reaches one first gets it, gone after three minutes
+let bags=[],bagN=1;
+const tidy=o=>{const out={};if(o&&typeof o==='object')for(const k of Object.keys(o).slice(0,40))if(/^([a-z]{1,10}|[a-z]{1,10}\|\d\|\d(\.\d)?\|\d)$/.test(k)){const n=int(o[k],0,100000);if(n)out[k]=n}return out};
 const send=(c,m)=>{if(c.readyState===1)c.send(JSON.stringify(m))};
 const find=id=>[...wss.clients].find(c=>c.id===id),live=c=>c.s&&Date.now()-c.at<5000;
 const can=(a,b,far)=>b&&b!==a&&live(a)&&live(b)&&a.s.a===b.s.a&&PVP.includes(a.s.a)&&!a.s.dn&&!b.s.dn&&Math.hypot(a.s.u-b.s.u,a.s.v-b.s.v)<far*T;
 wss.on('connection',c=>{if(wss.clients.size>MAX)return c.close(1013,'full');c.id=next++;c.at=Date.now();c.count=0;c.spent=0;c.hurtBy={};send(c,{t:'you',id:c.id});
   c.on('error',()=>{});c.on('message',raw=>{if(++c.count>60)return c.close(1008,'too fast');let m;try{m=JSON.parse(raw)}catch(e){return}if(!m||typeof m!=='object')return;
     if(m.t==='s'){if(!AREAS.includes(m.a))return;c.at=Date.now();if(c.col===undefined){const used=[...wss.clients].filter(o=>o!==c&&o.col!==undefined).map(o=>o.col),want=int(m.w,-1,7),free=[0,1,2,3,4,5,6,7].filter(i=>!used.includes(i));c.col=free.includes(want)?want:free.length?free[0]:c.id%8;send(c,{t:'col',col:c.col})}c.s={a:m.a,u:num(m.u,-5000,5000),v:num(m.v,-5000,5000),d:int(m.d,0,7),c:int(m.c,0,16),hp:int(m.hp,0,2000),mhp:int(m.mhp,1,2000),dn:m.dn?1:0};return}
+    if(m.t==='bag'){const now=Date.now();if(live(c)&&PVP.includes(c.s.a)&&Object.values(c.hurtBy).some(t=>t>now-8000)&&!(c.bagAt>now-5000)&&bags.length<60){c.bagAt=now;bags.push({id:bagN++,a:c.s.a,u:c.s.u,v:c.s.v,until:now+180000,m:tidy(m.m),gear:tidy(m.gear),cards:tidy(m.cards)})}return}
+    if(m.t==='take'){const b=bags.find(b=>b.id===m.id);if(b&&live(c)&&!c.s.dn&&b.a===c.s.a&&Math.hypot(b.u-c.s.u,b.v-c.s.v)<3*T){bags=bags.filter(x=>x!==b);send(c,{t:'loot',m:b.m,gear:b.gear,cards:b.cards})}return}
     const o=find(m.to);
     if(m.t==='hit'){const n=int(m.n,1,200);if(!can(c,o,14)||c.spent+n>400)return;c.spent+=n;o.hurtBy[c.id]=Date.now();return send(o,{t:'hit',from:c.id,n,u:c.s.u,v:c.s.v})}
     if(m.t==='sup'){if(can(c,o,14))send(o,{t:'sup'});return}
     if(m.t==='down'){if(o&&c.hurtBy[o.id]>Date.now()-8000){c.hurtBy={};send(o,{t:'downed',id:c.id})}return}
     if(m.t==='fx'&&live(c)){for(const p of wss.clients)if(p!==c&&live(p)&&p.s.a===c.s.a)send(p,{t:'fx',u:c.s.u,v:c.s.v,x:num(m.x,-5000,5000),y:num(m.y,-5000,5000)})}})});
-setInterval(()=>{const all=[...wss.clients].filter(live);for(const c of all)send(c,{t:'w',p:all.filter(o=>o!==c&&o.s.a===c.s.a).map(o=>({id:o.id,col:o.col,...o.s,a:undefined}))})},100);
+setInterval(()=>{const all=[...wss.clients].filter(live);bags=bags.filter(b=>b.until>Date.now());for(const c of all)send(c,{t:'w',b:bags.filter(b=>b.a===c.s.a).map(b=>({id:b.id,u:b.u,v:b.v})),p:all.filter(o=>o!==c&&o.s.a===c.s.a).map(o=>({id:o.id,col:o.col,...o.s,a:undefined}))})},100);
 // message rate is 60 a second at most, and damage 400 a second at most
 setInterval(()=>{for(const c of wss.clients){c.count=0;c.spent=0;if(Date.now()-c.at>60000)c.terminate()}},1000);
 web.listen(PORT,()=>console.log('listening on '+PORT));
