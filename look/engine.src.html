@@ -116,7 +116,7 @@ function live(dt){for(const p of folk){p.go=false;if(p.still)continue;if(p.rest>
 // clutter: piles against walls, kerbs and corners. Walkways, doors and the middle of the square stay clear
 {const seg=(u,v,a,b)=>{const x=b[0]-a[0],y=b[1]-a[1],t=Math.max(0,Math.min(1,((u-a[0])*x+(v-a[1])*y)/(x*x+y*y||1)));return Math.hypot(u-a[0]-x*t,v-a[1]-y*t)};
  const doors=[];for(const b of BOX)if(doored(b)){doors.push([b.u1-20,b.v1+16],[(b.u0+b.u1)/2,b.v1+16]);if(b.e)doors.push([b.u1+16,(b.v0+b.v1)/2])}
- const free=(u,v,r)=>u>LIM.u0+r&&u<LIM.u1-r&&v>LIM.v0+r&&v<LIM.v1-r&&!water(u,v,r+6)&&!BOX.some(b=>u>b.u0-r-2&&u<b.u1+r+2&&v>b.v0-r-2&&v<b.v1+r+2)&&!PROPS.some(p=>u>p.u0-r-3&&u<p.u1+r+3&&v>p.v0-r-3&&v<p.v1+r+3)&&!LAMPS.some(l=>Math.hypot(u-l.u,v-l.v)<r+12)&&!doors.some(d=>Math.hypot(u-d[0],v-d[1])<r+24)&&!PATHS.some(P=>P.some((a,i)=>i<P.length-1&&seg(u,v,a,P[i+1])<r+9)||P.length>2&&seg(u,v,P[P.length-1],P[0])<r+9)&&!STAND.some(s=>Math.hypot(u-s[0],v-s[1])<r+12);
+ const free=(u,v,r)=>u>LIM.u0+r&&u<LIM.u1-r&&v>LIM.v0+r&&v<LIM.v1-r&&!water(u,v,r+6)&&!(typeof ROOM!=='undefined'&&u>ROOM.u0-r&&u<ROOM.u1+r&&v>ROOM.v0-r&&v<ROOM.v1+r+24)&&!BOX.some(b=>u>b.u0-r-2&&u<b.u1+r+2&&v>b.v0-r-2&&v<b.v1+r+2)&&!PROPS.some(p=>u>p.u0-r-3&&u<p.u1+r+3&&v>p.v0-r-3&&v<p.v1+r+3)&&!LAMPS.some(l=>Math.hypot(u-l.u,v-l.v)<r+12)&&!doors.some(d=>Math.hypot(u-d[0],v-d[1])<r+24)&&!PATHS.some(P=>P.some((a,i)=>i<P.length-1&&seg(u,v,a,P[i+1])<r+9)||P.length>2&&seg(u,v,P[P.length-1],P[0])<r+9)&&!STAND.some(s=>Math.hypot(u-s[0],v-s[1])<r+12);
  const KIND=[[12,.7,7],[12,.7,7],[6,1.2,12],[6,.85,8],[10,1.1,11],[10,.8,8],[9,.9,7],[11,.9,7],[30,.85,8],[13,1.3,12],[7,1.1,7,W],[31,.9,8],[5,1.25,12,CY],[29,1.6,16,PK],[8,1.6,16,W]];
  const add=(k,u,v)=>{const[c,z,r,l]=KIND[k];if(!free(u,v,r))return 0;PROPS.push({prop:c,u,v,z,l,u0:u-r,v0:v-r,u1:u+r,v1:v+r});return 1};
  // [u0,v0,u1,v1, how many piles, what fits there]
@@ -198,7 +198,7 @@ function draw(now){
   const put=o=>{if(o.gone)return rubble(o,cx,cy);
     if(o.lamp){const x=X(o.u,o.v)-cx,y=Math.round(Y(o.u,o.v))-cy;if(!sees(x,y-50,90))return;lampPost(x,y);if(night){eg.globalCompositeOperation='destination-out';eg.fillStyle='#000';eg.fillRect(x-3,y-104,6,104);eg.globalCompositeOperation='source-over';eg.fillStyle='#ffe6a6';eg.fillRect(x+10,y-101,12,3)}return}
     if(o.prop!==undefined){const x=X(o.u,o.v)-cx,y=Math.round(Y(o.u,o.v))-cy;if(!sees(x,y-30,90))return;g.fillStyle='#0006';if(o.car!==undefined){ell(g,x,y,46,.44);stamp(o.pic,x-64,y-74);mark(o,x-64,y-74,now);return}ell(g,x,y-2,o.pic.width*.36,.4);stamp(o.pic,x-o.pic.width/2|0,y-o.pic.height+(o.u1-o.u0)/2|0);mark(o,x-o.pic.width/2|0,y-o.pic.height+(o.u1-o.u0)/2|0,now);if(night&&o.l){eg.globalAlpha=.42;eg.drawImage(o.pic,x-o.pic.width/2|0,y-o.pic.height+(o.u1-o.u0)/2|0);eg.globalAlpha=1}return}
-    const x=o.sx-cx,y=o.sy-cy+(o.float?Math.sin(now/900+o.u0)*2|0:0),cover=!o.float&&u<o.u1&&v<o.v1&&hx>o.sx-8&&hx<o.sx+o.w+8&&hy>o.sy+4&&hy-60<o.sy+o.hh;o.fade+=((cover?.3:1)-o.fade)*.18;
+    const x=o.sx-cx,y=o.sy-cy+(o.float?Math.sin(now/900+o.u0)*2|0:0),cover=o.cut&&window.inRoom||!o.float&&u<o.u1&&v<o.v1&&hx>o.sx-8&&hx<o.sx+o.w+8&&hy>o.sy+4&&hy-60<o.sy+o.hh;o.fade+=((cover?.3:1)-o.fade)*.18;
     if(x>vw||y>vh||x+o.w<0||y+o.hh<0)return;stamp(o.cv,x,y,o.gl,o.fade)};
   if(window.hookDraw)hookDraw(cx,cy,put,mob,hx,hy);else ORDER.forEach((o,i)=>{slot[i].sort((a,b)=>a.y-b.y).forEach(mob);put(o)});if(!window.hookDraw)tail.sort((a,b)=>a.y-b.y).forEach(mob);drawBits(cx,cy);
   for(const s of STEAM){const x=X(s[0],s[1])-cx,y=Y(s[0],s[1])-cy;if(sees(x,y,80))for(let i=0;i<7;i++){const t=(now/2600+i/7+s[0]*.37+999)%1,k=3+t*9|0;g.fillStyle=`rgba(190,186,200,${.2*(1-t)})`;g.fillRect(x+Math.sin(t*5+i)*7-k/2|0,y-t*58|0,k,k)}}
@@ -225,7 +225,7 @@ function draw(now){
 }
 // LOOT: boxes, bins and parked cars. Hold still and search. Rare finds are keycards for the locked rooms.
 const CARDC={green:'#58d07a',blue:'#4f9bff',red:'#ff5a5a'},REFILL=180e3;
-let sack={scrap:0,chips:0,credits:0,junk:0,dry:0,fish:0,weed:0,cut:0,broth:0,data:0,gdry:0,gear:{},known:{},cards:{green:0,blue:0,red:0}},spots=[],aim=null,hunt=0;
+let sack={research:0,scrap:0,chips:0,credits:0,junk:0,dry:0,fish:0,weed:0,cut:0,broth:0,data:0,gdry:0,gear:{},known:{},cards:{green:0,blue:0,red:0}},spots=[],aim=null,hunt=0;
 try{const o=JSON.parse(localStorage.getItem('nrlook1'));if(o&&o.cards)sack={...sack,...o}}catch(e){}
 function loot(){spots=PROPS.filter((p,i)=>p.car!==undefined||[6,10,12].includes(p.prop)&&R(i,7,3)<(danger(p.u,p.v)?ODDS[0]:ODDS[1]));for(const s of spots){s.kind=s.car!==undefined?'car':s.prop===6?'box':'bin';s.empty=0}spots.push(...SPOTS.map(s=>({...s,u0:s.u-4,v0:s.v-4,u1:s.u+4,v1:s.v+4,empty:0})));showBag()}
 // lootable things get a thin outline that follows their shape: soft gold, bright when you are close enough to search
@@ -269,8 +269,8 @@ function locker(){panel('Your locker','Stored loot is safe if you go down. The w
   line('Everything you carry','Materials and tech data','#ffce78',[['Store all',ks.some(k=>sack[k]),()=>{for(const k of ks){sack.bank[k]=(sack.bank[k]||0)+sack[k];sack[k]=0}keep();locker()}]]);
   for(const k of ks){const c=sack[k],b=sack.bank[k]||0;if(c||b)line(NAMES[k][0][0].toUpperCase()+NAMES[k][0].slice(1),`Carrying ${c}  ·  stored ${b}`,NAMES[k][1],[...(c?[['Store',1,()=>mv(k,c)]]:[]),...(b?[['Take',1,()=>mv(k,-b)]]:[])])}}
 $('shut').onclick=()=>$('bench').style.display='none';
-const VERB={bench:['Craft','Opening',.25],locker:['Locker','Opening',.25],fish:['Fish','Fishing',2.4],process:['Process','Working',1.6],car:['Search','Searching',1.8]};
-function take(s,now){if(s.kind==='fish')return fish(s,now);if(s.kind==='process')return process();if(s.kind==='bench')return bench();if(s.kind==='locker')return locker();s.empty=now+REFILL;const r=n=>1+Math.random()*n|0,car=s.kind==='car';let n=0;const add=(k,v,l,c)=>{sack[k]+=v;toast(`+${v} ${v===1?l.replace(/s$/,''):l}`,c);n++};
+const VERB={bench:['Craft','Opening',.25],locker:['Locker','Opening',.25],fish:['Fish','Fishing',2.4],process:['Process','Working',1.6],car:['Search','Searching',1.8],lock:['Unlock','Unlocking',1.5],stash:['Open','Opening',1.5]};
+function take(s,now){if(s.kind==='lock'||s.kind==='stash')return roomTake(s);if(s.kind==='fish')return fish(s,now);if(s.kind==='process')return process();if(s.kind==='bench')return bench();if(s.kind==='locker')return locker();s.empty=now+REFILL;const r=n=>1+Math.random()*n|0,car=s.kind==='car';let n=0;const add=(k,v,l,c)=>{sack[k]+=v;toast(`+${v} ${v===1?l.replace(/s$/,''):l}`,c);n++};
   if(Math.random()<.8)add('scrap',r(car?6:4),'scrap','#c78a3a');if(Math.random()<(car?.5:.25))add('chips',r(3),'chips','#35f0ff');if(Math.random()<(s.kind==='bin'?.2:.4))add('credits',r(car?14:8),'credits','#ffce78');
   const td=(car?2:1)+(Math.random()*3|0);sack.data+=td;toast(`+${td} tech data`,'#b48cff');n++;
   sack.gdry++;if(Math.random()<(car?.12:s.kind==='box'?.09:.03)||sack.gdry>=12){sack.gdry=0;const pool=ITEMS.filter(i=>i[2]===(Math.random()<.2?2:1)),k=roll(pool[Math.random()*pool.length|0][0],luck(.2,.03)),i=info(k);sack.gear[k]=(sack.gear[k]||0)+1;toast('Found: '+i.full,i.color)}

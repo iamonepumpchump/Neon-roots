@@ -153,7 +153,7 @@ function live(dt){for(const p of folk){p.go=false;if(p.still)continue;if(p.rest>
 // clutter: piles against walls, kerbs and corners. Walkways, doors and the middle of the square stay clear
 {const seg=(u,v,a,b)=>{const x=b[0]-a[0],y=b[1]-a[1],t=Math.max(0,Math.min(1,((u-a[0])*x+(v-a[1])*y)/(x*x+y*y||1)));return Math.hypot(u-a[0]-x*t,v-a[1]-y*t)};
  const doors=[];for(const b of BOX)if(doored(b)){doors.push([b.u1-20,b.v1+16],[(b.u0+b.u1)/2,b.v1+16]);if(b.e)doors.push([b.u1+16,(b.v0+b.v1)/2])}
- const free=(u,v,r)=>u>LIM.u0+r&&u<LIM.u1-r&&v>LIM.v0+r&&v<LIM.v1-r&&!water(u,v,r+6)&&!BOX.some(b=>u>b.u0-r-2&&u<b.u1+r+2&&v>b.v0-r-2&&v<b.v1+r+2)&&!PROPS.some(p=>u>p.u0-r-3&&u<p.u1+r+3&&v>p.v0-r-3&&v<p.v1+r+3)&&!LAMPS.some(l=>Math.hypot(u-l.u,v-l.v)<r+12)&&!doors.some(d=>Math.hypot(u-d[0],v-d[1])<r+24)&&!PATHS.some(P=>P.some((a,i)=>i<P.length-1&&seg(u,v,a,P[i+1])<r+9)||P.length>2&&seg(u,v,P[P.length-1],P[0])<r+9)&&!STAND.some(s=>Math.hypot(u-s[0],v-s[1])<r+12);
+ const free=(u,v,r)=>u>LIM.u0+r&&u<LIM.u1-r&&v>LIM.v0+r&&v<LIM.v1-r&&!water(u,v,r+6)&&!(typeof ROOM!=='undefined'&&u>ROOM.u0-r&&u<ROOM.u1+r&&v>ROOM.v0-r&&v<ROOM.v1+r+24)&&!BOX.some(b=>u>b.u0-r-2&&u<b.u1+r+2&&v>b.v0-r-2&&v<b.v1+r+2)&&!PROPS.some(p=>u>p.u0-r-3&&u<p.u1+r+3&&v>p.v0-r-3&&v<p.v1+r+3)&&!LAMPS.some(l=>Math.hypot(u-l.u,v-l.v)<r+12)&&!doors.some(d=>Math.hypot(u-d[0],v-d[1])<r+24)&&!PATHS.some(P=>P.some((a,i)=>i<P.length-1&&seg(u,v,a,P[i+1])<r+9)||P.length>2&&seg(u,v,P[P.length-1],P[0])<r+9)&&!STAND.some(s=>Math.hypot(u-s[0],v-s[1])<r+12);
  const KIND=[[12,.7,7],[12,.7,7],[6,1.2,12],[6,.85,8],[10,1.1,11],[10,.8,8],[9,.9,7],[11,.9,7],[30,.85,8],[13,1.3,12],[7,1.1,7,W],[31,.9,8],[5,1.25,12,CY],[29,1.6,16,PK],[8,1.6,16,W]];
  const add=(k,u,v)=>{const[c,z,r,l]=KIND[k];if(!free(u,v,r))return 0;PROPS.push({prop:c,u,v,z,l,u0:u-r,v0:v-r,u1:u+r,v1:v+r});return 1};
  // [u0,v0,u1,v1, how many piles, what fits there]
@@ -235,7 +235,7 @@ function draw(now){
   const put=o=>{if(o.gone)return rubble(o,cx,cy);
     if(o.lamp){const x=X(o.u,o.v)-cx,y=Math.round(Y(o.u,o.v))-cy;if(!sees(x,y-50,90))return;lampPost(x,y);if(night){eg.globalCompositeOperation='destination-out';eg.fillStyle='#000';eg.fillRect(x-3,y-104,6,104);eg.globalCompositeOperation='source-over';eg.fillStyle='#ffe6a6';eg.fillRect(x+10,y-101,12,3)}return}
     if(o.prop!==undefined){const x=X(o.u,o.v)-cx,y=Math.round(Y(o.u,o.v))-cy;if(!sees(x,y-30,90))return;g.fillStyle='#0006';if(o.car!==undefined){ell(g,x,y,46,.44);stamp(o.pic,x-64,y-74);mark(o,x-64,y-74,now);return}ell(g,x,y-2,o.pic.width*.36,.4);stamp(o.pic,x-o.pic.width/2|0,y-o.pic.height+(o.u1-o.u0)/2|0);mark(o,x-o.pic.width/2|0,y-o.pic.height+(o.u1-o.u0)/2|0,now);if(night&&o.l){eg.globalAlpha=.42;eg.drawImage(o.pic,x-o.pic.width/2|0,y-o.pic.height+(o.u1-o.u0)/2|0);eg.globalAlpha=1}return}
-    const x=o.sx-cx,y=o.sy-cy+(o.float?Math.sin(now/900+o.u0)*2|0:0),cover=!o.float&&u<o.u1&&v<o.v1&&hx>o.sx-8&&hx<o.sx+o.w+8&&hy>o.sy+4&&hy-60<o.sy+o.hh;o.fade+=((cover?.3:1)-o.fade)*.18;
+    const x=o.sx-cx,y=o.sy-cy+(o.float?Math.sin(now/900+o.u0)*2|0:0),cover=o.cut&&window.inRoom||!o.float&&u<o.u1&&v<o.v1&&hx>o.sx-8&&hx<o.sx+o.w+8&&hy>o.sy+4&&hy-60<o.sy+o.hh;o.fade+=((cover?.3:1)-o.fade)*.18;
     if(x>vw||y>vh||x+o.w<0||y+o.hh<0)return;stamp(o.cv,x,y,o.gl,o.fade)};
   if(window.hookDraw)hookDraw(cx,cy,put,mob,hx,hy);else ORDER.forEach((o,i)=>{slot[i].sort((a,b)=>a.y-b.y).forEach(mob);put(o)});if(!window.hookDraw)tail.sort((a,b)=>a.y-b.y).forEach(mob);drawBits(cx,cy);
   for(const s of STEAM){const x=X(s[0],s[1])-cx,y=Y(s[0],s[1])-cy;if(sees(x,y,80))for(let i=0;i<7;i++){const t=(now/2600+i/7+s[0]*.37+999)%1,k=3+t*9|0;g.fillStyle=`rgba(190,186,200,${.2*(1-t)})`;g.fillRect(x+Math.sin(t*5+i)*7-k/2|0,y-t*58|0,k,k)}}
@@ -262,7 +262,7 @@ function draw(now){
 }
 // LOOT: boxes, bins and parked cars. Hold still and search. Rare finds are keycards for the locked rooms.
 const CARDC={green:'#58d07a',blue:'#4f9bff',red:'#ff5a5a'},REFILL=180e3;
-let sack={scrap:0,chips:0,credits:0,junk:0,dry:0,fish:0,weed:0,cut:0,broth:0,data:0,gdry:0,gear:{},known:{},cards:{green:0,blue:0,red:0}},spots=[],aim=null,hunt=0;
+let sack={research:0,scrap:0,chips:0,credits:0,junk:0,dry:0,fish:0,weed:0,cut:0,broth:0,data:0,gdry:0,gear:{},known:{},cards:{green:0,blue:0,red:0}},spots=[],aim=null,hunt=0;
 try{const o=JSON.parse(localStorage.getItem('nrlook1'));if(o&&o.cards)sack={...sack,...o}}catch(e){}
 function loot(){spots=PROPS.filter((p,i)=>p.car!==undefined||[6,10,12].includes(p.prop)&&R(i,7,3)<(danger(p.u,p.v)?ODDS[0]:ODDS[1]));for(const s of spots){s.kind=s.car!==undefined?'car':s.prop===6?'box':'bin';s.empty=0}spots.push(...SPOTS.map(s=>({...s,u0:s.u-4,v0:s.v-4,u1:s.u+4,v1:s.v+4,empty:0})));showBag()}
 // lootable things get a thin outline that follows their shape: soft gold, bright when you are close enough to search
@@ -306,8 +306,8 @@ function locker(){panel('Your locker','Stored loot is safe if you go down. The w
   line('Everything you carry','Materials and tech data','#ffce78',[['Store all',ks.some(k=>sack[k]),()=>{for(const k of ks){sack.bank[k]=(sack.bank[k]||0)+sack[k];sack[k]=0}keep();locker()}]]);
   for(const k of ks){const c=sack[k],b=sack.bank[k]||0;if(c||b)line(NAMES[k][0][0].toUpperCase()+NAMES[k][0].slice(1),`Carrying ${c}  ·  stored ${b}`,NAMES[k][1],[...(c?[['Store',1,()=>mv(k,c)]]:[]),...(b?[['Take',1,()=>mv(k,-b)]]:[])])}}
 $('shut').onclick=()=>$('bench').style.display='none';
-const VERB={bench:['Craft','Opening',.25],locker:['Locker','Opening',.25],fish:['Fish','Fishing',2.4],process:['Process','Working',1.6],car:['Search','Searching',1.8]};
-function take(s,now){if(s.kind==='fish')return fish(s,now);if(s.kind==='process')return process();if(s.kind==='bench')return bench();if(s.kind==='locker')return locker();s.empty=now+REFILL;const r=n=>1+Math.random()*n|0,car=s.kind==='car';let n=0;const add=(k,v,l,c)=>{sack[k]+=v;toast(`+${v} ${v===1?l.replace(/s$/,''):l}`,c);n++};
+const VERB={bench:['Craft','Opening',.25],locker:['Locker','Opening',.25],fish:['Fish','Fishing',2.4],process:['Process','Working',1.6],car:['Search','Searching',1.8],lock:['Unlock','Unlocking',1.5],stash:['Open','Opening',1.5]};
+function take(s,now){if(s.kind==='lock'||s.kind==='stash')return roomTake(s);if(s.kind==='fish')return fish(s,now);if(s.kind==='process')return process();if(s.kind==='bench')return bench();if(s.kind==='locker')return locker();s.empty=now+REFILL;const r=n=>1+Math.random()*n|0,car=s.kind==='car';let n=0;const add=(k,v,l,c)=>{sack[k]+=v;toast(`+${v} ${v===1?l.replace(/s$/,''):l}`,c);n++};
   if(Math.random()<.8)add('scrap',r(car?6:4),'scrap','#c78a3a');if(Math.random()<(car?.5:.25))add('chips',r(3),'chips','#35f0ff');if(Math.random()<(s.kind==='bin'?.2:.4))add('credits',r(car?14:8),'credits','#ffce78');
   const td=(car?2:1)+(Math.random()*3|0);sack.data+=td;toast(`+${td} tech data`,'#b48cff');n++;
   sack.gdry++;if(Math.random()<(car?.12:s.kind==='box'?.09:.03)||sack.gdry>=12){sack.gdry=0;const pool=ITEMS.filter(i=>i[2]===(Math.random()<.2?2:1)),k=roll(pool[Math.random()*pool.length|0][0],luck(.2,.03)),i=info(k);sack.gear[k]=(sack.gear[k]||0)+1;toast('Found: '+i.full,i.color)}
@@ -359,7 +359,7 @@ const hu=()=>uv(hero.x,hero.y),dT=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1])/T,up=()
 const pop=(u,v,t,c,big)=>pops.push({u,v,t,c,big,a:.9,z:64}),ring=(u,v,r,c,a=.35)=>pops.push({ring:r,u,v,c,a,m:a});
 // kinds: hp, damage, speed in tiles a second, xp, reach, how it looks. calm = leaves you alone until hit. pack = its friends join in
 const KINDS={stray:{n:'Stray',hp:70,dmg:12,wind:.5,sp:2.5,reach:1.15,look:0,see:6},runner:{n:'Stray runner',hp:44,dmg:9,wind:.45,sp:3.7,reach:1.1,look:1,see:7},
- drone:{n:'Scrap drone',hp:72,dmg:9,wind:.5,sp:1.9,reach:4.6,shoots:1,calm:1,air:1,see:0},brute:{n:'Dock brute',hp:720,dmg:32,wind:.9,sp:1.9,reach:1.7,look:2,elite:1,big:1.4,see:6}};
+ drone:{n:'Scrap drone',hp:72,dmg:9,wind:.5,sp:1.9,reach:4.6,shoots:1,calm:1,air:1,see:0},guard:{n:'Stash guard',hp:260,dmg:18,wind:.7,sp:2,reach:1.5,look:2,elite:1,big:1.25,see:6},brute:{n:'Dock brute',hp:720,dmg:32,wind:.9,sp:1.9,reach:1.7,look:2,elite:1,big:1.4,see:6}};
 // every enemy has set numbers. Harder areas use the tough version, never a hidden level
 const TOUGH={hp:1.35,dmg:1.25};
 function spawn(kind,lv,u0,v0,nightOnly){let u=u0,v=v0;const k=KINDS[kind],tough=!k.elite&&lv>=3,m=Math.round(k.hp*(tough?TOUGH.hp:1)),dmg=k.dmg*(tough?TOUGH.dmg:1),n=tough?'Tough '+k.n[0].toLowerCase()+k.n.slice(1):k.n;const ok=k.air?()=>1:(a,b)=>danger(a,b)&&[[0,0],[9,0],[-9,0],[0,9],[0,-9]].every(q=>!blocked(X(a+q[0],b+q[1]),Y(a+q[0],b+q[1])));for(let i=0;i<200&&!ok(u,v);i++){const r=4+i*.5;u=Math.round(u0+Math.cos(i*2.4)*r);v=Math.round(v0+Math.sin(i*2.4)*r)}foes.push({kind,tough,dmg,n,u,v,hu:u,hv:v,hp:m,max:m,cd:Math.random(),dead:0,live:1,t:Math.random()*8,dir:0,nightOnly,stun:0,slow:0,hit:0,skin:(foes.length*3)%4})}
@@ -383,7 +383,7 @@ function strike(f,n,col,big=n>=30){if(f.dead)return;rouse(f);n=Math.round(n*(.92
 function fall(f){const k=KINDS[f.kind];f.dead=k.elite?45:15;f.gone=k.elite?1.1:.75;f.span=f.gone;P.stop=Math.max(P.stop,HIT.killPause);snd('down');if(k.elite)snd('boom');buzz(18);{const w=f.way||[1,0];spray(f.u,f.v,30,w[0],w[1],k.elite?26:9,k.air?'metal':'flesh',1.5);jab(w[0],w[1],k.elite?7:4.5);if(!foes.some(o=>o!==f&&o.mad&&!o.dead&&o.live))P.slow=.28}if(target===f)target=manual=null;const m={},add=(q,n)=>{if(n)m[q]=(m[q]||0)+n},r=Math.random,c=(p,q,n)=>r()<p&&add(q,1+(r()*n|0));
  if(f.kind==='drone'){add('scrap',1+(r()*3|0));c(.45,'chips',2);c(.6,'data',2);c(.18,'pack',1)}else if(k.elite){add('data',6+(r()*5|0));add('scrap',5);add('chips',3);if(r()<.4)m.green=1;m.gear=roll(ITEMS[r()*ITEMS.length|0][0],r()<.4?2:1);m.band=1;m.pack=1}else{c(.45,'junk',1);c(.35,'scrap',2);c(.5,'data',1);c(.16,'band',1);c(.05,'gren',1);c(.04,'stim',1)}
  if(Object.keys(m).length)piles.push({u:f.u,v:f.v,m,t:90});keep()}
-const NAMES={scrap:['scrap','#c78a3a'],chips:['chips','#35f0ff'],data:['tech data','#b48cff'],junk:['junk','#8d8d99'],fish:['fish','#7fd0ff'],weed:['seaweed','#58d07a'],cut:['cut fish','#7fd0ff'],broth:['broth base','#58d07a'],band:['bandages','#8ff0b0'],pack:['energy packs','#5ab4ff'],stim:['stims','#8ff0b0'],gren:['grenades','#ff9a6a']};
+const NAMES={scrap:['scrap','#c78a3a'],chips:['chips','#35f0ff'],data:['tech data','#b48cff'],junk:['junk','#8d8d99'],research:['research supply','#b48cff'],fish:['fish','#7fd0ff'],weed:['seaweed','#58d07a'],cut:['cut fish','#7fd0ff'],broth:['broth base','#58d07a'],band:['bandages','#8ff0b0'],pack:['energy packs','#5ab4ff'],stim:['stims','#8ff0b0'],gren:['grenades','#ff9a6a']};
 function gain(m){snd('grab');for(const q in m){if(q==='gear'){sack.gear[m[q]]=(sack.gear[m[q]]||0)+1;{const i=info(m[q]);toast('Found: '+i.full,i.color)}}else if(q==='green'){sack.cards.green++;toast('Green keycard!',CARDC.green)}else{sack[q]+=m[q];toast(`+${m[q]} ${NAMES[q][0]}`,NAMES[q][1])}}keep()}
 // going down: everything you carry stays where you fell for three minutes. What you wear, credits and what is in your locker are safe
 const LOOT=Object.keys(NAMES);
@@ -467,7 +467,7 @@ function fight(dt){P.ouch=(P.ouch||0)-dt;if(P.stop>0){P.stop-=dt;dt*=.04}else if
     if(d<=k.reach&&f.cd<=0&&eye){f.wind=(f.wind||0)+dt;if(f.wind>k.wind){f.wind=0;f.cd=k.elite?1.6:k.shoots?1.8:1.1;f.lunge=.2;if(k.shoots)snd('zap');if(k.shoots)pops.push({trail:[f.u,f.v,h[0],h[1]],a:.16,m:.16,c:'#ff8a5a',thin:1});hitHero(f,f.dmg);if(P.hp<=0)return}}else f.wind=0}
   else if(far>.3){const e=far*T,du=(f.hu-f.u)/e,dv=(f.hv-f.v)/e;f.dir=heading(du-dv,(du+dv)/2);slide(f,du*sp*.8,dv*sp*.8,k.air?(u,v)=>danger(u,v):mobFree);f.go=1;f.t+=dt*6;f.hp=Math.min(f.max,f.hp+f.max*.3*dt)}}
  for(const s of shots){const n=13*T*dt;s.u+=s.du*n;s.v+=s.dv*n;s.left-=n;if(WALLS.some(x=>s.u>x.u0&&s.u<x.u1&&s.v>x.v0&&s.v<x.v1)){s.left=0;continue}for(const f of up())if(!s.seen.has(f)&&Math.hypot(f.u-s.u,f.v-s.v)<(s.big?24:17)){s.seen.add(f);affect(f,s.s,s.d)}}shots=shots.filter(s=>s.left>0);
- for(const p of piles)p.t-=dt;charges(dt);grab(dt,h);cargo(dt,h);piles=piles.filter(p=>p.t>0);body();for(const p of pops){p.a-=dt;if(p.z)p.z+=26*dt}pops=pops.filter(p=>p.a>0);
+ for(const p of piles)p.t-=dt;charges(dt);grab(dt,h);cargo(dt,h);roomTick();piles=piles.filter(p=>p.t>0);body();for(const p of pops){p.a-=dt;if(p.z)p.z+=26*dt}pops=pops.filter(p=>p.a>0);
  if((P.saved=(P.saved||0)+dt)>2){P.saved=0;sack.hp=Math.round(P.hp);sack.sh=Math.round(P.sh);keep()}}
 // CARGO PODS (first test, Old Docks only), following RaidZone's airdrops: a freighter flies a route and drops several crates on
 // parachutes. Watch where it is heading and get there first. A crate is marked once it is out, comes down slowly, and the first
@@ -500,9 +500,29 @@ function podTag(at,k,d,h){const wide=ov.width>ov.height;og.textAlign='center';og
   hull([[58,0],[36,-13],[-40,-15],[-54,-8],[-54,8],[-40,15],[36,13]],'#4a4f5c');hull([[30,-6],[-34,-7],[-34,7],[30,6]],'#6a7180');hull([[-18,-15],[-38,-30],[-46,-15]],'#3a3e4a');hull([[-18,15],[-38,30],[-46,15]],'#3a3e4a');og.fillStyle='#7fd0ff';og.fillRect(-62*k,-7*k,8*k,4*k);og.fillRect(-62*k,3*k,8*k,4*k);og.fillStyle=(clk*3|0)&1?'#ff5a4a':'#6a1e18';og.fillRect(38*k,-2*k,4*k,4*k);og.restore();tag(ship.u,ship.v,PODS.z+56,'Freighter',0)}
  pods.forEach((p,i)=>{if(p.done)return;tag(p.u,p.v,p.fall>0?p.fall/PODS.fall*PODS.z+82:58,p.fall>0?`Crate landing ${Math.ceil(p.fall)}`:'Crate',i+1);
   if(p.open>0){const[a,b]=at(h[0],h[1],64),w=44*k;og.fillStyle='#0b090e';og.fillRect(a-w/2-k,b-k,w+2*k,6*k);og.fillStyle='#ffc861';og.fillRect(a-w/2,b,w*p.open/PODS.open,4*k);og.strokeStyle='#0b090e';og.strokeText('Opening crate',a,b-4*k);og.fillStyle='#fff';og.fillText('Opening crate',a,b-4*k)}})}
+// THE GREEN CARD ROOM. A green keycard opens it and is used up. It resets 15 minutes after it is opened. Loot is a test list:
+// one low tier weapon, one gear piece, research supply, and a chance of a blue card from the closet
+const RESET=900e3;let room=null;
+function roomSet(){const d=ROOM.door;if(!room){room={until:0,cv:null};const blank=document.createElement('canvas');blank.width=blank.height=1;room.blank=blank;
+  const lock={kind:'lock',u:436,v:206,u0:408,v0:202,u1:464,v1:210,empty:0};room.lock=lock;room.boxes=ROOM.boxes.map(([what,u,v])=>({kind:'stash',what,u,v,u0:u-9,v0:v-9,u1:u+9,v1:v+9,empty:0}));spots.push(lock,...room.boxes);
+  if(!sack.roomGift){sack.roomGift=1;sack.cards.green++;toast('Test: here is one green keycard',CARDC.green);keep()}}
+ room.until=0;room.lock.empty=0;for(const b of room.boxes)b.empty=0;d.open=false;if(room.cv)d.cv=room.cv;if(!WALLS.includes(d))WALLS.push(d);
+ foes=foes.filter(f=>!f.room);for(const[k,u,v]of ROOM.mobs){spawn(k,1,u,v);foes[foes.length-1].room=1}}
+function roomTake(s){const d=ROOM.door;
+ if(s.kind==='lock'){if(!sack.cards.green)return toast('You need a green keycard','#ff9a6a');sack.cards.green--;room.until=Date.now()+RESET;s.empty=Infinity;room.cv=d.cv;d.cv=room.blank;d.gl=null;d.open=true;const i=WALLS.indexOf(d);if(i>=0)WALLS.splice(i,1);snd('metal');toast('Unlocked. Your green card is used up',CARDC.green);return keep()}
+ s.empty=Infinity;const pick=gun=>{const p=ITEMS.filter(i=>i[2]===1&&(GEARS[i[0]].slot==='weapon')===gun);return roll(p[Math.random()*p.length|0][0],Math.random()<.2?1:0)};
+ if(s.what==='weapon')gain({gear:pick(true),scrap:3+(Math.random()*4|0)});else if(s.what==='gear')gain({gear:pick(false),chips:2+(Math.random()*2|0)});
+ else{gain({research:3,data:3});if(Math.random()<.25){sack.cards.blue++;toast('Blue keycard!',CARDC.blue);keep()}}}
+function roomTick(){if(typeof ROOM==='undefined'||!window.ready)return;if(!room)roomSet();const[u,v]=hu();window.inRoom=ROOM.floor.some(([a,b,c,d])=>u>a&&u<c&&v>b&&v<d);
+ foes=foes.filter(f=>!(f.room&&f.dead&&f.gone<=0));if(room.until&&Date.now()>room.until&&!window.inRoom&&dT([u,v],[436,206])>3)roomSet()}
+function drawRoom(cx,cy){if(typeof ROOM==='undefined'||!room)return;const P2=(u,v)=>[X(u,v)-cx,Y(u,v)-cy],quad=(c,a,b,d,e,col)=>{c.fillStyle=col;c.beginPath();c.moveTo(...P2(a,b));c.lineTo(...P2(d,b));c.lineTo(...P2(d,e));c.lineTo(...P2(a,e));c.fill()};
+ for(const r of ROOM.floor)quad(g,...r,'#35313d');for(let u=360;u<522;u+=32)quad(g,u,58,u+1,202,'#2a2731');quad(g,408,210,464,222,'#58d07a55');
+ for(const b of room.boxes){const x=X(b.u,b.v)-cx|0,y=Y(b.u,b.v)-cy|0,open=b.empty>0;g.fillStyle='#0007';ell(g,x,y,13,.45);for(const c of night?[g,eg]:[g]){const q=(a,e,w,h,col)=>{c.fillStyle=col;c.fillRect(x+a,y+e,w,h)};q(-12,-17,24,20,'#0b090e');q(-10,-15,20,16,open?'#4a4652':'#6b7a5a');q(-10,-15,20,4,open?'#2b2833':'#8a9a70');if(!open){q(-2,-11,4,5,'#ffce78')}}}}
+function roomTag(at,d,h){if(typeof ROOM==='undefined'||!room||dT(h,[436,206])>6||window.inRoom)return;const[x,y]=at(436,206,62),s=Math.max(0,(room.until-Date.now())/1000|0),t=room.until?`Resets in ${s/60|0}:${String(s%60).padStart(2,'0')}`:`Locked · green keycard (you have ${sack.cards.green})`;
+ og.textAlign='center';og.font=`700 ${12*d}px system-ui,sans-serif`;og.lineWidth=4*d;og.strokeStyle='#0b090e';og.strokeText(t,x,y);og.fillStyle=CARDC.green;og.fillText(t,x,y)}
 // drawing: ground marks go under people, numbers and bars on a sharp layer above
 const ov=$('ov'),og=ov.getContext('2d');
-function marks(cx,cy){const el=(c,u,v,r,w)=>{c.lineWidth=w;c.beginPath();c.ellipse(X(u,v)-cx,Y(u,v)-cy,r*T*1.414,r*T*.707,0,0,7)},h=hu();drawPod(cx,cy);
+function marks(cx,cy){const el=(c,u,v,r,w)=>{c.lineWidth=w;c.beginPath();c.ellipse(X(u,v)-cx,Y(u,v)-cy,r*T*1.414,r*T*.707,0,0,7)},h=hu();drawRoom(cx,cy);drawPod(cx,cy);
  for(const p of piles){const x=X(p.u,p.v)-cx|0,y=Y(p.u,p.v)-cy|0;g.fillStyle='#0007';ell(g,x,y,11,.4);const r=rim(PACK,p.m.gear?info(p.m.gear).color:'#ffc861');for(const c of night?[g,eg]:[g]){c.drawImage(PACK,x-PACK.width/2|0,y-PACK.height+5);c.drawImage(r,(x-PACK.width/2|0)-3,y-PACK.height+2)}}
  for(const s of[...lying(),...bombs]){const x=X(s.u,s.v)-cx|0,y=Y(s.u,s.v)-cy|0,hot=s.t>0?(s.t*(s.t<1?12:4)|0)&1:1;if(x<-20||y<-20||x>vw+20||y>vh+20)continue;if(s.t>0){for(const q of night?[g,eg]:[g]){q.strokeStyle='#ff6a5a';el(q,s.u,s.v,CHARGE.r,1);q.stroke()}}g.fillStyle='#0007';ell(g,x,y,12,.4);if(!s.t){for(const q of night?[g,eg]:[g]){q.fillStyle='#ffc861';q.fillRect(x-11,y-14,22,17)}}drawCharge(g,x,y,hot);if(night)drawCharge(eg,x,y,hot)}
  const b=sack.body;if(b&&b.area===AREA){const x=X(b.u,b.v)-cx|0,y=Y(b.u,b.v)-cy|0,r=rim(BAGPIC,'#ffffff');for(const c of night?[g,eg]:[g]){c.drawImage(BAGPIC,x-BAGPIC.width/2|0,y-BAGPIC.height+8);c.drawImage(r,(x-BAGPIC.width/2|0)-3,y-BAGPIC.height+5)}}
@@ -535,7 +555,7 @@ function over(cx,cy){const d=window.devicePixelRatio||1,k=K;og.setTransform(1,0,
  if(P.use){const m=MED[P.use.k],[x,y]=at(h[0],h[1],74),w=34*k;og.fillStyle='#0b090e';og.fillRect(x-w/2-k,y-k,w+2*k,5*k);og.fillStyle=m.c;og.fillRect(x-w/2,y,w*Math.min(1,P.use.t/m.time),3*k)}
  const b=sack.body;if(b&&b.area===AREA){const[x,y]=at(b.u,b.v,52),s=Math.max(0,(b.until-Date.now())/1000|0),t=`Your loot ${s/60|0}:${String(s%60).padStart(2,'0')}`;og.font=`700 ${13*d}px system-ui,sans-serif`;og.lineWidth=4*d;og.strokeStyle='#0b090e';const X2=Math.max(60*d,Math.min(ov.width-60*d,x)),Y2=Math.max(130*d,Math.min(ov.height-20*d,y));og.strokeText(t,X2,Y2);og.fillStyle='#fff';og.fillText(t,X2,Y2)}
  if(P.ouch>0){const w=ov.width,q=ov.height,r=og.createRadialGradient(w/2,q/2,Math.min(w,q)*.42,w/2,q/2,Math.max(w,q)*.62);r.addColorStop(0,'#c8201400');r.addColorStop(1,'#c82014');og.globalAlpha=P.ouch*1.7;og.fillStyle=r;og.fillRect(0,0,w,q);og.globalAlpha=1}
- podTag(at,k,d,h);
+ roomTag(at,d,h);podTag(at,k,d,h);
  if(window.sceneOver)return sceneOver(at,k);if(window.baseOver)baseOver(at,k);
  const M=maxHp();$('hpfill').style.width=100*P.hp/M+'%';$('shfill').style.width=Math.min(100,100*P.shield/M)+'%';const t=`${Math.ceil(P.hp)} / ${M}`;if($('hpnum').textContent!==t)$('hpnum').textContent=t;$('sbfill').style.width=(maxSh()?100*P.sh/maxSh():0)+'%';for(const k in MED){const m=MED[k],e=$(m.el),x=m.i+' '+sack[k];if(e.dataset.t!==x){e.dataset.t=x;e.children[1].textContent=x}e.firstChild.style.background=P.use&&P.use.k===k?`conic-gradient(${m.c}99 ${P.use.t/m.time}turn,#0000 0)`:P.mend[k]>0?`conic-gradient(${m.c}55 ${P.mend[k]/m.over}turn,#0000 0)`:'none';e.style.opacity=sack[k]?1:.55}
  AB.forEach((s,i)=>{const wt=i===3&&ultBack>0,c=wt?ultBack:P.cd[i],e=$('a'+i),x=wt?Math.ceil(c)+'':s.locked?(i===3?'Ult':'—'):c>0?Math.ceil(c)+'':s.use?s.n+'\n×'+sack[s.use]:s.n;if(e.dataset.t!==x){e.dataset.t=x;e.innerHTML='<i></i><b></b>';e.lastChild.textContent=x}e.firstChild.style.background=c>0?`conic-gradient(#000c ${c/(wt?LIFT:s.cd)}turn,#0000 0)`:'none';if(i===3)e.style.borderColor=sack.carry?'#ff7a4a':''})}
