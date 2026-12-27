@@ -29,7 +29,7 @@ add(68,30,86,42,88,PLUM,4)
 # 5 parking garage
 for i in range(3): add(10,30,34,44,18+i*20,GREY if i%2 else ('#59616f','#3f4551','#30353f'),5 if i==2 else None)
 # 6 rooftop penthouse
-add(8,8,26,26,104,PLUM); add(11,11,22,22,130,GOLD,6)
+add(8,8,26,26,104,PLUM); add(12,12,23,23,130,GOLD,6)
 # cover
 for u,v,c in [(38,20,CAR),(58,16,TEAL),(22,58,RUST),(34,72,CAR),(60,34,RUST),(76,54,TEAL),(32,58,OLIVE),(58,84,CAR),(84,58,CAR),(20,40+18,TEAL),(40,88,RUST),(94,40,OLIVE)]:
     add(u,v,u+6,v+4,8,c)
