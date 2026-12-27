@@ -193,7 +193,7 @@ function draw(now){
     if(m.c){stamp(m.c.car.c,x-64,y-76,m.c.car.e);return}
     if(m.f)return mobPic(m,x,y,now);
     g.fillStyle='#0007';ell(g,x,y-1,m.me?13:12,.38);
-    if(m.me){if(hero.auto>0)hero.auto-=.016;const run=hero.auto>0,c=hero.st?1+(hero.st-1)*8+Math.floor(hero.t)%8:run?9+Math.floor(now/85)%8:0,lx=P.lunge>0?(X(P.fx,P.fy)*7|0):0,ly=P.lunge>0?(Y(P.fx,P.fy)*7|0):0;if(P.shield>0){g.strokeStyle='#9fe8ff';g.lineWidth=2;g.beginPath();g.ellipse(x,y-28,24,38,0,0,7);g.stroke()}if((P.cover||P.kneel>.12)&&!down)stamp(img.hero,x-44,y-61,null,1,0,hero.dir*88,88,61);else if(!down){drawSwing(x+lx,y+ly,false);stamp(img.hero,x-44+lx,y-74+ly,null,1,c*88,hero.dir*88,88,88);drawSwing(x+lx,y+ly,true)}}
+    if(m.me){if(hero.auto>0)hero.auto-=.016;const run=hero.auto>0,c=hero.st?1+(hero.st-1)*8+Math.floor(hero.t)%8:run?9+Math.floor(now/85)%8:0,lx=P.lunge>0?(X(P.fx,P.fy)*7|0):0,ly=P.lunge>0?(Y(P.fx,P.fy)*7|0):0;if(P.shield>0){g.strokeStyle='#9fe8ff';g.lineWidth=2;g.beginPath();g.ellipse(x,y-28,24,38,0,0,7);g.stroke()}if((P.cover||P.kneel>.12)&&!down)stamp(window.myHero||img.hero,x-44,y-61,null,1,0,hero.dir*88,88,61);else if(!down){drawSwing(x+lx,y+ly,false);stamp(window.myHero||img.hero,x-44+lx,y-74+ly,null,1,c*88,hero.dir*88,88,88);drawSwing(x+lx,y+ly,true)}}
     else{const p=m.p,c=p.go?1+Math.floor(p.t)%8:0;stamp(SKINS[p.skin],x-44,y-74,null,1,c*88,p.dir*88,88,88)}};
   const put=o=>{if(o.gone)return rubble(o,cx,cy);
     if(o.lamp){const x=X(o.u,o.v)-cx,y=Math.round(Y(o.u,o.v))-cy;if(!sees(x,y-50,90))return;lampPost(x,y);if(night){eg.globalCompositeOperation='destination-out';eg.fillStyle='#000';eg.fillRect(x-3,y-104,6,104);eg.globalCompositeOperation='source-over';eg.fillStyle='#ffe6a6';eg.fillRect(x+10,y-101,12,3)}return}
