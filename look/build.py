@@ -27,13 +27,13 @@ def scene(a):
     if a not in('raid','base','upstairs'): return ''
     if a!='upstairs': return open(f'/home/claude/courier/scene_{a}.js').read()
     s=open('/home/claude/courier/scene_base.js').read(); i=s.index('Object.assign(window,{sceneLights,hookDraw'); return s[:i]+open('/home/claude/courier/scene_up.js').read()
-for area,out,assets,title in(('uptown','look.html','assets4.json','Uptown'),('docks','docks.html','assets_docks.json','Old Docks'),('raid','raid.html','assets_raid.json','Raid scene'),('base','base.html','assets_raid.json','Base building'),('upstairs','upstairs.html','assets_raid.json','Second floor raid')):
+for area,out,assets,title in(('uptown','look.html','assets4.json','Uptown'),('docks','docks.html','assets_docks.json','Old Docks'),('raid','raid.html','assets_raid.json','Raid scene'),('base','base.html','assets_raid.json','Base building'),('upstairs','upstairs.html','assets_raid.json','Second floor raid'),('zone','zone.html','assets_zone.json','Black zone')):
     h=(e.replace('<button id="day">','<button id="again">Replay</button><button id="hold">Pause</button><button id="day">') if area in('raid','upstairs') else e).replace('/*MAP*/',open(f"/home/claude/courier/maps/{'base' if area=='upstairs' else area}.js").read()).replace('/*COMBAT*/',open('/home/claude/courier/combat.js').read()).replace('/*FEEL*/',open('/home/claude/courier/feel.js').read()).replace('/*AREA*/','base' if area=='upstairs' else area).replace('/*SCENE*/',scene(area)).replace('<!--SCENEHTML-->',RAID if area=='raid' else BASE if area=='base' else UPST if area=='upstairs' else '').replace('Neon Roots Home Block test','Neon Roots '+title)
     open(f'/tmp/{area}.js','w').write(re.search(r'<script>(.*)</script>',h.replace('/*ASSETS*/','{}'),re.S).group(1))
     open('/home/claude/neon-roots/'+out,'w').write(h.replace('/*ASSETS*/',open('/home/claude/courier/'+assets).read()))
 
 # RULE: the phone browser must never zoom the page. Every playable page has to carry the guard, or the build stops here.
-for page in ('index.html','look.html','docks.html','raid.html','base.html','upstairs.html'):
+for page in ('index.html','look.html','docks.html','raid.html','base.html','upstairs.html','zone.html'):
     t=open('/home/claude/neon-roots/'+page).read()
     need=['user-scalable=no','touch-action:none','holdZoom','gesturestart','dblclick','touches.length>1']+([] if page=='index.html' else ["addEventListener('touchend',e=>{const n=performance.now()"])
     missing=[n for n in need if n not in t]

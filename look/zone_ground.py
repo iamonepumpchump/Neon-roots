@@ -1,0 +1,26 @@
+# the black zone's ground picture, and assets_zone.json made from the docks art with that ground
+import json,base64,io,random
+from PIL import Image,ImageDraw
+S,C,R,OX,OY,GW,GH=2300,1150,320,-2500,-100,5000,2500
+random.seed(4)
+im=Image.new('RGB',(GW,GH),(27,54,75));d=ImageDraw.Draw(im)
+P=lambda u,v:(u-v-OX,(u+v)/2-OY)
+Q=lambda u0,v0,u1,v1,c,o=None:d.polygon([P(u0,v0),P(u1,v0),P(u1,v1),P(u0,v1)],fill=c,outline=o)
+for i in range(5200):
+    x,y=random.randrange(GW),random.randrange(GH);d.line([x,y,x+random.randrange(8,30),y],fill=(38,74,96),width=2)
+Q(-24,-24,S+24,S+24,(46,42,50));Q(0,0,S,S,(78,74,80))
+for a in range(0,S,56):
+    d.line([P(a,0),P(a,S)],fill=(60,57,66));d.line([P(0,a),P(S,a)],fill=(60,57,66))
+for i in range(2600):
+    u,v=random.random()*S,random.random()*S;x,y=P(u,v);d.line([x,y,x+random.randrange(-9,9),y+random.randrange(-3,3)],fill=random.choice([(52,49,56),(96,92,96)]))
+# roads: from both ways in to the safe zone and on to the far side
+for a,b,c,e in((C-70,0,C+70,S),(0,C-70,S,C+70)): Q(a,b,c,e,(52,49,60))
+for t in range(20,S,110): Q(C-4,t,C+4,t+52,(150,130,70));Q(t,C-4,t+52,C+4,(150,130,70))
+# safe zone
+Q(C-R,C-R,C+R,C+R,(74,88,84))
+for a in range(C-R,C+R+1,64): d.line([P(a,C-R),P(a,C+R)],fill=(62,74,72));d.line([P(C-R,a),P(C+R,a)],fill=(62,74,72))
+for k in range(9): Q(C-R+k,C-R+k,C+R-k,C+R-k,None,(88,208,122))
+for u,v in((S-30,C),(C,S-30)): Q(u-30,v-70,u+30,v+70,(88,208,122))
+b=io.BytesIO();im.quantize(32,dither=Image.Dither.NONE).save(b,'PNG',optimize=True)
+a=json.load(open('assets_docks.json'));a['ground']='data:image/png;base64,'+base64.b64encode(b.getvalue()).decode()
+json.dump(a,open('assets_zone.json','w'));print('ground',len(b.getvalue())//1000,'KB')

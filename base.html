@@ -363,7 +363,7 @@ function slide(o,du,dv,free){ // move in map units, sliding along walls; free(u,
  const s=Math.hypot(du,dv);if(!s)return 0;if(free(o.u+du,o.v+dv)){o.u+=du;o.v+=dv;return 1}
  const w=o.side||1;for(const k of[.7*w,1.4*w,2.1*w,-.7*w,-1.4*w,-2.1*w]){const c=Math.cos(k),n=Math.sin(k),a=du*c-dv*n,b=du*n+dv*c;if(free(o.u+a,o.v+b)){o.u+=a*.9;o.v+=b*.9;o.side=Math.sign(k);return 1}}return 0}
 const mobFree=(u,v)=>danger(u,v)&&!blocked(X(u,v),Y(u,v)),heroFree=(u,v)=>!blocked(X(u,v),Y(u,v));
-const safe=()=>{const[u,v]=hu();return !danger(u,v)};let nagged=-9;const noFight=()=>{if(clk-nagged>2){nagged=clk;toast('No fighting in Uptown','#58d07a')}};
+const safe=()=>{const[u,v]=hu();return !danger(u,v)};let nagged=-9;const noFight=()=>{if(clk-nagged>2){nagged=clk;toast(AREA==='zone'?'No fighting in the safe zone':'No fighting in Uptown','#58d07a')}};
 function face(du,dv){const m=Math.hypot(du,dv)||1;P.fx=du/m;P.fy=dv/m;hero.dir=heading(du-dv,(du+dv)/2)}
 function sees2(a,b){const n=Math.ceil(dT(a,b)*3);for(let i=1;i<n;i++){const u=a[0]+(b[0]-a[0])*i/n,v=a[1]+(b[1]-a[1])*i/n;if(WALLS.some(x=>u>x.u0&&u<x.u1&&v>x.v0&&v<x.v1))return false}return true}
 function pick(r){const h=hu();return up().filter(f=>dT(h,[f.u,f.v])<=r&&sees2(h,[f.u,f.v])).sort((a,b)=>dT(h,[a.u,a.v])-dT(h,[b.u,b.v]))[0]||null}
@@ -570,7 +570,7 @@ let DRONE,PACK,BAGPIC;function arm(){sick();DRONE=flat(0,1.15);PACK=flat(28,.42)
 
 // OTHER PLAYERS. Everyone on the game link is seen in the same area. Fighting each other works in the Old Docks only, Uptown stays safe.
 // Each other player sits in the foe list as kind 'player', so aiming and abilities work on them; the server carries the hits
-var NET={url:window.NR_SERVER||'wss://neon-roots-server.onrender.com',ws:null,id:0,wait:1000,on:AREA==='uptown'||AREA==='docks'};
+var NET={url:window.NR_SERVER||'wss://neon-roots-server.onrender.com',ws:null,id:0,wait:1000,on:AREA==='uptown'||AREA==='docks'||AREA==='zone'};
 // each player gets their own jacket color, for now (his call). The server hands out one nobody else is wearing and the phone remembers it
 const JACKETS=[['Teal'],['Red',355],['Purple',272],['Green',115],['Orange',24],['Yellow',48],['Pink',322],['Blue',222]],JCACHE={};
 function jacket(i){const hue=(JACKETS[i]||[])[1];if(hue===undefined)return img.hero;if(JCACHE[i])return JCACHE[i];const o=document.createElement('canvas');o.width=img.hero.width;o.height=img.hero.height;const q=o.getContext('2d');q.drawImage(img.hero,0,0);const d=q.getImageData(0,0,o.width,o.height),a=d.data;
@@ -580,7 +580,7 @@ const savedCol=()=>{try{const x=localStorage.getItem('nrcol');return x===null?-1
 const netSend=m=>{if(NET.ws&&NET.ws.readyState===1)NET.ws.send(JSON.stringify(m))};
 const others=()=>foes.filter(f=>f.kind==='player'),who=id=>{const f=others().find(o=>o.pid===id);return f?f.n:'a player'};
 const netDrop=keepIds=>{foes=foes.filter(f=>{const gone=f.kind==='player'&&!keepIds.has(f.pid);if(gone){if(target===f)target=null;if(manual===f)manual=null}return!gone})};
-function netHit(f,n,big){if(safe()||AREA!=='docks')return;n=Math.round(n*(.92+Math.random()*.16));f.flash=HIT.flash;f.hit=.16;pop(f.u,f.v,''+n,big?'#ffce78':'#ffe9b8',big);netSend({t:'hit',to:f.pid,n})}
+function netHit(f,n,big){if(safe()||AREA!=='docks'&&AREA!=='zone')return;n=Math.round(n*(.92+Math.random()*.16));f.flash=HIT.flash;f.hit=.16;pop(f.u,f.v,''+n,big?'#ffce78':'#ffe9b8',big);netSend({t:'hit',to:f.pid,n})}
 // downed by a player: what you carried goes to a bag on the server that anyone can take, you included
 function netSpill(){const b=sack.body;if(!b||!NET.ws||NET.ws.readyState!==1)return;netSend({t:'bag',m:b.m,gear:b.gear,cards:b.cards});sack.body=null;keep();$('fell').querySelector('span').textContent='Your loot is where you fell. Anyone can take it for 3 minutes.'}
 function netLoot(m){const got={};for(const k in m.m||{})if(NAMES[k])got[k]=m.m[k];for(const k in got){sack[k]+=got[k];toast(`+${got[k]} ${NAMES[k][0]}`,NAMES[k][1])}for(const k in m.gear||{}){sack.gear[k]=(sack.gear[k]||0)+m.gear[k];toast('Took: '+info(k).full,info(k).color)}for(const k in m.cards||{})if(k in sack.cards){sack.cards[k]+=m.cards[k];toast(`Took: ${k} keycard`,CARDC[k])}snd('grab');keep()}
