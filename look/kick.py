@@ -20,5 +20,7 @@ with sync_playwright() as p:
         I(ground); I("lad.t=0.01"); g.wait_for_timeout(300); I("dropLad('x')"); print(n,'after two',I('ladLeft'))
         I(ground); print(n,'third ladder goes up',I('!!lad'))
         g.click('#modes [data-m=raid]'); g.wait_for_timeout(200); print(n,'new raid',I('ladLeft'))
+        for t in(2,3):
+            I("B.e[1]['h,6,4']={t:%d,h:1};rebuild()"%t); I(ground); print(n,'upstairs wall tier',t,'ladder goes up',I('!!lad'))
         g.close()
     print(er); b.close()
