@@ -16,6 +16,9 @@ for i in range(2600):
 # roads: from both ways in to the safe zone and on to the far side
 for a,b,c,e in((C-70,0,C+70,S),(0,C-70,S,C+70)): Q(a,b,c,e,(52,49,60))
 for t in range(20,S,110): Q(C-4,t,C+4,t+52,(150,130,70));Q(t,C-4,t+52,C+4,(150,130,70))
+# the six districts: each has its own ground colour, Home Block in the middle around the safe zone
+for u0,v0,u1,v1,c in((0,0,590,1710,(47,120,104)),(590,0,1710,590,(104,74,138)),(590,590,1710,1710,(128,106,62)),(590,1710,1710,S,(134,66,92)),(1710,0,S,1710,(70,80,142)),(1710,1710,S,S,(78,120,74))):
+    lay=Image.new('RGB',(GW,GH),c);m=Image.new('L',(GW,GH),0);ImageDraw.Draw(m).polygon([P(u0,v0),P(u1,v0),P(u1,v1),P(u0,v1)],fill=70);im.paste(lay,(0,0),m);d=ImageDraw.Draw(im);Q(u0,v0,u1,v1,None,c)
 # safe zone
 Q(C-R,C-R,C+R,C+R,(74,88,84))
 for a in range(C-R,C+R+1,64): d.line([P(a,C-R),P(a,C+R)],fill=(62,74,72));d.line([P(C-R,a),P(C+R,a)],fill=(62,74,72))
@@ -23,4 +26,5 @@ for k in range(9): Q(C-R+k,C-R+k,C+R-k,C+R-k,None,(88,208,122))
 for u,v in((S-30,C),(C,S-30)): Q(u-30,v-70,u+30,v+70,(88,208,122))
 b=io.BytesIO();im.quantize(32,dither=Image.Dither.NONE).save(b,'PNG',optimize=True)
 a=json.load(open('assets_docks.json'));a['ground']='data:image/png;base64,'+base64.b64encode(b.getvalue()).decode()
+for f in __import__('glob').glob('bosses/*.png'): a['boss_'+f[7:-4]]='data:image/png;base64,'+base64.b64encode(open(f,'rb').read()).decode()  # the world bosses
 json.dump(a,open('assets_zone.json','w'));print('ground',len(b.getvalue())//1000,'KB')
