@@ -1,8 +1,8 @@
 // Saved bases: one per phone. Kept in Postgres when DATABASE_URL is set, otherwise only in memory (lost on restart).
 // A phone's key is its secret: it is never sent back to anyone.
 const MAXB=200,mem=new Map();let db=null,seq=1,ready=null;
-const URL_=process.env.DATABASE_URL;
-if(URL_){const{Pool}=require('pg'),outside=new URL(URL_).hostname.includes('.');db=new Pool({connectionString:URL_,max:4,ssl:outside?true:false});db.on('error',()=>{})}
+const URL_=(process.env.DATABASE_URL||process.env.DATBASE_URL||'').trim(); // the second spelling is how it was entered on Render
+if(URL_)try{const{Pool}=require('pg'),outside=new URL(URL_).hostname.includes('.');db=new Pool({connectionString:URL_,max:4,ssl:outside?true:false});db.on('error',()=>{})}catch(e){console.error('bases: the database address is not usable')}
 const init=()=>ready||(ready=db.query('create table if not exists bases(id serial primary key,key text unique not null,col int not null,data jsonb not null,updated timestamptz not null default now())').catch(e=>{ready=null;throw e}));
 const sq=/^[0-7],[0-7]$/,edge=/^(h,[0-7],[0-8]|v,[0-8],[0-7])$/,KINDS=['core','up','floor','stairs','turret','crate'];
 // keeps only what a base can be made of; null if it is not a base
