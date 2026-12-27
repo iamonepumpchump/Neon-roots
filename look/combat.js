@@ -72,7 +72,7 @@ const NAMES={scrap:['scrap','#c78a3a'],chips:['chips','#35f0ff'],data:['tech dat
 // BULLETS never run out (his call). Guns still empty a clip and reload by themselves. A plain shot takes 1, an ability 3,
 // an ultimate 10. Test numbers
 const RELOAD=1.5,COST=[1,3,10];
-const clip=()=>{const id=info(sack.eq.weapon).id;if(P.clipFor!==id){P.clipFor=id;P.clip=wep().gun;P.reload=0}return P.clip};
+const clip=()=>{const id=info(sack.eq.weapon).id;if(P.clipFor!==id){const m=P.clips||(P.clips={});if(P.clipFor)m[P.clipFor]=P.clip;P.clipFor=id;P.clip=m[id]??wep().gun;P.reload=wep().gun&&!P.clip?RELOAD:0}return P.clip};
 function shoot(n){if(!wep().gun)return true;clip();if(P.reload>0)return false;P.clip-=n;if(P.clip<=0){P.clip=0;P.reload=RELOAD}return true}
 function reloading(dt){if(!wep().gun)return;clip();if(P.reload>0&&(P.reload-=dt)<=0)P.clip=wep().gun}
 function gain(m){snd('grab');for(const q in m){if(q==='gear'){sack.gear[m[q]]=(sack.gear[m[q]]||0)+1;{const i=info(m[q]);toast('Found: '+i.full,i.color)}}else if(q==='green'){sack.cards.green++;toast('Green keycard!',CARDC.green)}else{sack[q]+=m[q];toast(`+${m[q]} ${NAMES[q][0]}`,NAMES[q][1])}}keep()}

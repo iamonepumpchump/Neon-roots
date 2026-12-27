@@ -171,7 +171,7 @@ const zoomed=()=>!!window.visualViewport&&visualViewport.scale>1.01,holdZoom=e=>
 for(const t of['gesturestart','gesturechange','dblclick'])document.addEventListener(t,holdZoom,{passive:false});
 for(const t of['touchstart','touchmove'])document.addEventListener(t,e=>{if(e.touches.length>1)holdZoom(e)},{passive:false});
 let tapped=0;document.addEventListener('touchend',e=>{const n=performance.now(),quick=n-tapped<400;tapped=n;const el=e.target.closest&&e.target.closest('button:not(.b):not(#use)');
-  if(!el){if(!(e.target.closest&&e.target.closest('#bench'))&&e.cancelable)e.preventDefault()}
+  if(!el){if(!(e.target.closest&&e.target.closest('#bench,#quick'))&&e.cancelable)e.preventDefault()}
   else if(quick&&e.cancelable){e.preventDefault();if(!el.disabled)el.click()}},{passive:false});
 const refit=()=>{if(!zoomed())size()};addEventListener('resize',refit);if(window.visualViewport)visualViewport.addEventListener('resize',refit);
 // input
@@ -293,10 +293,15 @@ const SLOT=id=>GEARS[id].slot;
 function panel(title,sub){$('bench').querySelector('#top b').textContent=title;$('have').textContent=sub;$('list').textContent='';$('bench').style.display='flex'}
 function line(name,note,c,btns){const row=document.createElement('div'),i=document.createElement('div'),n=document.createElement('b'),p=document.createElement('span'),box=document.createElement('div');row.className='row';row.style.setProperty('--c',c);n.textContent=name;p.textContent=note;i.append(n,p);for(const[l,ok,f,col]of btns){const e=document.createElement('button');e.textContent=l;if(col&&ok)e.style.background=col;e.disabled=!ok;e.onclick=()=>{f()};box.append(e)}row.append(i,box);$('list').append(row)}
 const drop1=k=>{sack.gear[k]--;if(!sack.gear[k])delete sack.gear[k]},add1=k=>sack.gear[k]=(sack.gear[k]||0)+1;
-function wear(k){const i=info(k),s=SLOT(i.id),was=sack.eq[s];drop1(k);if(was)add1(was);sack.eq[s]=k;loadout();P.cd.fill(0);P.hp=Math.min(P.hp,maxHp());P.sh=Math.min(P.sh,maxSh());toast('Wearing '+i.full,i.color)}
+function wear(k){const i=info(k),s=SLOT(i.id),was=sack.eq[s];drop1(k);if(was)add1(was);sack.eq[s]=k;loadout();P.hp=Math.min(P.hp,maxHp());P.sh=Math.min(P.sh,maxSh());toast('Wearing '+i.full,i.color)}
 const head=t=>{const e=document.createElement('div');e.className='sec';e.textContent=t;$('list').append(e)},kind=k=>{const t=[k.back?'escape':k.kind==='dash'?'dash':'',k.pull?'pull':'',k.slow?'slow':'',k.stun?'stun':'',k.speed?'escape':''].filter(Boolean);return k.n+(t.length?` (${t.join(', ')})`:'')},perk=id=>[...GEARS[id].sk.map(kind),...(GEARS[id].ult?[GEARS[id].ult.n]:[])].join(', ')||'+'+GEARS[id].hp+' health',about=i=>`Level ${gearLv(i.id).l} (${gearLv(i.id).x} of ${gearLv(i.id).need} to next)  ·  ${i.sh} shields  ·  ${i.mods} mod slot${i.mods>1?'s':''}  ·  ${perk(i.id)}`;
 // crafting cost by color: [scrap times, extra chips]
 const GRADE=[[1,0],[2,4],[4,10]];
+function myButtons(re){
+  head('Your buttons');{const what={boots:'Mobility, from your boots',chest:'Defense, from your chest',head:'Buff, from your headgear',ghost:'Mobility item'},w=wep();
+    line(`Weapon  ·  ${w.sk[0].n}, ${w.sk[1].n}, ${w.ult.n}`,'Main ability, second ability and ultimate, from '+info(sack.eq.weapon).name,'#ff6a5a',[]);
+    {const o=['gren','stim',null],nx=o[(o.indexOf(sack.extra||null)+1)%3],nm=x=>x?GOODS[x].n:'empty';line(`Tool slot  ·  ${nm(sack.extra)}`,'Third button. Holds grenades or an instant heal','#ff9a6a',[[nx?`Use ${nm(nx)}`:'Leave empty',1,re(()=>{sack.extra=nx;loadout()})]])}
+    for(const i of[0,1]){const on=sack.side[i],free=['boots','chest','head','ghost'].filter(x=>x!==sack.side[1-i]&&(x!=='ghost'||sack.ghost)),next=free[(free.indexOf(on)+1)%free.length];line(`Side button ${i+1}  ·  ${sideSk(on).n}`,what[on],'#60ecec',[[`Use ${sideSk(next).n}`,1,re(()=>{sack.side[i]=next;loadout()})]])}}}
 function bench(){const top=$('list').scrollTop;panel('Workbench',`Tech data ${have('data')}  ·  Scrap ${have('scrap')}  ·  Chips ${have('chips')}  ·  Junk ${have('junk')}`);const re=f=>()=>{f();keep();bench()};
   head(`Wearing  ·  ${maxHp()} health, ${maxSh()} shield`);for(const s of SLOTS){const i=info(sack.eq[s]);line(i.full,about(i),i.color,[])}
   const spare=Object.keys(sack.gear).sort((x,y)=>info(y).sh-info(x).sh);if(spare.length)head('Spare gear');
@@ -304,10 +309,7 @@ function bench(){const top=$('list').scrollTop;panel('Workbench',`Tech data ${ha
   head('Supplies');line(`Bandages  ·  ${sack.band}`,`35% health over 6 seconds  ·  3 seconds to use  ·  2 junk makes 2`,NAMES.band[1],[['Make 2',have('junk')>=2,re(()=>{spend('junk',2);sack.band+=2;toast('+2 bandages',NAMES.band[1])})]]);
   line(`Energy packs  ·  ${sack.pack}`,`Half your shields over 5 seconds  ·  2.5 seconds to use  ·  3 scrap, 1 chip makes 2`,NAMES.pack[1],[['Make 2',have('scrap')>=3&&have('chips')>=1,re(()=>{spend('scrap',3);spend('chips',1);sack.pack+=2;toast('+2 energy packs',NAMES.pack[1])})]]);
   for(const id in GOODS){const t=GOODS[id],own=sack[id]||0;line(t.once?t.n+(own?'  (have it)':''):`${t.n}s  ·  ${own}`,`${t.about}  ·  ${id==='ghost'?'takes a side button':'goes in the tool slot'}  ·  ${t.make.map(([k,n])=>n+' '+(k==='chips'&&n===1?'chip':NAMES[k][0])).join(', ')}${t.gives>1?` makes ${t.gives}`:''}`,t.c,t.once&&own?[]:[[t.gives>1?`Make ${t.gives}`:'Make',t.make.every(([k,n])=>have(k)>=n),re(()=>{for(const[k,n]of t.make)spend(k,n);sack[id]=own+t.gives;toast(`+${t.gives} ${t.n}`,t.c)})]])}
-  head('Your buttons');{const what={boots:'Mobility, from your boots',chest:'Defense, from your chest',head:'Buff, from your headgear',ghost:'Mobility item'},w=wep();
-    line(`Weapon  ·  ${w.sk[0].n}, ${w.sk[1].n}, ${w.ult.n}`,'Main ability, second ability and ultimate, from '+info(sack.eq.weapon).name,'#ff6a5a',[]);
-    {const o=['gren','stim',null],nx=o[(o.indexOf(sack.extra||null)+1)%3],nm=x=>x?GOODS[x].n:'empty';line(`Tool slot  ·  ${nm(sack.extra)}`,'Third button. Holds grenades or an instant heal','#ff9a6a',[[nx?`Use ${nm(nx)}`:'Leave empty',1,re(()=>{sack.extra=nx;P.cd[2]=0;loadout()})]])}
-    for(const i of[0,1]){const on=sack.side[i],free=['boots','chest','head','ghost'].filter(x=>x!==sack.side[1-i]&&(x!=='ghost'||sack.ghost)),next=free[(free.indexOf(on)+1)%free.length];line(`Side button ${i+1}  ·  ${sideSk(on).n}`,what[on],'#60ecec',[[`Use ${sideSk(next).n}`,1,re(()=>{sack.side[i]=next;P.cd[4+i]=0;loadout()})]])}}
+  myButtons(re);
   head('Recipes');for(const[id,name,t,d,s,c]of ITEMS){if(!sack.known[id]){line(name,`Tier ${t}  ·  ${perk(id)}`,'#6d6878',[[`Research · ${d} data`,have('data')>=d,re(()=>{spend('data',d);sack.known[id]=1;toast('Learned: '+name,'#b48cff')})]]);continue}
     line(name,`Tier ${t}  ·  ${perk(id)}`,'#b48cff',GRADE.map(([x,y],r)=>[`${RAR[r][0]} · ${s*x} scrap${c+y?`, ${c+y} chips`:''}`,have('scrap')>=s*x&&have('chips')>=c+y,re(()=>{spend('scrap',s*x);spend('chips',c+y);const k=roll(id,r);add1(k);toast('Crafted: '+info(k).full+`, ${info(k).sh} shields`,RAR[r][1])}),RAR[r][1]]))}
   $('list').scrollTop=top}
@@ -341,6 +343,19 @@ function trader(){const top=$('list').scrollTop,re=f=>()=>{f();keep();trader()},
   if(!any)line('Nothing to sell','Search cars, bins and boxes','#6d6878',[]);
   head('Buy');for(const[need,n,note,price,get]of STOCK){const open=r>=need;line(n,open?note:`Needs standing ${need}`,open?'#ffce78':'#6d6878',open?[[`${price} cr`,sack.credits>=price,re(()=>{sack.credits-=price;get()})]]:[])}
   $('list').scrollTop=top}
+// THE BAG: a small strip for switching anywhere (his call: not only at the base). It sits above the fight buttons so you
+// can keep moving and shooting. Tap a slot, tap a piece, and it is on
+let qbag,quickSlot='weapon';
+function quickDraw(){const tile=(row,top,main,col,on,fn)=>{const e=document.createElement('button'),a=document.createElement('i'),b=document.createElement('b');a.textContent=top;b.textContent=main;e.style.borderColor=col;if(on)e.className='on';if(fn)e.onclick=()=>{fn();keep();quickDraw()};else e.disabled=true;e.append(a,b);row.append(e)},row=()=>{const d=document.createElement('div');qbag.append(d);return d};
+  qbag.textContent='';const worn=row();for(const s of SLOTS){const i=info(sack.eq[s]);tile(worn,s,i.name,i.color,s===quickSlot,()=>quickSlot=s)}
+  const picks=row(),spare=Object.keys(sack.gear).filter(k=>SLOT(info(k).id)===quickSlot).sort((x,y)=>info(y).sh-info(x).sh);
+  for(const k of spare){const i=info(k);tile(picks,`${i.sh} shields`+(sack.gear[k]>1?` ×${sack.gear[k]}`:''),i.name,i.color,false,()=>wear(k))}
+  if(!spare.length)tile(picks,quickSlot,'No spare','#3a3644',false);
+  const more=row(),o=['gren','stim',null],nm=x=>x?GOODS[x].n:'empty';tile(more,'tool',nm(sack.extra),'#ff9a6a',false,()=>{sack.extra=o[(o.indexOf(sack.extra||null)+1)%3];loadout()});
+  for(const i of[0,1]){const free=['boots','chest','head','ghost'].filter(x=>x!==sack.side[1-i]&&(x!=='ghost'||sack.ghost)),next=free[(free.indexOf(sack.side[i])+1)%free.length];tile(more,'side '+(i+1),sideSk(sack.side[i]).n,'#60ecec',false,()=>{sack.side[i]=next;loadout()})}
+  tile(more,'done','Close','#8f879b',false,()=>qbag.style.display='none')}
+function bagUi(){if(!['uptown','docks','zone'].includes(AREA))return;const s=document.createElement('style');s.textContent='#mybag{position:fixed;right:calc(90px + env(safe-area-inset-right));top:calc(62px + env(safe-area-inset-top));min-width:64px;height:40px;border-radius:8px;border:2px solid #0b090e;background:#2b2833;color:#e9e2d6;font:600 13px system-ui,sans-serif}#quick{position:fixed;left:50%;transform:translateX(-50%);top:calc(150px + env(safe-area-inset-top));z-index:20;display:none;flex-direction:column;gap:5px;width:min(420px,96vw)}#quick>div{display:flex;gap:5px;overflow-x:auto;touch-action:pan-x}#quick button{flex:1 0 62px;max-width:96px;height:54px;padding:2px;border-radius:8px;border:2px solid;background:#1b1922ee;color:#eee6da;font:700 11px/1.15 system-ui,sans-serif;overflow:hidden}#quick button.on{background:#3d3750}#quick i{display:block;font:400 9px system-ui,sans-serif;color:#b9b0c4;text-transform:capitalize}@media (orientation:landscape){#quick{top:calc(64px + env(safe-area-inset-top))}}';document.head.append(s);
+  qbag=document.createElement('div');qbag.id='quick';const b=document.createElement('button');b.id='mybag';b.textContent='Bag';b.onclick=()=>{if(qbag.style.display==='flex'){qbag.style.display='none';return}if(down)return;$('bench').style.display='none';quickDraw();qbag.style.display='flex'};document.body.append(b,qbag)}
 $('shut').onclick=()=>$('bench').style.display='none';
 const VERB={bench:['Craft','Opening',.25],locker:['Stash','Opening',.25],fish:['Fish','Fishing',2.4],process:['Process','Working',1.6],car:['Search','Searching',1.8],lock:['Unlock','Unlocking',1.5],stash:['Open','Opening',1.5],trader:['Trade','Opening',.25]};
 function take(s,now){if(s.kind==='lock'||s.kind==='stash')return roomTake(s);if(s.kind==='fish')return fish(s,now);if(s.kind==='process')return process();if(s.kind==='bench')return bench();if(s.kind==='locker')return locker();if(s.kind==='trader')return trader();s.empty=now+REFILL;(sack.took||(sack.took={}))[spotKey(s)]=Date.now()+REFILL;const r=n=>1+Math.random()*n|0,car=s.kind==='car';let n=0;const add=(k,v,l,c)=>{sack[k]+=v;toast(`+${v} ${v===1?l.replace(/s$/,''):l}`,c);n++};
@@ -352,7 +367,7 @@ function take(s,now){if(s.kind==='lock'||s.kind==='stash')return roomTake(s);if(
   if(!n){sack.junk++;toast('Just junk','#8d8d99')}showBag();try{localStorage.setItem('nrlook1',JSON.stringify(sack))}catch(e){}}
 let holding=false;$('use').addEventListener('pointerdown',e=>{e.stopPropagation();holding=true});
 function search(dt,now){const[u,v]=uv(hero.x,hero.y);let best=null,bd=30;for(const s of spots){if(s.empty>now)continue;const d=Math.hypot(Math.max(s.u0-u,0,u-s.u1),Math.max(s.v0-v,0,v-s.v1));if(d<(s.kind==='fish'?44:bd)&&(!best||d<bd)){bd=d;best=s}}
-  if(best!==aim){if($('bench').style.display==='flex'&&!(best&&['bench','locker','trader'].includes(best.kind)))$('bench').style.display='none';aim=best;hunt=0;holding=false;$('use').style.display=aim?'block':'none'}
+  if(best!==aim){if($('bench').style.display==='flex'&&['Workbench','Your stash','Trader'].includes($('bench').querySelector('#top b').textContent)&&!(best&&['bench','locker','trader'].includes(best.kind)))$('bench').style.display='none';aim=best;hunt=0;holding=false;$('use').style.display=aim?'block':'none'}
   if(down)return;if(keys.e)holding=true;if(!aim||hero.st){hunt=0;holding=false}else if(holding){hunt+=dt/(VERB[aim.kind]?VERB[aim.kind][2]:1.1);if(hunt>=1){take(aim,now);hunt=0;holding=false}}
   $('use').style.setProperty('--p',Math.min(100,hunt*100)+'%');const vb=VERB[aim&&aim.kind]||VERB.car;$('use').textContent=hunt?vb[1]:vb[0]}
 const GLINT=[];if(LIM.sea)for(let i=0;i<900;i++){const u=LIM.sea[0]+R(i,1,1)*(LIM.sea[2]-LIM.sea[0]),v=LIM.sea[1]+R(i,2,1)*(LIM.sea[3]-LIM.sea[1]);if(water(u,v,-16))GLINT.push([u,v,i])}
@@ -432,7 +447,7 @@ const NAMES={scrap:['scrap','#c78a3a'],chips:['chips','#35f0ff'],data:['tech dat
 // BULLETS never run out (his call). Guns still empty a clip and reload by themselves. A plain shot takes 1, an ability 3,
 // an ultimate 10. Test numbers
 const RELOAD=1.5,COST=[1,3,10];
-const clip=()=>{const id=info(sack.eq.weapon).id;if(P.clipFor!==id){P.clipFor=id;P.clip=wep().gun;P.reload=0}return P.clip};
+const clip=()=>{const id=info(sack.eq.weapon).id;if(P.clipFor!==id){const m=P.clips||(P.clips={});if(P.clipFor)m[P.clipFor]=P.clip;P.clipFor=id;P.clip=m[id]??wep().gun;P.reload=wep().gun&&!P.clip?RELOAD:0}return P.clip};
 function shoot(n){if(!wep().gun)return true;clip();if(P.reload>0)return false;P.clip-=n;if(P.clip<=0){P.clip=0;P.reload=RELOAD}return true}
 function reloading(dt){if(!wep().gun)return;clip();if(P.reload>0&&(P.reload-=dt)<=0)P.clip=wep().gun}
 function gain(m){snd('grab');for(const q in m){if(q==='gear'){sack.gear[m[q]]=(sack.gear[m[q]]||0)+1;{const i=info(m[q]);toast('Found: '+i.full,i.color)}}else if(q==='green'){sack.cards.green++;toast('Green keycard!',CARDC.green)}else{sack[q]+=m[q];toast(`+${m[q]} ${NAMES[q][0]}`,NAMES[q][1])}}keep()}
@@ -722,5 +737,5 @@ function crescent(p,at,k){const[u,v,a,b,r,dir,big]=p.arc,f=Math.max(0,p.a/p.m),q
 
 
 let last=0;function loop(t){const dt=Math.min(.05,(t-last)/1000);last=t;if(!down&&!(P.stop>0&&P.on))step(dt);live(dt);fight(dt);search(dt,t);exits();draw(t);requestAnimationFrame(loop)}
-function start(){buildings();cars();for(const p of PROPS)p.pic=p.car!==undefined?carPic(p.car,p.dir??(p.al?[2,5]:[0,3])[R(p.u,p.v,4)*2|0],R(p.u,p.v,5)*5|0).c:p.prop===13?bike(R(p.u,p.v,6)*8|0,p.z):flat(p.prop,p.z);loot();people();arm();size();window.ready=1;$('fade').style.opacity=0;requestAnimationFrame(window.sceneLoop||loop)}
+function start(){buildings();cars();for(const p of PROPS)p.pic=p.car!==undefined?carPic(p.car,p.dir??(p.al?[2,5]:[0,3])[R(p.u,p.v,4)*2|0],R(p.u,p.v,5)*5|0).c:p.prop===13?bike(R(p.u,p.v,6)*8|0,p.z):flat(p.prop,p.z);loot();people();arm();bagUi();size();window.ready=1;$('fade').style.opacity=0;requestAnimationFrame(window.sceneLoop||loop)}
 </script></body></html>
