@@ -15,7 +15,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;image-rendering:pixelated}
 .tag{position:fixed;left:0;top:0;color:#fff;font:600 13px system-ui,sans-serif;text-shadow:0 1px 2px #000,0 0 3px #000;white-space:nowrap;pointer-events:none}
 #bench{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom));width:min(560px,94vw);max-height:78vh;display:none;flex-direction:column;background:#1b1922f2;border:3px solid #0b090e;border-radius:10px;color:#e9e2d6;font:500 14px/1.3 system-ui,sans-serif;z-index:3;touch-action:pan-y}
 #top{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 12px;border-bottom:2px solid #0b090e}#top b{font-size:16px;display:block}#have{color:#b9b0c4;font-size:13px}
-button{touch-action:manipulation}#list{overflow-y:auto;padding:4px 12px 12px;touch-action:pan-y;-webkit-overflow-scrolling:touch}.row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0 9px 10px;border-left:4px solid var(--c);margin-top:8px}.row b{display:block}.row span{color:#b9b0c4;font-size:13px}.row>div:last-child{display:flex;flex-direction:column;gap:6px}
+button{touch-action:manipulation}#slots{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin-top:8px}#bench button.slot{min-width:0;height:58px;padding:2px;overflow:hidden;background:#2b2833;color:#eee6da;font:600 9px/1.1 system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center}#bench button.slot b{font-size:15px}#bench button.slot:disabled{background:#232029;border-color:#3a3644}#list{overflow-y:auto;padding:4px 12px 12px;touch-action:pan-y;-webkit-overflow-scrolling:touch}.row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0 9px 10px;border-left:4px solid var(--c);margin-top:8px}.row b{display:block}.row span{color:#b9b0c4;font-size:13px}.row>div:last-child{display:flex;flex-direction:column;gap:6px}
 #bench button{min-height:44px;min-width:84px;padding:0 12px;border-radius:8px;border:2px solid #0b090e;background:#d08a3c;color:#16131b;font:700 13px system-ui,sans-serif}#bench button:disabled{background:#3a3644;color:#8f879b}#shut{background:#3a3644!important;color:#e9e2d6!important}
 #got{z-index:4}
 #ov{pointer-events:none;image-rendering:auto}
@@ -265,7 +265,15 @@ function process(){let did=0;const run=(raw,out,n,name,c)=>{const m=sack[raw]/n|
   run('fish','cut',2,'cut fish','#7fd0ff');run('weed','broth',2,'broth base','#58d07a');run('junk','scrap',3,'scrap from junk','#c78a3a');if(!did)toast('Bring 2 fish, 2 seaweed or 3 junk','#8d8d99');keep()}
 // GEAR: a fixed list everyone shares. [id, name, tier, tech data to research, scrap, chips]
 const ITEMS=[['pipe','Street Pipe',1,8,8,0],['cutter','Box Cutter',1,8,8,0],['pistol','Scrap Pistol',1,12,10,2],['vest','Street Vest',1,8,8,0],['shoes','Street Boots',1,8,6,0],['hood','Old Hood',1,8,6,0],['gloves','Work Gloves',1,8,6,0],['bow','Nail Bow',2,24,14,8],['rod','Shock Rod',2,24,12,12],['hook','Chain Hook',2,24,16,8],['riot','Riot Vest',2,28,20,8],['courier','Courier Shoes',2,24,14,8]];
-const have=k=>sack[k]+((sack.bank||{})[k]||0),spend=(k,n)=>{const c=Math.min(sack[k],n);sack[k]-=c;if(n>c)sack.bank[k]-=n-c};
+// THE STASH: 18 slots, one kind of thing to a slot, safe if you go down. The workbench can use what is in it
+const SLOTMAX=18,STACK=k=>k.startsWith('gear:')||k.startsWith('card:')?5:['band','pack','stim','gren'].includes(k)?10:100;
+const rack=()=>sack.stash||(sack.stash=[]),inSlots=k=>rack().reduce((a,s)=>a+(s.k===k?s.n:0),0);
+const have=k=>sack[k]+inSlots(k)+((sack.bank||{})[k]||0);
+function spend(k,n){let c=Math.min(sack[k],n);sack[k]-=c;n-=c;for(let i=rack().length-1;i>=0&&n>0;i--){const s=sack.stash[i];if(s.k!==k)continue;c=Math.min(s.n,n);s.n-=c;n-=c;if(!s.n)sack.stash.splice(i,1)}if(n>0)sack.bank[k]-=n}
+const onMe=k=>k.startsWith('gear:')?sack.gear[k.slice(5)]||0:k.startsWith('card:')?sack.cards[k.slice(5)]||0:sack[k]||0;
+function shift(k,n){if(k.startsWith('gear:')){const g=k.slice(5);sack.gear[g]=(sack.gear[g]||0)+n;if(sack.gear[g]<=0)delete sack.gear[g]}else if(k.startsWith('card:'))sack.cards[k.slice(5)]+=n;else sack[k]+=n}
+function fit(k,n){const max=STACK(k);let left=n;for(const s of rack())if(s.k===k&&left){const c=Math.min(max-s.n,left);if(c>0){s.n+=c;left-=c}}while(left&&sack.stash.length<SLOTMAX){const c=Math.min(max,left);sack.stash.push({k,n:c});left-=c}return n-left} // puts up to n in the slots, says how many fitted
+const stow=k=>{const c=fit(k,onMe(k));shift(k,-c);return c}
 const SLOT=id=>GEARS[id].slot;
 function panel(title,sub){$('bench').querySelector('#top b').textContent=title;$('have').textContent=sub;$('list').textContent='';$('bench').style.display='flex'}
 function line(name,note,c,btns){const row=document.createElement('div'),i=document.createElement('div'),n=document.createElement('b'),p=document.createElement('span'),box=document.createElement('div');row.className='row';row.style.setProperty('--c',c);n.textContent=name;p.textContent=note;i.append(n,p);for(const[l,ok,f,col]of btns){const e=document.createElement('button');e.textContent=l;if(col&&ok)e.style.background=col;e.disabled=!ok;e.onclick=()=>{f()};box.append(e)}row.append(i,box);$('list').append(row)}
@@ -288,12 +296,20 @@ function bench(){const top=$('list').scrollTop;panel('Workbench',`Tech data ${ha
   head('Recipes');for(const[id,name,t,d,s,c]of ITEMS){if(!sack.known[id]){line(name,`Tier ${t}  ·  ${perk(id)}`,'#6d6878',[[`Research · ${d} data`,have('data')>=d,re(()=>{spend('data',d);sack.known[id]=1;toast('Learned: '+name,'#b48cff')})]]);continue}
     line(name,`Tier ${t}  ·  ${perk(id)}`,'#b48cff',GRADE.map(([x,y],r)=>[`${RAR[r][0]} · ${s*x} scrap${c+y?`, ${c+y} chips`:''}`,have('scrap')>=s*x&&have('chips')>=c+y,re(()=>{spend('scrap',s*x);spend('chips',c+y);const k=roll(id,r);add1(k);toast('Crafted: '+info(k).full+`, ${info(k).sh} shields`,RAR[r][1])}),RAR[r][1]]))}
   $('list').scrollTop=top}
-// locker by the apartments: what is stored can never be lost
-function locker(){panel('Your locker','Stored loot is safe if you go down. The workbench can use it.');const mv=(k,n)=>{sack[k]-=n;sack.bank[k]=(sack.bank[k]||0)+n;keep();locker()},ks=Object.keys(NAMES);
-  line('Everything you carry','Materials and tech data','#ffce78',[['Store all',ks.some(k=>sack[k]),()=>{for(const k of ks){sack.bank[k]=(sack.bank[k]||0)+sack[k];sack[k]=0}keep();locker()}]]);
-  for(const k of ks){const c=sack[k],b=sack.bank[k]||0;if(c||b)line(NAMES[k][0][0].toUpperCase()+NAMES[k][0].slice(1),`Carrying ${c}  ·  stored ${b}`,NAMES[k][1],[...(c?[['Store',1,()=>mv(k,c)]]:[]),...(b?[['Take',1,()=>mv(k,-b)]]:[])])}}
+// the stash (in every safe place): tap a slot to take it back
+const itemName=k=>k.startsWith('gear:')?[info(k.slice(5)).name,info(k.slice(5)).color]:k.startsWith('card:')?[k.slice(5)+' keycard',CARDC[k.slice(5)]]:NAMES[k];
+const capital=t=>t[0].toUpperCase()+t.slice(1);
+function locker(){const top=$('list').scrollTop,re=f=>()=>{f();keep();locker()};for(const k in sack.bank||{})if(sack.bank[k]>0)sack.bank[k]-=fit(k,sack.bank[k]);
+  panel('Your stash',`${rack().length} of ${SLOTMAX} slots used  ·  safe if you go down`);
+  const grid=document.createElement('div');grid.id='slots';for(let i=0;i<SLOTMAX;i++){const s=sack.stash[i],e=document.createElement('button');e.className='slot';if(s){const[n,c]=itemName(s.k),b=document.createElement('b'),t=document.createElement('span');b.textContent=s.n;t.textContent=n;e.style.borderColor=c;e.append(b,t);e.onclick=re(()=>{sack.stash.splice(i,1);shift(s.k,s.n);toast(`Took ${s.n} ${n}`,c)})}else e.disabled=true;grid.append(e)}$('list').append(grid);
+  const store=k=>{const c=stow(k),[n,col]=itemName(k);toast(c?`Stored ${c} ${n}`:'Stash is full',c?col:'#ff9a6a')};
+  const mine=[...Object.keys(NAMES),...Object.keys(CARDC).map(c=>'card:'+c),...Object.keys(sack.gear).map(g=>'gear:'+g)].filter(k=>onMe(k)>0),loose=mine.filter(k=>!['band','pack','stim','gren'].includes(k));
+  head('Carrying');line('All your loot','Keeps your bandages, packs, stims and grenades on you','#ffce78',[['Store loot',loose.length,re(()=>{let left=0;for(const k of loose){stow(k);left+=onMe(k)}toast(left?'Stash is full':'Loot stored',left?'#ff9a6a':'#ffce78')})]]);
+  for(const k of mine){const[n,c]=itemName(k);line(capital(n),`Carrying ${onMe(k)}  ·  stacks to ${STACK(k)}`,c,[['Store',1,re(()=>store(k))]])}
+  const over=Object.keys(sack.bank||{}).filter(k=>sack.bank[k]>0);if(over.length)head('Old locker, did not fit');for(const k of over){const[n,c]=itemName(k);line(capital(n),`${sack.bank[k]} stored`,c,[['Take',1,re(()=>{sack[k]+=sack.bank[k];sack.bank[k]=0})]])}
+  $('list').scrollTop=top}
 $('shut').onclick=()=>$('bench').style.display='none';
-const VERB={bench:['Craft','Opening',.25],locker:['Locker','Opening',.25],fish:['Fish','Fishing',2.4],process:['Process','Working',1.6],car:['Search','Searching',1.8],lock:['Unlock','Unlocking',1.5],stash:['Open','Opening',1.5]};
+const VERB={bench:['Craft','Opening',.25],locker:['Stash','Opening',.25],fish:['Fish','Fishing',2.4],process:['Process','Working',1.6],car:['Search','Searching',1.8],lock:['Unlock','Unlocking',1.5],stash:['Open','Opening',1.5]};
 function take(s,now){if(s.kind==='lock'||s.kind==='stash')return roomTake(s);if(s.kind==='fish')return fish(s,now);if(s.kind==='process')return process();if(s.kind==='bench')return bench();if(s.kind==='locker')return locker();s.empty=now+REFILL;(sack.took||(sack.took={}))[spotKey(s)]=Date.now()+REFILL;const r=n=>1+Math.random()*n|0,car=s.kind==='car';let n=0;const add=(k,v,l,c)=>{sack[k]+=v;toast(`+${v} ${v===1?l.replace(/s$/,''):l}`,c);n++};
   if(Math.random()<.8)add('scrap',r(car?6:4),'scrap','#c78a3a');if(Math.random()<(car?.5:.25))add('chips',r(3),'chips','#35f0ff');if(Math.random()<(s.kind==='bin'?.2:.4))add('credits',r(car?14:8),'credits','#ffce78');
   const td=(car?2:1)+(Math.random()*3|0);sack.data+=td;toast(`+${td} tech data`,'#b48cff');n++;
