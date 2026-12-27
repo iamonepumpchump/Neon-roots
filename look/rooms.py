@@ -18,9 +18,9 @@ def room(i,name,col,sub,where,rooms,doors,dots,cards):
         else: d.ellipse((X+x-r,Y+y-r,X+x+r,Y+y+r),fill=c,outline=(10,8,14),width=4)
     for (x,y,c) in cards: d.rectangle((X+x-15,Y+y-21,X+x+15,Y+y+21),fill=c,outline=(255,255,255),width=4)
 G,BL,RD=(88,208,122),(79,155,255),(255,90,90)
-room(0,'Green room: the stash',G,'Easy. One room and a closet. Good for one player.','Where: a locked garage on the west alley',
+room(0,'Green room: the stash',G,'One room and a closet. An elite guards the closet.','Where: a locked garage in the Old Docks',
  [(120,60,720,520,'Garage store'),(720,200,1000,520,'Closet')],[(420,520,0,G),(720,400,1,None)],
- [(260,200,'m'),(520,180,'m'),(600,380,'m'),(200,420,'l'),(640,130,'l'),(860,330,'l')],[(930,440,BL)])
+ [(260,200,'m'),(520,180,'m'),(600,380,'m'),(668,400,'e'),(200,420,'l'),(640,130,'l'),(860,330,'l')],[(930,440,BL)])
 room(1,'Blue room: the gang safehouse',BL,'Medium. Three rooms, two ways through. Best with two players.','Where: a basement on the east alley',
  [(40,240,360,540,'Entry hall'),(360,60,760,320,'Bunk room'),(360,320,760,540,'Kitchen'),(760,140,1080,460,'Lockup')],[(40,400,1,BL),(360,285,1,None),(360,440,1,None),(760,240,1,None),(760,390,1,None)],
  [(200,360,'m'),(260,450,'m'),(480,180,'m'),(600,240,'m'),(660,140,'m'),(500,450,'m'),(640,440,'m'),(900,300,'e'),(420,130,'l'),(700,500,'l'),(1010,210,'l'),(1010,300,'l')],[(1010,400,RD)])
