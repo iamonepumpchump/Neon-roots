@@ -13,5 +13,12 @@ with sync_playwright() as p:
         print(n,'on level',I('fl'),'| button',g.is_visible('#use') and g.inner_text('#use'))
         g.screenshot(path=f'k_{n}.jpg'); g.click('#use'); g.wait_for_timeout(300)
         print(n,'after kick: ladder',I('!!lad'),'| still on level',I('fl'),'| button',g.is_visible('#use') and g.inner_text('#use'))
+        left=lambda:(I('ladLeft'),I('AB[3].n'))
+        print(n,'after one ladder',left())
+        ground="lad=null;climb=null;fl=0;heroZ=0;sel='ladder';hero.x=X(U0+6.5*S,V0+4.3*S);hero.y=Y(U0+6.5*S,V0+4.3*S);tickBase(.02,0);useLadder()"
+        I(ground); I("dropLad('walked off')"); print(n,'cancelled while going up keeps it',I('ladLeft'))
+        I(ground); I("lad.t=0.01"); g.wait_for_timeout(300); I("dropLad('x')"); print(n,'after two',I('ladLeft'))
+        I(ground); print(n,'third ladder goes up',I('!!lad'))
+        g.click('#modes [data-m=raid]'); g.wait_for_timeout(200); print(n,'new raid',I('ladLeft'))
         g.close()
     print(er); b.close()
