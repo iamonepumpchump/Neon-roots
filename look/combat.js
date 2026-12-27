@@ -145,28 +145,37 @@ function fight(dt){P.ouch=(P.ouch||0)-dt;if(P.stop>0){P.stop-=dt;dt*=.04}else if
  for(const s of shots){const n=13*T*dt;s.u+=s.du*n;s.v+=s.dv*n;s.left-=n;if(WALLS.some(x=>s.u>x.u0&&s.u<x.u1&&s.v>x.v0&&s.v<x.v1)){s.left=0;continue}for(const f of up())if(!s.seen.has(f)&&Math.hypot(f.u-s.u,f.v-s.v)<(s.big?24:17)){s.seen.add(f);affect(f,s.s,s.d)}}shots=shots.filter(s=>s.left>0);
  for(const p of piles)p.t-=dt;charges(dt);grab(dt,h);cargo(dt,h);piles=piles.filter(p=>p.t>0);body();for(const p of pops){p.a-=dt;if(p.z)p.z+=26*dt}pops=pops.filter(p=>p.a>0);
  if((P.saved=(P.saved||0)+dt)>2){P.saved=0;sack.hp=Math.round(P.hp);sack.sh=Math.round(P.sh);keep()}}
-// CARGO PODS (first test, Old Docks only). A freighter drops one: a shadow grows where it will land, strays race you to it, and you
-// stand still beside it to open it. All times and loot are test numbers
-const PODS={first:20,every:240,fall:25,open:5,stays:150,spots:[[700,300],[1300,500],[800,950],[1240,760],[300,290],[240,950]]};
-let pod=null,podWait=PODS.first;
+// CARGO PODS (first test, Old Docks only), following RaidZone's airdrops: a freighter flies a route and drops several crates on
+// parachutes. Watch where it is heading and get there first. A crate is marked once it is out, comes down slowly, and the first
+// one to open it gets it. Strays stand in for other players. All times and loot are test numbers
+const PODS={first:15,every:240,lead:420,speed:55,fall:18,open:5,stays:150,z:95,routes:[[[300,290],[700,300],[1300,500]],[[240,950],[800,950],[1240,760]]]};
+let ship=null,pods=[],podWait=PODS.first;
+function flight(){const r=PODS.routes[Math.random()*PODS.routes.length|0],way=(Math.random()<.5?[...r].reverse():r).map(q=>openSpot(...q)),[a,b]=way,m=Math.hypot(a[0]-b[0],a[1]-b[1]),from=[a[0]+(a[0]-b[0])/m*PODS.lead,a[1]+(a[1]-b[1])/m*PODS.lead],z=way[way.length-1],y=way[way.length-2],n=Math.hypot(z[0]-y[0],z[1]-y[1]);
+ ship={u:from[0],v:from[1],way:[...way,[z[0]+(z[0]-y[0])/n*PODS.lead,z[1]+(z[1]-y[1])/n*PODS.lead]],i:0,drops:way.length};snd('zap');toast('A freighter is coming in. Watch where it flies','#ffce78')}
+function release(u,v){pods.push({u,v,fall:PODS.fall,open:0,left:PODS.stays});snd('grab');toast('Crate away','#ffce78');['stray','runner'].forEach((k,i)=>{const a=i*3.14+Math.random()*2,[x,y]=openSpot(u+Math.cos(a)*190,v+Math.sin(a)*190);spawn(k,2,x,y);const f=foes[foes.length-1],[p,q]=openSpot(u+Math.cos(a)*40,v+Math.sin(a)*40);f.hu=p;f.hv=q;f.pod=1})}
 function cargo(dt,h){if(AREA!=='docks')return;foes=foes.filter(f=>!(f.pod&&f.dead&&f.gone<=0));
- if(!pod){if((podWait-=dt)>0)return;const far=PODS.spots.filter(q=>dT(h,q)>7),q=far[Math.random()*far.length|0]||PODS.spots[0],[u,v]=openSpot(...q);pod={u,v,fall:PODS.fall,open:0,left:PODS.stays};snd('zap');toast('A freighter is dropping a cargo pod','#ffce78');return}
- if(pod.fall>0){const was=pod.fall;pod.fall-=dt;
-  if(was>12&&pod.fall<=12){toast('Strays are heading for the pod','#ff8a7a');['stray','stray','stray','runner'].forEach((k,i)=>{const a=i*1.57+.6,[x,y]=openSpot(pod.u+Math.cos(a)*190,pod.v+Math.sin(a)*190);spawn(k,2,x,y);const f=foes[foes.length-1],[p,q]=openSpot(pod.u+Math.cos(a)*40,pod.v+Math.sin(a)*40);f.hu=p;f.hv=q;f.pod=1})}
-  if(pod.fall<=0){snd('boom');jab(0,1,7);spray(pod.u,pod.v,8,1,0,14,'dust',1.6);spray(pod.u,pod.v,8,-1,0,14,'dust',1.6);ring(pod.u,pod.v,2,'#ffce78',.45);if(dT(h,[pod.u,pod.v])<1.2)wound(Math.round(maxHp()*.4));toast('The pod is down. Stand by it to open it','#ffce78')}return}
- if((pod.left-=dt)<=0){pod=null;podWait=PODS.every;return}if(pod.done)return;
- const by=dT(h,[pod.u,pod.v])<1.5&&!hero.st&&!(hero.auto>0)&&!P.on&&!(P.lunge>0),hit=P.hurt!==pod.hurt;pod.hurt=P.hurt;if(!by||hit){pod.open=0;return}
- P.kneel=1;if((pod.open+=dt)<PODS.open)return;pod.done=1;pod.left=40;P.kneel=0;const n=(a,b)=>a+(Math.random()*b|0);
- gain({scrap:n(6,5),chips:n(3,3),data:n(6,5),band:2,pack:1,gear:roll(ITEMS[Math.random()*ITEMS.length|0][0],2),...(Math.random()<.3?{green:1}:{})})}
-function drawPod(cx,cy){if(!pod)return;const x=X(pod.u,pod.v)-cx|0,y=Y(pod.u,pod.v)-cy|0,q=Math.max(0,1-pod.fall/PODS.fall);
- if(pod.fall>0){g.fillStyle=`rgba(0,0,0,${.25+q*.45})`;ell(g,x,y,8+q*26,.5);for(const c of night?[g,eg]:[g]){c.strokeStyle='#ff6a5a';c.lineWidth=2;c.beginPath();c.ellipse(x,y,34,17,0,0,7);c.stroke()}if(pod.fall>1.2)return}
- const z=pod.fall>0?pod.fall/1.2*260|0:0;g.fillStyle='#0008';ell(g,x,y,22,.45);
- for(const c of night?[g,eg]:[g]){const r=(a,b,w,h,col)=>{c.fillStyle=col;c.fillRect(x+a,y+b-z,w,h)};r(-15,-30,30,32,'#0b090e');r(-11,-36,22,8,'#0b090e');r(-13,-28,26,28,pod.done?'#4a4652':'#7d8794');r(-9,-34,18,6,pod.done?'#3a3642':'#a4adb8');r(-13,-28,5,28,pod.done?'#3a3642':'#5c6672');r(-13,-18,26,5,pod.done?'#6b5a3a':'#ffce78');r(-6,-10,12,8,'#2b2833');if(!pod.done)r(-2,-33,4,4,(clk*3|0)&1?'#ff5a4a':'#6a1e18')}}
-// the pod's name stays on screen, pinned to the edge when it is out of sight
-function podTag(at,k,d,h){if(!pod||pod.done)return;const[x,y]=at(pod.u,pod.v,58),wide=ov.width>ov.height,seen=x>30*d&&x<ov.width-30*d&&y>60*d&&y<ov.height-30*d,px=seen?x:Math.max(110*d,Math.min(ov.width-(wide?270:110)*d,x)),py=seen?y:Math.max((wide?170:240)*d,Math.min(ov.height-(wide?100:330)*d,y)),away=Math.round(dT(h,[pod.u,pod.v])),t=(pod.fall>0?`Cargo pod in ${Math.ceil(pod.fall)}`:'Cargo pod')+(px!==x||py!==y?` · ${away} tiles`:'');
- og.textAlign='center';og.font=`700 ${13*d}px system-ui,sans-serif`;og.lineWidth=4*d;og.strokeStyle='#0b090e';og.strokeText(t,px,py);og.fillStyle='#ffce78';og.fillText(t,px,py);
- if(px!==x||py!==y){const a=Math.atan2(y-py,x-px),c=px+Math.cos(a)*14*d,e=py-30*d+Math.sin(a)*8*d;og.beginPath();og.moveTo(c+Math.cos(a)*11*d,e+Math.sin(a)*11*d);og.lineTo(c+Math.cos(a+2.4)*9*d,e+Math.sin(a+2.4)*9*d);og.lineTo(c+Math.cos(a-2.4)*9*d,e+Math.sin(a-2.4)*9*d);og.closePath();og.stroke();og.fill()}
- if(pod.open>0){const[a,b]=at(h[0],h[1],64),w=44*k;og.fillStyle='#0b090e';og.fillRect(a-w/2-k,b-k,w+2*k,6*k);og.fillStyle='#ffc861';og.fillRect(a-w/2,b,w*pod.open/PODS.open,4*k);og.strokeText('Opening pod',a,b-4*k);og.fillStyle='#fff';og.fillText('Opening pod',a,b-4*k)}}
+ if(!ship&&!pods.length&&(podWait-=dt)<=0){podWait=PODS.every;flight()}
+ if(ship){let go=PODS.speed*dt;while(ship&&go>0){const[u,v]=ship.way[ship.i],d=Math.hypot(u-ship.u,v-ship.v);if(d>go){ship.u+=(u-ship.u)/d*go;ship.v+=(v-ship.v)/d*go;go=0}else{ship.u=u;ship.v=v;go-=d;if(ship.i<ship.drops)release(u,v);if(++ship.i>=ship.way.length)ship=null}}}
+ const hit=P.hurt!==P.podHurt;P.podHurt=P.hurt;
+ for(const p of pods){if(p.fall>0){p.fall-=dt;if(p.fall<=0){snd('down');jab(0,1,3);spray(p.u,p.v,8,1,0,10,'dust',1.3);spray(p.u,p.v,8,-1,0,10,'dust',1.3);ring(p.u,p.v,1.6,'#ffce78',.45);toast('A crate has landed','#ffce78')}continue}
+  p.left-=dt;if(p.done)continue;const by=dT(h,[p.u,p.v])<1.5&&!hero.st&&!(hero.auto>0)&&!P.on&&!(P.lunge>0);if(!by||hit){p.open=0;continue}
+  P.kneel=1;if((p.open+=dt)<PODS.open)continue;p.done=1;p.left=40;P.kneel=0;const n=(a,b)=>a+(Math.random()*b|0);
+  gain({scrap:n(6,5),chips:n(3,3),data:n(6,5),band:1,pack:1,gear:roll(ITEMS[Math.random()*ITEMS.length|0][0],2),...(Math.random()<.2?{green:1}:{})})}
+ pods=pods.filter(p=>p.left>0)}
+function drawPod(cx,cy){if(ship){const x=X(ship.u,ship.v)-cx|0,y=Y(ship.u,ship.v)-cy|0;g.fillStyle='#0006';ell(g,x,y,42,.4)}
+ for(const p of pods){const x=X(p.u,p.v)-cx|0,y=Y(p.u,p.v)-cy|0,q=Math.max(0,Math.min(1,p.fall/PODS.fall)),z=q*PODS.z|0,sway=p.fall>0?Math.sin(p.fall*2.2)*4*q|0:0;g.fillStyle=`rgba(0,0,0,${.55-q*.3})`;ell(g,x,y,22-q*10,.45);
+  for(const c of night?[g,eg]:[g]){const r=(a,b,w,h,col)=>{c.fillStyle=col;c.fillRect(x+sway+a,y+b-z,w,h)};
+   if(p.fall>0){c.strokeStyle='#0b090e';c.lineWidth=1;c.beginPath();for(const a of[-22,0,22]){c.moveTo(x+sway+a,y-z-62);c.lineTo(x+sway+a/3,y-z-34)}c.stroke();r(-26,-66,52,6,'#0b090e');r(-18,-72,36,7,'#0b090e');r(-24,-65,48,4,'#d8483c');r(-16,-71,32,6,'#d8483c');r(-7,-71,14,10,'#e9e2d6')}
+   r(-15,-30,30,32,'#0b090e');r(-11,-36,22,8,'#0b090e');r(-13,-28,26,28,p.done?'#4a4652':'#7d8794');r(-9,-34,18,6,p.done?'#3a3642':'#a4adb8');r(-13,-28,5,28,p.done?'#3a3642':'#5c6672');r(-13,-18,26,5,p.done?'#6b5a3a':'#ffce78');r(-6,-10,12,8,'#2b2833');if(!p.done)r(-2,-33,4,4,(clk*3|0)&1?'#ff5a4a':'#6a1e18')}}}
+// the freighter is drawn over everything, and each thing keeps a label pinned to the screen edge when it is out of sight
+function podTag(at,k,d,h){const wide=ov.width>ov.height;og.textAlign='center';og.lineJoin='round';
+ const tag=(u,v,z,name,row)=>{const[x,y]=at(u,v,z),seen=x>30*d&&x<ov.width-30*d&&y>60*d&&y<ov.height-30*d,px=seen?x:Math.max(110*d,Math.min(ov.width-(wide?320:110)*d,x)),py=seen?y:Math.max((wide?170:240)*d,Math.min(ov.height-(wide?230:440)*d,y))+row*34*d,t=name+(seen?'':` · ${Math.round(dT(h,[u,v]))} tiles`);
+  og.font=`700 ${13*d}px system-ui,sans-serif`;og.lineWidth=4*d;og.strokeStyle='#0b090e';og.strokeText(t,px,py);og.fillStyle='#ffce78';og.fillText(t,px,py);
+  if(!seen){const a=Math.atan2(y-py,x-px),c=px+Math.cos(a)*14*d,e=py-22*d+Math.sin(a)*6*d;og.beginPath();og.moveTo(c+Math.cos(a)*11*d,e+Math.sin(a)*11*d);og.lineTo(c+Math.cos(a+2.4)*9*d,e+Math.sin(a+2.4)*9*d);og.lineTo(c+Math.cos(a-2.4)*9*d,e+Math.sin(a-2.4)*9*d);og.closePath();og.lineWidth=3*d;og.stroke();og.fill()}};
+ if(ship){const[x,y]=at(ship.u,ship.v,PODS.z+30),[a,b]=ship.way[ship.i],[p,q]=at(a,b,PODS.z+30),t=Math.atan2(q-y,p-x);og.save();og.translate(x,y);og.rotate(t);const hull=(pts,col)=>{og.beginPath();pts.forEach(([i,j],n)=>og[n?'lineTo':'moveTo'](i*k,j*k));og.closePath();og.fillStyle=col;og.fill();og.lineWidth=2*k;og.strokeStyle='#0b090e';og.stroke()};
+  hull([[58,0],[36,-13],[-40,-15],[-54,-8],[-54,8],[-40,15],[36,13]],'#4a4f5c');hull([[30,-6],[-34,-7],[-34,7],[30,6]],'#6a7180');hull([[-18,-15],[-38,-30],[-46,-15]],'#3a3e4a');hull([[-18,15],[-38,30],[-46,15]],'#3a3e4a');og.fillStyle='#7fd0ff';og.fillRect(-62*k,-7*k,8*k,4*k);og.fillRect(-62*k,3*k,8*k,4*k);og.fillStyle=(clk*3|0)&1?'#ff5a4a':'#6a1e18';og.fillRect(38*k,-2*k,4*k,4*k);og.restore();tag(ship.u,ship.v,PODS.z+56,'Freighter',0)}
+ pods.forEach((p,i)=>{if(p.done)return;tag(p.u,p.v,p.fall>0?p.fall/PODS.fall*PODS.z+82:58,p.fall>0?`Crate landing ${Math.ceil(p.fall)}`:'Crate',i+1);
+  if(p.open>0){const[a,b]=at(h[0],h[1],64),w=44*k;og.fillStyle='#0b090e';og.fillRect(a-w/2-k,b-k,w+2*k,6*k);og.fillStyle='#ffc861';og.fillRect(a-w/2,b,w*p.open/PODS.open,4*k);og.strokeStyle='#0b090e';og.strokeText('Opening crate',a,b-4*k);og.fillStyle='#fff';og.fillText('Opening crate',a,b-4*k)}})}
 // drawing: ground marks go under people, numbers and bars on a sharp layer above
 const ov=$('ov'),og=ov.getContext('2d');
 function marks(cx,cy){const el=(c,u,v,r,w)=>{c.lineWidth=w;c.beginPath();c.ellipse(X(u,v)-cx,Y(u,v)-cy,r*T*1.414,r*T*.707,0,0,7)},h=hu();drawPod(cx,cy);
