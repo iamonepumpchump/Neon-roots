@@ -306,9 +306,27 @@ function locker(){const top=$('list').scrollTop,re=f=>()=>{f();keep();locker()};
   for(const k of mine){const[n,c]=itemName(k);line(capital(n),`Carrying ${onMe(k)}  ·  stacks to ${STACK(k)}`,c,[['Store',1,re(()=>store(k))]])}
   const over=Object.keys(sack.bank||{}).filter(k=>sack.bank[k]>0);if(over.length)head('Old locker, did not fit');for(const k of over){const[n,c]=itemName(k);line(capital(n),`${sack.bank[k]} stored`,c,[['Take',1,re(()=>{sack[k]+=sack.bank[k];sack.bank[k]=0})]])}
   $('list').scrollTop=top}
+// THE TRADER (safe zone): buys loot for credits, sells supplies and gear. Selling builds standing, which opens better
+// stock. All prices are test numbers
+const PRICE={scrap:2,chips:6,data:2,junk:1,fish:2,weed:2,cut:5,broth:5,research:3},RANKS=[0,150,500];
+const rank=()=>RANKS.filter(n=>(sack.rep||0)>=n).length,worth=k=>{const i=info(k),t=(ITEMS.find(x=>x[0]===i.id)||[0,0,1])[2];return 8*t*(1<<i.r)};
+const pay=n=>{sack.credits+=n;const was=rank();sack.rep=(sack.rep||0)+n;toast(`+${n} credits`,'#ffce78');if(rank()>was)toast('Trader standing is now '+rank(),'#58d07a')};
+const gearFor=(id,r)=>()=>{const k=roll(id,r);add1(k);toast('Bought: '+info(k).full,info(k).color)},some=(k,n)=>()=>{sack[k]+=n;toast(`+${n} ${NAMES[k][0]}`,NAMES[k][1])};
+// [standing needed, name, note, price, what you get]
+const STOCK=[[1,'2 bandages','35% health over 6 seconds',20,some('band',2)],[1,'Energy pack','Half your shields',20,some('pack',1)],[1,'Box Cutter','Green, tier 1 weapon',60,gearFor('cutter',0)],[1,'Street Vest','Green, tier 1 chest',60,gearFor('vest',0)],
+ [2,'Grenade','Goes in the tool slot',35,some('gren',1)],[2,'Stim','Heals 30% at once',35,some('stim',1)],[2,'Scrap Pistol','Green, tier 1 gun',90,gearFor('pistol',0)],[2,'Nail Bow','Green, tier 2 weapon',180,gearFor('bow',0)],
+ [3,'Green keycard','Opens the green card room',150,()=>{sack.cards.green++;toast('+1 green keycard',CARDC.green)}],[3,'Riot Vest','Blue, tier 2 chest',420,gearFor('riot',1)],[3,'Courier Shoes','Blue, tier 2 boots',380,gearFor('courier',1)]];
+function trader(){const top=$('list').scrollTop,re=f=>()=>{f();keep();trader()},r=rank(),next=RANKS[r];
+  panel('Trader',`${sack.credits} credits  ·  standing ${r}`+(next?`  ·  sell ${next-(sack.rep||0)} more for ${r+1}`:''));
+  head('Sell  (from your pockets and stash)');let any=0;
+  for(const k in PRICE){const n=have(k),p=PRICE[k];if(!n)continue;any=1;const sell=q=>[`${q===n?'All':q} · ${q*p} cr`,1,re(()=>{spend(k,q);pay(q*p)})];line(capital(NAMES[k][0]),`${n} to sell  ·  ${p} each`,NAMES[k][1],n>10?[sell(10),sell(n)]:[sell(n)])}
+  for(const k of Object.keys(sack.gear)){any=1;const i=info(k);line(i.full+(sack.gear[k]>1?`  ×${sack.gear[k]}`:''),'Spare gear',i.color,[[`Sell · ${worth(k)} cr`,1,re(()=>{drop1(k);pay(worth(k))})]])}
+  if(!any)line('Nothing to sell','Search cars, bins and boxes','#6d6878',[]);
+  head('Buy');for(const[need,n,note,price,get]of STOCK){const open=r>=need;line(n,open?note:`Needs standing ${need}`,open?'#ffce78':'#6d6878',open?[[`${price} cr`,sack.credits>=price,re(()=>{sack.credits-=price;get()})]]:[])}
+  $('list').scrollTop=top}
 $('shut').onclick=()=>$('bench').style.display='none';
-const VERB={bench:['Craft','Opening',.25],locker:['Stash','Opening',.25],fish:['Fish','Fishing',2.4],process:['Process','Working',1.6],car:['Search','Searching',1.8],lock:['Unlock','Unlocking',1.5],stash:['Open','Opening',1.5]};
-function take(s,now){if(s.kind==='lock'||s.kind==='stash')return roomTake(s);if(s.kind==='fish')return fish(s,now);if(s.kind==='process')return process();if(s.kind==='bench')return bench();if(s.kind==='locker')return locker();s.empty=now+REFILL;(sack.took||(sack.took={}))[spotKey(s)]=Date.now()+REFILL;const r=n=>1+Math.random()*n|0,car=s.kind==='car';let n=0;const add=(k,v,l,c)=>{sack[k]+=v;toast(`+${v} ${v===1?l.replace(/s$/,''):l}`,c);n++};
+const VERB={bench:['Craft','Opening',.25],locker:['Stash','Opening',.25],fish:['Fish','Fishing',2.4],process:['Process','Working',1.6],car:['Search','Searching',1.8],lock:['Unlock','Unlocking',1.5],stash:['Open','Opening',1.5],trader:['Trade','Opening',.25]};
+function take(s,now){if(s.kind==='lock'||s.kind==='stash')return roomTake(s);if(s.kind==='fish')return fish(s,now);if(s.kind==='process')return process();if(s.kind==='bench')return bench();if(s.kind==='locker')return locker();if(s.kind==='trader')return trader();s.empty=now+REFILL;(sack.took||(sack.took={}))[spotKey(s)]=Date.now()+REFILL;const r=n=>1+Math.random()*n|0,car=s.kind==='car';let n=0;const add=(k,v,l,c)=>{sack[k]+=v;toast(`+${v} ${v===1?l.replace(/s$/,''):l}`,c);n++};
   if(Math.random()<.8)add('scrap',r(car?6:4),'scrap','#c78a3a');if(Math.random()<(car?.5:.25))add('chips',r(3),'chips','#35f0ff');if(Math.random()<(s.kind==='bin'?.2:.4))add('credits',r(car?14:8),'credits','#ffce78');
   const td=(car?2:1)+(Math.random()*3|0);sack.data+=td;toast(`+${td} tech data`,'#b48cff');n++;
   sack.gdry++;if(Math.random()<(car?.12:s.kind==='box'?.09:.03)||sack.gdry>=12){sack.gdry=0;const pool=ITEMS.filter(i=>i[2]===(Math.random()<.2?2:1)),k=roll(pool[Math.random()*pool.length|0][0],luck(.2,.03)),i=info(k);sack.gear[k]=(sack.gear[k]||0)+1;toast('Found: '+i.full,i.color)}
@@ -317,7 +335,7 @@ function take(s,now){if(s.kind==='lock'||s.kind==='stash')return roomTake(s);if(
   if(!n){sack.junk++;toast('Just junk','#8d8d99')}showBag();try{localStorage.setItem('nrlook1',JSON.stringify(sack))}catch(e){}}
 let holding=false;$('use').addEventListener('pointerdown',e=>{e.stopPropagation();holding=true});
 function search(dt,now){const[u,v]=uv(hero.x,hero.y);let best=null,bd=30;for(const s of spots){if(s.empty>now)continue;const d=Math.hypot(Math.max(s.u0-u,0,u-s.u1),Math.max(s.v0-v,0,v-s.v1));if(d<(s.kind==='fish'?44:bd)&&(!best||d<bd)){bd=d;best=s}}
-  if(best!==aim){if($('bench').style.display==='flex'&&!(best&&(best.kind==='bench'||best.kind==='locker')))$('bench').style.display='none';aim=best;hunt=0;holding=false;$('use').style.display=aim?'block':'none'}
+  if(best!==aim){if($('bench').style.display==='flex'&&!(best&&['bench','locker','trader'].includes(best.kind)))$('bench').style.display='none';aim=best;hunt=0;holding=false;$('use').style.display=aim?'block':'none'}
   if(down)return;if(keys.e)holding=true;if(!aim||hero.st){hunt=0;holding=false}else if(holding){hunt+=dt/(VERB[aim.kind]?VERB[aim.kind][2]:1.1);if(hunt>=1){take(aim,now);hunt=0;holding=false}}
   $('use').style.setProperty('--p',Math.min(100,hunt*100)+'%');const vb=VERB[aim&&aim.kind]||VERB.car;$('use').textContent=hunt?vb[1]:vb[0]}
 const GLINT=[];if(LIM.sea)for(let i=0;i<900;i++){const u=LIM.sea[0]+R(i,1,1)*(LIM.sea[2]-LIM.sea[0]),v=LIM.sea[1]+R(i,2,1)*(LIM.sea[3]-LIM.sea[1]);if(water(u,v,-16))GLINT.push([u,v,i])}
