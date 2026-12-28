@@ -441,15 +441,15 @@ for(const[k,n,atk,hp,sp]of[['junk','Junk King','slam',1700,1.3],['lantern','Lant
 // MOBS that serve a boss, in their own art. eight: a sheet facing eight ways; float: hovers
 for(const[k,n,hp,dmg,sp,reach,xp,o]of[['shard','Shard drone',55,8,3.2,1.1,12,{float:14}],['crawler','Core crawler',90,11,2.8,1.1,14],['guard_s','Shock guard',150,16,2.2,1.4,22,{eight:1}],['orb','Turret orb',70,10,1.6,4.6,18,{shoots:1,float:10}],
  ['rifle','Rifle android',100,13,1.8,5,22,{shoots:1,eight:1}],['repair','Repair bot',80,7,2,1,12],['ring','Blade ring',65,12,3.6,1,16,{float:8}],
- ['knight','Shield knight',720,30,1.3,1.6,150,{elite:1,big:1.25}],['mech','Cannon mech',600,26,1.2,5,150,{elite:1,big:1.25,shoots:1}],['twin','Twin-blade assassin',420,24,3.3,1.3,120,{elite:1,big:1.15,eight:1}],['lord','Crowned blade lord',850,34,1.9,1.6,200,{elite:1,big:1.25,eight:1}],['sawchief','Saw-arm chief',600,24,2.6,1.3,130,{elite:1,big:1.15,eight:1}],
+ ['knight','Shield knight',720,30,1.3,1.6,150,{elite:1,big:1.25}],['mech','Cannon mech',600,26,1.2,5,150,{elite:1,big:1.25,shoots:1}],['twin','Twin-blade assassin',420,24,3.3,1.3,120,{elite:1,big:1.15,eight:1}],['lord','Crowned blade lord',850,34,1.9,1.6,200,{elite:1,big:1.25,eight:1}],['sawchief','Saw-arm chief',600,24,2.6,1.3,130,{elite:1,big:1.15,eight:1}],['crusher','Crusher loader',800,26,1.5,1.4,150,{elite:1,big:1.2,eight:1,atk:'front'}],
  // one person for each of the other bosses
  ['scavenger','Junk scavenger',110,11,2.3,1.2,18,{eight:1}],['riot','Riot guard',150,15,2.1,1.3,22,{eight:1}],['diver','Dock diver',170,16,1.7,1.8,24,{eight:1}],['cultist','Pipe cultist',120,13,2,1.3,20,{eight:1}],
  ['punk','Horned punk',120,15,2.6,1.3,20,{eight:1}],['stalker','Masked stalker',95,14,3.2,1.2,20,{eight:1}],['bearer','Lantern bearer',120,12,2,1.5,20,{eight:1}],['seller','Crooked seller',110,10,2,4.6,20,{eight:1,shoots:1}],
  ['monk','Shrine monk',140,14,2.2,1.7,22,{eight:1}],['footman','Chrome footman',160,17,2.2,1.4,24,{eight:1}],['maiden','Masked maiden',95,11,2.3,4.8,20,{eight:1,shoots:1}]]){
  KINDS[k]={n,hp,dmg,sp,reach,wind:o&&o.elite?.8:.55,look:0,see:6,art:1,...o};XP[k]=xp}
 let areas=[];
-function bossAttack(f,k,th,d,dt){f.zt=(f.zt===undefined?1.5:f.zt)-dt;if(f.zt>0||d>9)return;const[x,y]=th,l=[],add=(u,v,r,t,n)=>l.push([Math.round(u),Math.round(v),r,t,n,f.sid===undefined?-1:f.sid]),ang=i=>i*1.047;f.zt={slam:6,mark:4,line:5,ring:6,rain:5}[k.atk];
- if(k.atk==='slam')add(f.u,f.v,3,1.6,70);else if(k.atk==='mark')add(x,y,1.7,1.1,55);
+function bossAttack(f,k,th,d,dt){f.zt=(f.zt===undefined?1.5:f.zt)-dt;if(f.zt>0||d>9)return;const[x,y]=th,l=[],add=(u,v,r,t,n)=>l.push([Math.round(u),Math.round(v),r,t,n,f.sid===undefined?-1:f.sid]),ang=i=>i*1.047;f.zt={slam:6,mark:4,line:5,ring:6,rain:5,front:5}[k.atk];
+ if(k.atk==='front'){if(d>3){f.zt=0;return}const e=d*T||1;add(f.u+(x-f.u)/e*1.3*T,f.v+(y-f.v)/e*1.3*T,1.5,1.1,45)}else if(k.atk==='slam')add(f.u,f.v,3,1.6,70);else if(k.atk==='mark')add(x,y,1.7,1.1,55);
  else if(k.atk==='line'){const e=d*T||1;for(let i=1;i<=4;i++)add(f.u+(x-f.u)/e*i*2*T,f.v+(y-f.v)/e*i*2*T,1.2,.9+i*.2,50)}
  else if(k.atk==='ring'){for(let i=0;i<6;i++)add(x+Math.cos(ang(i))*2.3*T,y+Math.sin(ang(i))*2.3*T,1.1,1.4,45);add(f.u,f.v,1.6,1.4,45)}
  else{add(x,y,1.2,1.2,40);for(let i=0;i<4;i++)add(x+(Math.random()*6-3)*T,y+(Math.random()*6-3)*T,1.2,1.3+i*.15,40)}
@@ -571,7 +571,7 @@ function fight(dt){P.ouch=(P.ouch||0)-dt;if(P.stop>0){P.stop-=dt;dt*=.04}else if
   if(!f.mad&&!k.calm&&!tc&&d<(!me||k.boss?k.see:behind(f)?Math.min(COVER.hidden,k.see*hide):k.see*hide)&&(f.look=(f.look||0)-dt)<=0){f.look=.2;if(sees2([f.u,f.v],th)){rouse(f);pop(f.u,f.v,'!','#ff8a7a',1)}}
   if(f.mad&&(tc||d>12||far>(k.boss?9:16)))f.mad=0;const sp=k.sp*(f.slow>0?.45:1)*T*dt;
   if(f.mad){const e=d*T||1,du=(th[0]-f.u)/e,dv=(th[1]-f.v)/e;f.dir=heading(du-dv,(du+dv)/2);const eye=!k.shoots||sees2([f.u,f.v],th);if(d>k.reach-.15||!eye){let a=0,b=0;for(const o of foes)if(o!==f&&!o.dead&&o.live){const q=Math.hypot(f.u-o.u,f.v-o.v);if(q<20&&q>0){a+=(f.u-o.u)/q*.7;b+=(f.v-o.v)/q*.7}}const m=Math.hypot(du+a,dv+b)||1;slide(f,(du+a)/m*sp,(dv+b)/m*sp,k.air?(u,v)=>danger(u,v):mobFree);f.go=1;f.t+=dt*k.sp*3.2;if(!k.air&&d<14)steps(f,f.u,f.v,dt)}
-    if(k.boss)bossAttack(f,k,th,d,dt);
+    if(k.atk)bossAttack(f,k,th,d,dt);
     if(d<=k.reach&&f.cd<=0&&eye){f.wind=(f.wind||0)+dt;if(f.wind>k.wind){f.wind=0;f.cd=k.elite?1.6:k.shoots?1.8:1.1;f.lunge=.2;if(k.shoots)snd('zap');if(k.shoots)pops.push({trail:[f.u,f.v,th[0],th[1]],a:.16,m:.16,c:'#ff8a5a',thin:1});if(me){hitHero(f,f.dmg);if(P.hp<=0)return}else netSend({t:'mobhit',to:th.pid,n:f.dmg,u:Math.round(f.u),v:Math.round(f.v),sh:k.shoots?1:0})}}else f.wind=0}
   else if(far>.3){const e=far*T,du=(f.hu-f.u)/e,dv=(f.hv-f.v)/e;f.dir=heading(du-dv,(du+dv)/2);slide(f,du*sp*.8,dv*sp*.8,k.air?(u,v)=>danger(u,v):mobFree);f.go=1;f.t+=dt*6;f.hp=Math.min(f.max,f.hp+f.max*.3*dt)}}
  areasTick(dt,h);

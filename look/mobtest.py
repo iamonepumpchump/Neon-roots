@@ -1,6 +1,6 @@
 # the Core Sentinel's mobs and elites: all stand in Tower Core, attack, can be killed, drop loot
 from playwright.sync_api import sync_playwright
-K=['shard','crawler','guard_s','orb','rifle','repair','ring','knight','mech','twin','lord','scavenger','riot','diver','cultist','punk','stalker','bearer','seller','monk','footman','maiden','sawchief']
+K=['shard','crawler','guard_s','orb','rifle','repair','ring','knight','mech','twin','lord','scavenger','riot','diver','cultist','punk','stalker','bearer','seller','monk','footman','maiden','sawchief','crusher']
 with sync_playwright() as p:
     b=p.chromium.launch(); c=b.new_context(viewport={'width':390,'height':844}); c.add_init_script("window.NR_SERVER='ws://127.0.0.1:1'"); g=c.new_page(); er=[]; g.on('pageerror',lambda e:er.append(str(e)))
     g.goto('file:///home/claude/neon-roots/zone.html'); g.wait_for_function('window.ready',timeout=90000); E=g.evaluate

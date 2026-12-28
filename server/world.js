@@ -21,8 +21,8 @@ function world(){
     if(!m.n)return;f.hp-=m.n;
     if(!k.elite){const big=m.n>=30,d=Math.hypot(f.u-from[0],f.v-from[1])||1;f.way=[(f.u-from[0])/d,(f.v-from[1])/d];f.shove=big?24:9;f.stun=Math.max(f.stun,big?.4:.12);if(big)f.wind=0}
     if(f.hp<=0)fall(f)}
-  function bossAttack(f,k,th,d,dt){f.zt=(f.zt===undefined?1.5:f.zt)-dt;if(f.zt>0||d>9)return;const[x,y]=th,l=[],add=(u,v,r,t,n)=>l.push([Math.round(u),Math.round(v),r,t,n,f.sid]),ang=i=>i*1.047;f.zt={slam:6,mark:4,line:5,ring:6,rain:5}[k.atk];
-    if(k.atk==='slam')add(f.u,f.v,3,1.6,70);else if(k.atk==='mark')add(x,y,1.7,1.1,55);
+  function bossAttack(f,k,th,d,dt){f.zt=(f.zt===undefined?1.5:f.zt)-dt;if(f.zt>0||d>9)return;const[x,y]=th,l=[],add=(u,v,r,t,n)=>l.push([Math.round(u),Math.round(v),r,t,n,f.sid]),ang=i=>i*1.047;f.zt={slam:6,mark:4,line:5,ring:6,rain:5,front:5}[k.atk];
+    if(k.atk==='front'){if(d>3){f.zt=0;return}const e=d*T||1;add(f.u+(x-f.u)/e*1.3*T,f.v+(y-f.v)/e*1.3*T,1.5,1.1,45)}else if(k.atk==='slam')add(f.u,f.v,3,1.6,70);else if(k.atk==='mark')add(x,y,1.7,1.1,55);
     else if(k.atk==='line'){const e=d*T||1;for(let i=1;i<=4;i++)add(f.u+(x-f.u)/e*i*2*T,f.v+(y-f.v)/e*i*2*T,1.2,.9+i*.2,50)}
     else if(k.atk==='ring'){for(let i=0;i<6;i++)add(x+Math.cos(ang(i))*2.3*T,y+Math.sin(ang(i))*2.3*T,1.1,1.4,45);add(f.u,f.v,1.6,1.4,45)}
     else{add(x,y,1.2,1.2,40);for(let i=0;i<4;i++)add(x+(Math.random()*6-3)*T,y+(Math.random()*6-3)*T,1.2,1.3+i*.15,40)}
@@ -39,7 +39,7 @@ function world(){
       if(f.mad&&(!who||d>12||far>(k.boss?9:16)))f.mad=0;const sp=k.sp*(f.slow>0?.45:1)*T*dt;
       if(f.mad){const e=d*T||1,du=(th[0]-f.u)/e,dv=(th[1]-f.v)/e;f.dir=heading(du-dv,(du+dv)/2);const eye=!k.shoots||sees([f.u,f.v],th);
         if(d>k.reach-.15||!eye){let a=0,b=0;for(const o of foes)if(o!==f&&!o.dead){const q=Math.hypot(f.u-o.u,f.v-o.v);if(q<20&&q>0){a+=(f.u-o.u)/q*.7;b+=(f.v-o.v)/q*.7}}const m=Math.hypot(du+a,dv+b)||1;slide(f,(du+a)/m*sp,(dv+b)/m*sp,air(f));f.go=1}
-        if(k.boss)bossAttack(f,k,th,d,dt);
+        if(k.atk)bossAttack(f,k,th,d,dt);
         if(d<=k.reach&&f.cd<=0&&eye){f.wind+=dt;if(f.wind>k.wind){f.wind=0;f.cd=k.elite?1.6:k.shoots?1.8:1.1;f.lunge=.2;hits.push({to:who.id,n:f.dmg,u:Math.round(f.u),v:Math.round(f.v),sh:k.shoots?1:0})}}else f.wind=0}
       else{f.wind=0;if(far>.3){const e=far*T,du=(f.hu-f.u)/e,dv=(f.hv-f.v)/e;f.dir=heading(du-dv,(du+dv)/2);slide(f,du*sp*.8,dv*sp*.8,air(f));f.go=1;f.hp=Math.min(f.max,f.hp+f.max*.3*dt)}}}}
   // one row an enemy: the same nine numbers a phone sends, then how far into its swing it is and whether it just struck
