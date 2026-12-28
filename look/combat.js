@@ -344,7 +344,7 @@ function netGot(m){if(m.t==='you'){NET.id=m.id;return}
  if(m.t==='sup'){if(!safe())suppress();return}
  if(m.t==='downed'){toast(`You took down ${who(m.id)}`,'#ffce78');return}
  if(m.t==='fx'){pops.push({trail:[m.u,m.v,m.x,m.y],a:.12,m:.12,c:'#ffb08a',thin:1})}}
-function netState(){if(!window.ready||!NET.ws||NET.ws.readyState!==1)return;const[u,v]=hu(),c=hero.st?1+(hero.st-1)*8+Math.floor(hero.t)%8:0;netSend({t:'s',a:AREA,u:Math.round(u),v:Math.round(v),d:hero.dir,c,hp:Math.max(0,Math.round(P.hp+P.sh)),mhp:Math.round(maxHp()+maxSh()),dn:down?1:0,w:savedCol(),z:document.hidden?1:0,q:P.hide??1,cv:P.cover||0,k:netKey()})}
+function netState(){if(!window.ready||!NET.ws||NET.ws.readyState!==1)return;const[u,v]=hu(),c=hero.st?1+(hero.st-1)*8+Math.floor(hero.t)%8:0;netSend({t:'s',a:AREA,u:Math.round(u),v:Math.round(v),d:hero.dir,c,hp:Math.max(0,Math.round(P.hp+P.sh)),mhp:Math.round(maxHp()+maxSh()),dn:down?1:0,w:savedCol(),z:document.hidden?1:0,q:P.hide??1,cv:P.cover||0,dv:device(),k:netKey()})}
 function netOpen(){let ws;try{ws=new WebSocket(NET.url)}catch(e){return}NET.ws=ws;NET.dialled=NET.heard=Date.now();ws.onopen=()=>{NET.wait=1000;NET.heard=Date.now()};ws.onmessage=e=>{NET.heard=Date.now();if(NET.lost){NET.lost=0;netNote('')}try{netGot(JSON.parse(e.data))}catch(x){console.error(x)}};ws.onclose=()=>{netLost();setTimeout(netOpen,NET.wait);NET.wait=Math.min(15000,NET.wait*2)}}
 function netLost(){netDrop(new Set());NET.host=undefined;NET.bags=[];if(NET.was&&!NET.lost){NET.lost=1;netNote('Connection lost. Reconnecting…')}}
 function netNote(t){let e=$('netnote');if(!e){e=document.createElement('div');e.id='netnote';e.style.cssText='position:fixed;left:50%;transform:translateX(-50%);top:calc(112px + env(safe-area-inset-top));z-index:31;padding:6px 12px;border-radius:8px;border:2px solid #ffce78;background:#1b1922;color:#ffce78;font:600 13px system-ui,sans-serif;pointer-events:none;white-space:nowrap';document.body.append(e)}e.textContent=t;e.style.display=t?'block':'none'}
@@ -360,7 +360,7 @@ const device=()=>{let d=read('nrdev');if(!d){d=newKey();try{write('nrdev',d)}cat
 const post=async(path,body,quick)=>{const stop=new AbortController(),t=setTimeout(()=>stop.abort(),90000);try{return await fetch(HTTP+path,{method:'POST',body:JSON.stringify(body),signal:stop.signal,keepalive:!!quick})}finally{clearTimeout(t)}};
 const current=()=>({look:read('nrlook1'),base:read('nrbase1'),col:read('nrcol')}),stamped=()=>{try{write('nrbacked',Date.now())}catch(e){}};
 async function backupNow(quick){const now=current();if(handed||frozen()||(!now.look&&!now.base))return;const d=JSON.stringify(now);if(d===sentSave)return stamped();
-  try{const r=await post('/save',{k:netKey(),dev:device(),d},quick);if(r.ok){sentSave=d;stamped()}else if(r.status===409){handed=true;toast('Your backup moved to another phone','#ff9a6a')}}catch(e){}}
+  try{const r=await post('/save',{k:netKey(),dev:device(),d},quick);if(r.ok&&(await r.json()).ok){sentSave=d;stamped()}else if(r.status===409){handed=true;toast('Your backup moved to another phone','#ff9a6a')}}catch(e){}}
 setTimeout(backupNow,8000);setInterval(backupNow,30000);document.addEventListener('visibilitychange',()=>{if(document.hidden)backupNow(true)});
 const spaced=k=>k.match(/.{1,5}/g).join('-');
 async function copyCode(){const c=spaced(netKey());try{await navigator.clipboard.writeText(c);toast('Backup code copied','#8ff0b0')}catch(e){prompt('Your backup code',c)}backupNow()}
@@ -373,7 +373,7 @@ async function restoreSave(){const typed=prompt('Type your backup code');if(!typ
   const lost=()=>toast('Could not reach the backup. Try again in a minute','#ff9a6a');
   toast('Looking for your backup…','#60ecec');let o;try{o=await fetchSave()}catch(e){return lost()}if(!o)return toast('No backup with that code','#ff9a6a');
   if(!confirm('Replace the progress and base on this phone with that backup?'))return;await backupNow();try{o=await fetchSave(true)}catch(e){return lost()}if(o)swapIn(o,k)}
-function undoRestore(){let o;try{o=JSON.parse(read('nrprev'))}catch(e){}if(!o||!confirm('Go back to what was on this phone before the restore?'))return;swapIn(o,o.pid)}
+function undoRestore(){let o;try{o=JSON.parse(read('nrprev'))}catch(e){}if(handed==='undo'||!o||!confirm('Go back to what was on this phone before the restore?'))return;handed='undo';toast('Undoing…','#60ecec');post('/load',{k:netKey(),dev:device(),release:1}).catch(()=>{}).then(()=>swapIn(o,o.pid))}
 function backupLines(){const at=+read('nrbacked'),min=Math.round((Date.now()-at)/60000);
   head('Backup');line(spaced(netKey()),`Your backup code. Write it down and keep it private  ·  ${handed?'another phone has this backup now. Press Restore to take it back':!at?'not backed up yet':min<1?'backed up just now':`backed up ${min} min ago`}`,'#8ff0b0',[['Copy code',1,copyCode]]);
   line('Get progress back','Use the code from another phone, or after this one was cleared','#60ecec',[['Restore',1,restoreSave]]);

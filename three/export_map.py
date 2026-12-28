@@ -3,7 +3,7 @@ from playwright.sync_api import sync_playwright
 with sync_playwright() as p:
     b=p.chromium.launch(); c=b.new_context(); c.add_init_script("window.NR_SERVER='ws://127.0.0.1:1'"); g=c.new_page()
     g.goto('file:///home/claude/neon-roots/look.html'); g.wait_for_timeout(3000)
-    d=g.evaluate("""()=>({ground:{x:OX,y:OY,w:GW,h:GH},limit:LIM,start:[220,120],
+    d=g.evaluate("""()=>({ground:{x:OX,y:OY,w:GW,h:GH},top:CAMY,limit:LIM,start:[220,120],
       buildings:BOX.filter(b=>b.art).map(b=>({art:b.art,u0:b.u0,v0:b.v0,u1:b.u1,v1:b.v1,tint:b.t||null,glow:b.lamp2||null,name:b.n||null})),
       lamps:LAMPS.map(l=>[l.u,l.v]),
       props:PROPS.filter(p=>p.prop!==undefined&&p.car===undefined).map(p=>({cell:p.prop,u:p.u,v:p.v,size:p.z,light:p.l||null,r:(p.u1-p.u0)/2})),

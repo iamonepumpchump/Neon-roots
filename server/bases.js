@@ -25,9 +25,10 @@ const MAXS=5000,MAXD=60000,saves=new Map();let ready2=null;
 const init2=()=>ready2||(ready2=db.query('create table if not exists saves(key text primary key,owner text not null,data text not null,updated timestamptz not null default now())').catch(e=>{ready2=null;throw e}));
 // Only one phone at a time may write a backup (its owner). Restoring on another phone hands the backup over, so the old one cannot undo newer progress
 const backup={
-  async put(key,dev,d){if(!db){const r=saves.get(key);if(r&&r.owner!==dev)return'other';if(!r&&saves.size>=MAXS)return'full';saves.set(key,{owner:dev,d});return'ok'}
+  async put(key,dev,d){if(!db){const r=saves.get(key);if(r&&r.owner&&r.owner!==dev)return'other';if(!r&&saves.size>=MAXS)return'full';saves.set(key,{owner:dev,d});return'ok'}
     await init2();const n=await db.query('select count(*)::int n from saves where key<>$1',[key]);if(n.rows[0].n>=MAXS)return'full';
-    return(await db.query('insert into saves(key,owner,data) values($1,$2,$3) on conflict(key) do update set data=$3,updated=now() where saves.owner=$2 returning key',[key,dev,d])).rows.length?'ok':'other'},
+    return(await db.query("insert into saves(key,owner,data) values($1,$2,$3) on conflict(key) do update set owner=$2,data=$3,updated=now() where saves.owner=$2 or saves.owner='' returning key",[key,dev,d])).rows.length?'ok':'other'},
+  async release(key,dev){if(!db){const r=saves.get(key);if(r&&r.owner===dev)r.owner='';return}await init2();await db.query("update saves set owner='' where key=$1 and owner=$2",[key,dev])},
   async get(key,claim){if(!db){const r=saves.get(key);if(r&&claim)r.owner=claim;return r?r.d:null}
     await init2();const r=(await(claim?db.query('update saves set owner=$2 where key=$1 returning data',[key,claim]):db.query('select data from saves where key=$1',[key]))).rows[0];return r?r.data:null}};
 // a backup is two saved strings and a jacket colour; each string has to read back as an object
@@ -37,7 +38,8 @@ const okKey=k=>typeof k==='string'&&/^[a-z0-9]{8,24}$/.test(k);
 function handle(q,r){const u=new URL(q.url,'http://x');const keep=u.pathname==='/save'||u.pathname==='/load';if(!keep&&!u.pathname.startsWith('/bases'))return false;
   const send=(code,o)=>{r.writeHead(code,{'content-type':'application/json','access-control-allow-origin':'*','cache-control':'no-store'});r.end(JSON.stringify(o))},fail=e=>{console.error('bases:',e.message);send(500,{error:'could not reach the saved bases'})};
   if(keep){if(q.method!=='POST'){send(405,{error:'bad request'});return true}let s='';q.on('data',x=>{s+=x;if(s.length>MAXD*2)q.destroy()});q.on('end',()=>{let m;try{m=JSON.parse(s)}catch(e){}if(!m||!okKey(m.k))return send(400,{error:'bad request'});
-      if(u.pathname==='/load')backup.get(m.k,okKey(m.dev)?m.dev:null).then(d=>d?send(200,{d}):send(404,{error:'no backup with that code'}),fail);
+      if(u.pathname==='/load'&&m.release&&okKey(m.dev))backup.release(m.k,m.dev).then(()=>send(200,{ok:1}),fail);
+      else if(u.pathname==='/load')backup.get(m.k,okKey(m.dev)?m.dev:null).then(d=>d?send(200,{d}):send(404,{error:'no backup with that code'}),fail);
       else if(!okKey(m.dev)||!isSave(m.d))send(400,{error:'that is not a save'});else backup.put(m.k,m.dev,m.d).then(x=>x==='ok'?send(200,{ok:1}):x==='other'?send(409,{error:'another phone has this backup now'}):send(507,{error:'no room for more backups'}),fail)})}
   else if(q.method==='POST'&&u.pathname==='/bases'){let s='';q.on('data',d=>{s+=d;if(s.length>40000)q.destroy()});q.on('end',()=>{let m;try{m=JSON.parse(s)}catch(e){return send(400,{error:'bad request'})}
       const b=m&&clean(m.b);if(!b||!okKey(m.k))return send(400,{error:'that is not a base'});store.save(m.k,Number.isInteger(m.col)&&m.col>=0&&m.col<8?m.col:0,b).then(id=>id?send(200,{id}):send(507,{error:'no room for more bases'}),fail)})}
