@@ -9,7 +9,7 @@ const blank=()=>({core:null,e:[{},{},{}],t:[{},{},{}]}),k2=(i,j)=>i+','+j,inPlot
 try{B=JSON.parse(localStorage.getItem('nrbase1'))}catch(e){}if(!B||!B.e)B=blank();if(!B.t[2]){B.t[2]={};B.e[2]={}}
 // visiting someone else's saved base: nothing here is written over your own
 const VISIT=+new URLSearchParams(location.search).get('raid')||0;
-const store=()=>{if(VISIT)return;try{localStorage.setItem('nrbase1',JSON.stringify(B))}catch(e){}};
+const store=()=>{if(VISIT||frozen())return;try{localStorage.setItem('nrbase1',JSON.stringify(B))}catch(e){}};
 // --- drawing pieces: each kind is drawn once at the origin, then reused
 const PROTO={};function proto(key,make){if(PROTO[key])return PROTO[key];const b=make();b.u0=0;b.v0=0;built(b);return PROTO[key]=b}
 const put3=(p,u,v,x)=>({...p,u0:u,v0:v,u1:u+p.u1,v1:v+p.v1,sx:Math.round(X(u,v+p.v1)),sy:Math.round(Y(u,v)-p.h),fade:1,...x});
@@ -192,7 +192,7 @@ const API=(window.NR_SERVER||'wss://neon-roots-server.onrender.com').replace(/^w
 const ask=async(path,body)=>{const stop=new AbortController(),t=setTimeout(()=>stop.abort(),90000);try{const r=await fetch(API+path,{signal:stop.signal,...(body?{method:'POST',body:JSON.stringify(body)}:{})}),j=await r.json();if(!r.ok)throw Error(j.error);return j}finally{clearTimeout(t)}};
 const WAKE='The server may be waking up. This can take a minute';
 $('bSave').onclick=async()=>{if(!B.core)return say('Put down the power core first','#ff9a6a');say('Saving. '+WAKE);try{await ask('/bases',{k:netKey(),col:Math.max(0,savedCol()),b:B});say('Base saved. Others can raid a copy of it','#8ff0b0')}catch(e){say('Could not save: '+e.message,'#ff9a6a')}};
-$('bOthers').onclick=async()=>{panel('Raid a base','Looking. '+WAKE);try{const l=await ask('/bases?k='+netKey());panel('Raid a base','You raid a copy. The owner loses nothing yet');if(!l.length)line('No saved bases yet','Tap Save online to add yours','#6d6878',[]);
+$('bOthers').onclick=async()=>{panel('Raid a base','Looking. '+WAKE);try{const l=await ask('/bases/list',{k:netKey()});panel('Raid a base','You raid a copy. The owner loses nothing yet');if(!l.length)line('No saved bases yet','Tap Save online to add yours','#6d6878',[]);
   for(const x of l)line(x.mine?'Your base':`${(JACKETS[x.col]||['A'])[0]} player's base`,'Saved '+new Date(x.at).toLocaleString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}),x.mine?'#8ff0b0':'#ff6a5a',[['Raid',1,()=>location.href='base.html?raid='+x.id]])}catch(e){panel('Raid a base','Could not reach the server. Close this and try again')}};
 $('bHome').onclick=()=>location.href=VISIT?'base.html':'zone.html';
 if(VISIT){document.body.classList.add('visit');$('bHome').textContent='Leave';const load=async()=>{say('Loading the base. '+WAKE);try{const x=await ask('/bases/'+VISIT);B=x.b;rebuild();setMode('raid');say('Break in and take the storage')}catch(e){say('Could not load that base. Tap Leave','#ff9a6a')}};setTimeout(load,0)}

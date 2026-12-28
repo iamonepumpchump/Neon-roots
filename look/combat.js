@@ -312,7 +312,8 @@ function mobsGot(l){for(const[id,u,v,dir,go,hp,dead,live,mad,wind,lunge]of l){co
  if(dead&&!f.dead){if(f.known)fall(f);else{f.dead=k.boss?600:k.elite?180:90;f.gone=0}}else if(!dead&&f.dead){f.dead=0;f.gone=0;f.u=u;f.v=v}f.hp=dead?0:hp;f.known=1}}
 function mobsSend(){if(!linked()||!NET.host||!others().length)return;netSend({t:'mobs',l:foes.filter(f=>f.sid!==undefined).map(f=>[f.sid,Math.round(f.u),Math.round(f.v),f.dir,f.go?1:0,Math.round(f.hp),f.dead?1:0,f.live?1:0,f.mad?1:0])})}
 // PARTY: invite anyone online. Members cannot hurt each other. The list is rebuilt only when it changes so taps are not lost
-let PKEY;const netKey=()=>{if(PKEY)return PKEY;try{PKEY=localStorage.getItem('nrpid')}catch(e){}if(!PKEY){PKEY=(Math.random().toString(36).slice(2)+Math.random().toString(36).slice(2)).slice(0,20);try{localStorage.setItem('nrpid',PKEY)}catch(e){}}return PKEY};
+const newKey=()=>Array.from(crypto.getRandomValues(new Uint8Array(20)),b=>'abcdefghijklmnopqrstuvwxyz0123456789'[b%36]).join('');
+let PKEY;const netKey=()=>{if(PKEY)return PKEY;try{PKEY=localStorage.getItem('nrpid')}catch(e){}if(!PKEY){PKEY=newKey();try{localStorage.setItem('nrpid',PKEY)}catch(e){}}return PKEY};
 const colName=c=>(JACKETS[c]||['Player'])[0]+' player',PLACE={uptown:'Uptown',docks:'Old Docks',zone:'Black zone'};
 let partyBtn,askBox,partySeen='';
 const partyOpen=()=>$('bench').style.display==='flex'&&$('bench').querySelector('#top b').textContent==='Party';
@@ -328,7 +329,7 @@ function partyAsk(m){askBox.textContent='';const t=document.createElement('span'
 function partyUi(){const s=document.createElement('style');s.textContent='#party{position:fixed;right:calc(10px + env(safe-area-inset-right));top:calc(62px + env(safe-area-inset-top));min-width:72px;height:40px;border-radius:8px;border:2px solid #0b090e;background:#2b2833;color:#e9e2d6;font:600 13px system-ui,sans-serif}#ask{position:fixed;left:50%;transform:translateX(-50%);top:calc(150px + env(safe-area-inset-top));z-index:30;display:none;align-items:center;gap:8px;width:min(340px,92vw);box-sizing:border-box;padding:10px;border-radius:10px;border:3px solid #58d07a;background:#1b1922;color:#e9e2d6;font:600 14px system-ui,sans-serif}#ask span{flex:1}#ask button{min-height:44px;min-width:56px;border-radius:8px;border:2px solid #0b090e;background:#d08a3c;color:#16131b;font:700 13px system-ui,sans-serif}';document.head.append(s);
   partyBtn=document.createElement('button');partyBtn.id='party';partyBtn.textContent='Party';partyBtn.onclick=()=>partyOpen()?$('bench').style.display='none':partyList();askBox=document.createElement('div');askBox.id='ask';document.body.append(partyBtn,askBox)}
 function netGot(m){if(m.t==='you'){NET.id=m.id;return}
- if(m.t==='col'){window.myHero=jacket(m.col);try{localStorage.setItem('nrcol',m.col)}catch(e){}return}
+ if(m.t==='col'){window.myHero=jacket(m.col);try{if(!frozen())localStorage.setItem('nrcol',m.col)}catch(e){}return}
  if(m.t==='mobs'){if(NET.host===0)mobsGot(m.l);return}
  if(m.t==='pinv'){partyAsk(m);return}
  if(m.t==='pjoined'){toast(`${colName(m.col)} joined your party`,'#8ff0b0');return}
@@ -350,3 +351,31 @@ function netNote(t){let e=$('netnote');if(!e){e=document.createElement('div');e.
 // an open connection that has gone quiet is dropped and dialled again. A first dial gets 70s, the free server takes a while to wake
 function netWatch(){const ws=NET.ws,now=Date.now(),gap=now-(NET.ticked||now);NET.ticked=now;if(!ws||!window.ready||document.hidden||gap>2000){NET.heard=Math.max(NET.heard||0,now-1000);return}if(ws.readyState===1&&now-NET.heard<3000){NET.was=1;return}if(ws.readyState===1||ws.readyState===0&&now-NET.dialled>(NET.was?15000:70000)){ws.onopen=ws.onmessage=ws.onclose=null;ws.close();netLost();netOpen()}}
 if(NET.on){partyUi();netOpen();setInterval(netWatch,500);setInterval(netState,100);setInterval(mobsSend,100);document.addEventListener('visibilitychange',netState);setInterval(()=>{if(window.ready)netTake(.1)},100)}
+
+// BACKUP: progress is copied to the server every half minute and when the game is put away. The phone's key is the backup code.
+// nrdev names this install: only one install writes a backup, and restoring hands it over
+const HTTP=NET.url.replace(/^ws/,'http');let sentSave='',handed=false;
+const read=k=>{try{return localStorage.getItem(k)}catch(e){return null}},write=(k,v)=>v===null||v===undefined?localStorage.removeItem(k):localStorage.setItem(k,v);
+const device=()=>{let d=read('nrdev');if(!d){d=newKey();try{write('nrdev',d)}catch(e){}}return d};
+const post=async(path,body,quick)=>{const stop=new AbortController(),t=setTimeout(()=>stop.abort(),90000);try{return await fetch(HTTP+path,{method:'POST',body:JSON.stringify(body),signal:stop.signal,keepalive:!!quick})}finally{clearTimeout(t)}};
+const current=()=>({look:read('nrlook1'),base:read('nrbase1'),col:read('nrcol')}),stamped=()=>{try{write('nrbacked',Date.now())}catch(e){}};
+async function backupNow(quick){const now=current();if(handed||frozen()||(!now.look&&!now.base))return;const d=JSON.stringify(now);if(d===sentSave)return stamped();
+  try{const r=await post('/save',{k:netKey(),dev:device(),d},quick);if(r.ok){sentSave=d;stamped()}else if(r.status===409){handed=true;toast('Your backup moved to another phone','#ff9a6a')}}catch(e){}}
+setTimeout(backupNow,8000);setInterval(backupNow,30000);document.addEventListener('visibilitychange',()=>{if(document.hidden)backupNow(true)});
+const spaced=k=>k.match(/.{1,5}/g).join('-');
+async function copyCode(){const c=spaced(netKey());try{await navigator.clipboard.writeText(c);toast('Backup code copied','#8ff0b0')}catch(e){prompt('Your backup code',c)}backupNow()}
+// swaps what is on this phone for another save, keeping what was here so it can be put back
+function swapIn(o,k){const before=JSON.stringify({...current(),pid:netKey()});
+  try{write('nrprev',before);window.restoring=true;write('nrrestored',Date.now());write('nrlook1',o.look);if(o.base)write('nrbase1',o.base);else write('nrbase1',null);write('nrcol',o.col);write('nrpid',k)}catch(e){window.restoring=false;return toast('This phone would not save it','#ff9a6a')}
+  location.reload()}
+async function restoreSave(){const typed=prompt('Type your backup code');if(!typed)return;const k=typed.toLowerCase().replace(/[^a-z0-9]/g,'');if(k.length<8||k.length>24)return toast('That is not a backup code','#ff9a6a');
+  const fetchSave=async claim=>{const r=await post('/load',claim?{k,dev:device()}:{k});if(r.status===404)return null;if(!r.ok)throw Error('load');return JSON.parse((await r.json()).d)};
+  const lost=()=>toast('Could not reach the backup. Try again in a minute','#ff9a6a');
+  toast('Looking for your backup…','#60ecec');let o;try{o=await fetchSave()}catch(e){return lost()}if(!o)return toast('No backup with that code','#ff9a6a');
+  if(!confirm('Replace the progress and base on this phone with that backup?'))return;await backupNow();try{o=await fetchSave(true)}catch(e){return lost()}if(o)swapIn(o,k)}
+function undoRestore(){let o;try{o=JSON.parse(read('nrprev'))}catch(e){}if(!o||!confirm('Go back to what was on this phone before the restore?'))return;swapIn(o,o.pid)}
+function backupLines(){const at=+read('nrbacked'),min=Math.round((Date.now()-at)/60000);
+  head('Backup');line(spaced(netKey()),`Your backup code. Write it down and keep it private  ·  ${handed?'another phone has this backup now. Press Restore to take it back':!at?'not backed up yet':min<1?'backed up just now':`backed up ${min} min ago`}`,'#8ff0b0',[['Copy code',1,copyCode]]);
+  line('Get progress back','Use the code from another phone, or after this one was cleared','#60ecec',[['Restore',1,restoreSave]]);
+  if(read('nrprev'))line('Undo restore','Put back what was on this phone before','#8d8d99',[['Undo',1,undoRestore]])}
+window.backupLines=backupLines;
