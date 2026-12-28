@@ -24,6 +24,19 @@ Q(C-R,C-R,C+R,C+R,(74,88,84))
 for a in range(C-R,C+R+1,64): d.line([P(a,C-R),P(a,C+R)],fill=(62,74,72));d.line([P(C-R,a),P(C+R,a)],fill=(62,74,72))
 for k in range(9): Q(C-R+k,C-R+k,C+R-k,C+R-k,None,(88,208,122))
 for u,v in((S-30,C),(C,S-30)): Q(u-30,v-70,u+30,v+70,(88,208,122))
+# Old Docks out over the water (same shapes as LIM.ext in maps/zone.js): boss island, walkway, half-sunk ship, bridge
+import math
+def slab(pts,top,edge,h=14):
+    q=[P(u,v) for u,v in pts]
+    d.polygon([(x,y+h) for x,y in q],fill=(24,22,28))
+    d.polygon(q,fill=top,outline=edge); d.line(q+q[:1],fill=edge,width=4)
+slab([(-800+170*math.cos(k/20*math.tau),C+170*math.sin(k/20*math.tau)) for k in range(20)],(112,104,82),(196,180,130),22)
+def planks(u0,u1,w):
+    slab([(u0,C-w),(u1,C-w),(u1,C+w),(u0,C+w)],(122,96,66),(64,48,32))
+    for u in range(u0+14,u1,18): d.line([P(u,C-w),P(u,C+w)],fill=(92,70,48),width=2)
+planks(-660,-500,25); planks(-130,0,30)
+slab([(-120,C-75),(-480,C-75),(-540,C-15),(-540,C+15),(-480,C+75),(-120,C+75)],(108,66,52),(46,28,24),30)
+for u in range(-460,-120,34): d.line([P(u,C-72),P(u,C+72)],fill=(90,54,44),width=2)
 b=io.BytesIO();im.quantize(32,dither=Image.Dither.NONE).save(b,'PNG',optimize=True)
 a=json.load(open('assets_docks.json'));a['ground']='data:image/png;base64,'+base64.b64encode(b.getvalue()).decode()
 for f in __import__('glob').glob('bosses/*.png'): a['boss_'+f[7:-4]]='data:image/png;base64,'+base64.b64encode(open(f,'rb').read()).decode()  # the world bosses

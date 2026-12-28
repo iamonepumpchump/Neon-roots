@@ -201,7 +201,7 @@ document.addEventListener('contextmenu',e=>e.preventDefault());
 $('day').onclick=()=>{night=!night;$('day').textContent=night?'Day':'Night'};
 $('lamp').onclick=()=>{lit=!lit;$('lamp').textContent=lit?'Light off':'Light on'};
 $('zoom').onclick=()=>{near=!near;$('zoom').textContent=near?'Zoom out':'Zoom in';size()};
-function blocked(x,y){const[u,v]=uv(x,y);if(u<LIM.u0||u>LIM.u1||v<LIM.v0||v>LIM.v1||water(u,v,7))return true;
+function blocked(x,y){const[u,v]=uv(x,y);if((u<LIM.u0||u>LIM.u1||v<LIM.v0||v>LIM.v1)&&!(LIM.ext&&LIM.ext(u,v))||water(u,v,7))return true;
   return BOX.some(b=>!b.open&&u>b.u0-9&&u<b.u1+9&&v>b.v0-9&&v<b.v1+9)||LAMPS.some(l=>Math.abs(u-l.u)<8&&Math.abs(v-l.v)<8)||PROPS.some(l=>u>l.u0-5&&u<l.u1+5&&v>l.v0-5&&v<l.v1+5)}
 function step(dt){
   if(P.root>0){P.root-=dt;return} // planted by a swing
@@ -778,5 +778,5 @@ function crescent(p,at,k){const[u,v,a,b,r,dir,big]=p.arc,f=Math.max(0,p.a/p.m),q
 
 
 let last=0;function loop(t){const dt=Math.min(.05,(t-last)/1000);last=t;if(!down&&!(P.stop>0&&P.on))step(dt);live(dt);fight(dt);search(dt,t);exits();draw(t);requestAnimationFrame(loop)}
-function start(){buildings();cars();for(const p of PROPS)p.pic=p.car!==undefined?carPic(p.car,p.dir??(p.al?[2,5]:[0,3])[R(p.u,p.v,4)*2|0],R(p.u,p.v,5)*5|0).c:p.prop===13?bike(R(p.u,p.v,6)*8|0,p.z):flat(p.prop,p.z);loot();people();arm();bagUi();size();window.ready=1;$('fade').style.opacity=0;requestAnimationFrame(window.sceneLoop||loop)}
+function start(){buildings();cars();if(LIM.keepClear)for(let i=PROPS.length-1;i>=0;i--)if(LIM.keepClear(PROPS[i]))PROPS.splice(i,1);for(const p of PROPS)p.pic=p.car!==undefined?carPic(p.car,p.dir??(p.al?[2,5]:[0,3])[R(p.u,p.v,4)*2|0],R(p.u,p.v,5)*5|0).c:p.prop===13?bike(R(p.u,p.v,6)*8|0,p.z):flat(p.prop,p.z);loot();people();arm();bagUi();size();window.ready=1;$('fade').style.opacity=0;requestAnimationFrame(window.sceneLoop||loop)}
 </script></body></html>
