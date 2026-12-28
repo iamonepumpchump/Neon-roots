@@ -1,6 +1,7 @@
 // Neon Roots game server: tells players in the same area where the others are, and passes hits between them.
-// Only saved bases are stored (bases.js). Mobs and loot are still each player's own. Damage is checked for range, size and rate, not fully cheat proof.
+// Only saved bases are stored (bases.js). The black zone's mobs run here (world.js); loot is still each player's own. Damage is checked for range, size and rate, not fully cheat proof.
 const http=require('http'),bases=require('./bases'),{WebSocketServer}=require('ws');
+const world=require('./world')(),WORLD='zone';
 const PORT=process.env.PORT||10000,MAX=60,AREAS=['uptown','docks','zone'],PVP=['docks','zone'],T=28;
 const web=http.createServer((q,r)=>{if(bases.handle(q,r))return;r.writeHead(200,{'content-type':'text/plain'});r.end(`Neon Roots server. ${wss.clients.size} connected. Saved bases: ${bases.where()}.`)});
 const wss=new WebSocketServer({server:web,maxPayload:12000});let next=1;
@@ -22,6 +23,7 @@ wss.on('connection',c=>{if(wss.clients.size>MAX)return c.close(1013,'full');c.id
     // shared mobs: one phone in each area (the host) runs them and tells the rest where they are
     if(m.t==='mobs'){if(c.host&&live(c)&&Array.isArray(m.l)){const l=m.l.slice(0,200).filter(e=>Array.isArray(e)&&e.length===9&&e.every(Number.isFinite));for(const p of wss.clients)if(p!==c&&live(p)&&p.s.a===c.s.a)send(p,{t:'mobs',l})}return}
     if(m.t==='areas'){if(c.host&&live(c)&&Array.isArray(m.l)){const l=m.l.slice(0,12).filter(e=>Array.isArray(e)&&e.length===6&&e.every(Number.isFinite)&&e[2]<=4&&e[3]<=3&&e[4]<=80);for(const p of wss.clients)if(p!==c&&live(p)&&p.s.a===c.s.a)send(p,{t:'areas',l})}return}
+    if(m.t==='mhit'&&live(c)&&c.s.a===WORLD){const n=int(m.n,0,200);if(c.spent+n<=600&&!c.s.dn){c.spent+=n;world.hit({id:int(m.id,0,199),n,stun:num(m.stun,0,3),slow:num(m.slow,0,5),sup:num(m.sup,0,2),pull:m.pull?1:0},[c.s.u,c.s.v])}return}
     if(m.t==='mhit'){const h=live(c)&&hostOf(c.s.a),n=int(m.n,0,200);if(h&&h!==c&&c.spent+n<=600){c.spent+=n;send(h,{t:'mhit',id:int(m.id,0,199),n,stun:num(m.stun,0,3),slow:num(m.slow,0,5)})}return}
     const o=find(m.to);
     if(m.t==='pinv'){if(o&&o!==c&&live(c)&&live(o)&&c.key&&o.key&&c.key!==o.key&&!mates(c,o)&&!(c.invAt>Date.now()-2000)){c.invAt=Date.now();(o.asked||(o.asked={}))[c.id]=Date.now();send(o,{t:'pinv',from:c.id,col:c.col})}return}
@@ -33,7 +35,14 @@ wss.on('connection',c=>{if(wss.clients.size>MAX)return c.close(1013,'full');c.id
     if(m.t==='down'){if(o&&c.hurtBy[o.id]>Date.now()-8000){c.hurtBy={};send(o,{t:'downed',id:c.id})}return}
     if(m.t==='fx'&&live(c)){for(const p of wss.clients)if(p!==c&&live(p)&&p.s.a===c.s.a)send(p,{t:'fx',u:c.s.u,v:c.s.v,x:num(m.x,-5000,5000),y:num(m.y,-5000,5000)})}})});
 const hostOf=a=>[...wss.clients].filter(c=>live(c)&&c.s.a===a&&c.host)[0];
-setInterval(()=>{const all=[...wss.clients].filter(live);for(const a of AREAS){const here=all.filter(c=>c.s.a===a),ok=c=>!c.s.dn&&!c.hid,h=here.find(c=>c.host&&ok(c))||here.filter(ok).sort((x,y)=>x.id-y.id)[0];for(const c of here)c.host=c===h}bags=bags.filter(b=>b.until>Date.now());for(const c of all)send(c,{t:'w',h:c.host?1:0,all:all.filter(o=>o!==c&&o.key!==c.key).map(o=>({id:o.id,col:o.col,a:o.s.a,pt:mates(c,o)?1:0})),b:bags.filter(b=>b.a===c.s.a).map(b=>({id:b.id,u:b.u,v:b.v})),p:all.filter(o=>o!==c&&o.s.a===c.s.a).map(o=>({id:o.id,col:o.col,pt:mates(c,o)?1:0,...o.s,a:undefined}))})},100);
+setInterval(()=>{const all=[...wss.clients].filter(live);for(const a of AREAS){const here=all.filter(c=>c.s.a===a),ok=c=>!c.s.dn&&!c.hid,h=a===WORLD?null:here.find(c=>c.host&&ok(c))||here.filter(ok).sort((x,y)=>x.id-y.id)[0];for(const c of here)c.host=c===h}bags=bags.filter(b=>b.until>Date.now());for(const c of all)send(c,{t:'w',h:c.host?1:0,all:all.filter(o=>o!==c&&o.key!==c.key).map(o=>({id:o.id,col:o.col,a:o.s.a,pt:mates(c,o)?1:0})),b:bags.filter(b=>b.a===c.s.a).map(b=>({id:b.id,u:b.u,v:b.v})),p:all.filter(o=>o!==c&&o.s.a===c.s.a).map(o=>({id:o.id,col:o.col,pt:mates(c,o)?1:0,...o.s,a:undefined}))})},100);
+// the world runs whether anyone is there or not. Those near an enemy hear about it ten times a second, everyone once a second
+let ran=Date.now(),beat=0;
+setInterval(()=>{const now=Date.now(),dt=Math.min(.25,(now-ran)/1000);ran=now;const here=[...wss.clients].filter(c=>live(c)&&c.s.a===WORLD);
+  world.step(dt,here.map(c=>({id:c.id,u:c.s.u,v:c.s.v,dn:c.s.dn,hid:c.hid})));const{hits,areas}=world.take(),all=++beat%10===0;
+  for(const h of hits){const c=find(h.to);if(c)send(c,{t:'mobhit',n:h.n,u:h.u,v:h.v,sh:h.sh})}
+  for(const c of here){if(areas.length)send(c,{t:'areas',l:areas});const near=world.foes.filter(f=>all||c.fresh!==false||Math.hypot(f.u-c.s.u,f.v-c.s.v)<900);c.fresh=false;send(c,{t:'mobs',l:near.map(world.row)})}
+  for(const c of wss.clients)if(!here.includes(c))c.fresh=true},100);
 // message rate is 60 a second at most, and damage 400 a second at most
 setInterval(()=>{for(const c of wss.clients){c.count=0;c.spent=0;if(Date.now()-c.at>60000)c.terminate()}},1000);
 // a party nobody in it has been online for in 30 minutes is forgotten
