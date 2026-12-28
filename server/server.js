@@ -3,7 +3,7 @@
 const http=require('http'),bases=require('./bases'),{WebSocketServer}=require('ws');
 const PORT=process.env.PORT||10000,MAX=60,AREAS=['uptown','docks','zone'],PVP=['docks','zone'],T=28;
 const web=http.createServer((q,r)=>{if(bases.handle(q,r))return;r.writeHead(200,{'content-type':'text/plain'});r.end(`Neon Roots server. ${wss.clients.size} connected. Saved bases: ${bases.where()}.`)});
-const wss=new WebSocketServer({server:web,maxPayload:4000});let next=1;
+const wss=new WebSocketServer({server:web,maxPayload:12000});let next=1;
 const num=(x,a,b)=>Number.isFinite(x)?Math.max(a,Math.min(b,x)):0,int=(x,a,b)=>Math.round(num(x,a,b));
 // loot bags of players downed by players: whoever reaches one first gets it, gone after three minutes
 let bags=[],bagN=1;
@@ -20,9 +20,9 @@ wss.on('connection',c=>{if(wss.clients.size>MAX)return c.close(1013,'full');c.id
     if(m.t==='bag'){const now=Date.now();if(live(c)&&PVP.includes(c.s.a)&&Object.values(c.hurtBy).some(t=>t>now-8000)&&!(c.bagAt>now-5000)&&bags.length<60){c.bagAt=now;bags.push({id:bagN++,a:c.s.a,u:c.s.u,v:c.s.v,until:now+180000,m:tidy(m.m),gear:tidy(m.gear),cards:tidy(m.cards)})}return}
     if(m.t==='take'){const b=bags.find(b=>b.id===m.id);if(b&&live(c)&&!c.s.dn&&b.a===c.s.a&&Math.hypot(b.u-c.s.u,b.v-c.s.v)<3*T){bags=bags.filter(x=>x!==b);send(c,{t:'loot',m:b.m,gear:b.gear,cards:b.cards})}return}
     // shared mobs: one phone in each area (the host) runs them and tells the rest where they are
-    if(m.t==='mobs'){if(c.host&&live(c)&&Array.isArray(m.l)){const l=m.l.slice(0,60).filter(e=>Array.isArray(e)&&e.length===9&&e.every(Number.isFinite));for(const p of wss.clients)if(p!==c&&live(p)&&p.s.a===c.s.a)send(p,{t:'mobs',l})}return}
+    if(m.t==='mobs'){if(c.host&&live(c)&&Array.isArray(m.l)){const l=m.l.slice(0,200).filter(e=>Array.isArray(e)&&e.length===9&&e.every(Number.isFinite));for(const p of wss.clients)if(p!==c&&live(p)&&p.s.a===c.s.a)send(p,{t:'mobs',l})}return}
     if(m.t==='areas'){if(c.host&&live(c)&&Array.isArray(m.l)){const l=m.l.slice(0,12).filter(e=>Array.isArray(e)&&e.length===6&&e.every(Number.isFinite)&&e[2]<=4&&e[3]<=3&&e[4]<=80);for(const p of wss.clients)if(p!==c&&live(p)&&p.s.a===c.s.a)send(p,{t:'areas',l})}return}
-    if(m.t==='mhit'){const h=live(c)&&hostOf(c.s.a),n=int(m.n,0,200);if(h&&h!==c&&c.spent+n<=600){c.spent+=n;send(h,{t:'mhit',id:int(m.id,0,59),n,stun:num(m.stun,0,3),slow:num(m.slow,0,5)})}return}
+    if(m.t==='mhit'){const h=live(c)&&hostOf(c.s.a),n=int(m.n,0,200);if(h&&h!==c&&c.spent+n<=600){c.spent+=n;send(h,{t:'mhit',id:int(m.id,0,199),n,stun:num(m.stun,0,3),slow:num(m.slow,0,5)})}return}
     const o=find(m.to);
     if(m.t==='pinv'){if(o&&o!==c&&live(c)&&live(o)&&c.key&&o.key&&c.key!==o.key&&!mates(c,o)&&!(c.invAt>Date.now()-2000)){c.invAt=Date.now();(o.asked||(o.asked={}))[c.id]=Date.now();send(o,{t:'pinv',from:c.id,col:c.col})}return}
     if(m.t==='pjoin'){const h=find(m.from);if(!h||!live(c)||!live(h)||!c.key||!h.key||c.key===h.key||!(c.asked&&c.asked[h.id]>Date.now()-60000))return;delete c.asked[h.id];let p=parties.get(h.key);if(mates(c,h))return;if(p&&p.keys.size>=PMAX){send(c,{t:'pfull'});return}leave(c.key);if(!p){p={keys:new Set([h.key])};parties.set(h.key,p)}p.keys.add(c.key);parties.set(c.key,p);send(h,{t:'pjoined',col:c.col});return}

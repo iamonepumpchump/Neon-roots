@@ -50,5 +50,8 @@ const CAMPS=[['stray',2,1700,1240],['stray',2,1240,1750],['runner',2,1010,1760],
  ['junk',5,700,700],['warden',5,700,1600],['titan',5,320,880],['leviathan',5,320,1420],['oni',5,880,320],['widow',5,1420,320],['lantern',5,880,1980],['vendor',5,1420,1980],['sentinel',5,1960,760],['shogun',5,1980,1420],['komainu',5,2080,1790],['fox',5,2070,2080],
  // Tower Core: what serves the Core Sentinel
  ['shard',3,1830,640],['crawler',3,1780,860],['guard_s',4,1840,720],['orb',4,1850,1160],['rifle',4,1770,1260],['repair',3,1860,1320],['ring',3,1780,1500],
- ['knight',5,2070,860],['mech',5,1850,1560],['twin',5,1840,540],['lord',5,2080,1200]];
+ ['knight',5,2070,860],['mech',5,1850,1560],['twin',5,1840,540],['lord',5,2080,1200],
+ // beside each of the other bosses, their people
+ ['scavenger',3,640,830],['riot',3,640,1470],['diver',3,320,1040],['cultist',3,320,1260],['punk',3,1060,320],['stalker',3,1240,320],
+ ['bearer',3,1060,1980],['seller',3,1240,1980],['monk',3,1920,1880],['footman',3,2110,1300],['maiden',3,1900,2060]];
 const CHARGES=[[1850,1650],[500,700]];
