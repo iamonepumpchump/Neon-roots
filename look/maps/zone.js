@@ -58,5 +58,5 @@ const CAMPS=[['stray',2,1700,1240],['stray',2,1240,1750],['runner',2,1010,1760],
  ['scavenger',3,640,830],['riot',3,640,1470],['diver',3,320,1040],['cultist',3,320,1260],['punk',3,1060,320],['stalker',3,1240,320],
  ['bearer',3,1060,1980],['seller',3,1240,1980],['monk',3,1920,1880],['footman',3,2110,1300],['maiden',3,1900,2060],
  // Home Block elite
- ['sawchief',4,560,850]];
+ ['sawchief',4,660,800]];
 const CHARGES=[[1850,1650],[500,700]];
