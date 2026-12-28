@@ -1,6 +1,6 @@
 // THE BLACK ZONE, first blockout (Dec 27): a big square with a safe zone in the middle, two ways in, and the six base
 // buildings standing as plain shells on their spots. Ground picture from zone_ground.py
-const S0=2300,CEN=1150,SAFE=320,OX=-2500,OY=-100,GW=5000,GH=2500,CAMY=-360,LIM={u0:10,u1:S0-10,v0:10,v1:S0-10};
+const S0=2300,CEN=1150,SAFE=226,OX=-2500,OY=-100,GW=5000,GH=2500,CAMY=-360,LIM={u0:10,u1:S0-10,v0:10,v1:S0-10};
 const water=()=>false;
 const RED=[150,64,56],TEAL=[62,108,122],OLIVE=[96,112,74],SAND=[150,120,70],GREY=[96,96,108];
 const box3=(u,v,al,n,c)=>{const L=al?130:50,B=al?50:130,parts=[];for(let i=0;i<n;i++)parts.push([0,0,L,B,i*54,i*54+54,i?[c[0]*.45+52|0,c[1]*.45+48|0,c[2]*.45+44|0]:c,'cor']);return{u0:u,v0:v,u1:u+L,v1:v+B,h:n*54,parts}};
@@ -23,22 +23,22 @@ const BOX=[
  ].map(([a,u,v])=>put3(a,u,v,{lamp2:['92,58,38','50,104,100','110,60,70','110,84,50'][(u+v)%4]})),
  // containers for cover, on the way between them
  ...[[640,420,1,1,OLIVE],[900,250,0,2,TEAL],[1400,300,1,1,SAND],[1560,620,0,1,RED],[2100,640,1,1,TEAL],[640,700,0,1,SAND],[230,640,1,2,RED],[700,1500,1,1,TEAL],[420,1500,0,1,OLIVE],[880,1900,1,2,SAND],[1330,1700,0,1,TEAL],[1420,2080,1,1,RED],[2060,1500,0,2,OLIVE],[1620,1420,1,1,SAND],[1000,640,1,1,RED],[1500,900,0,1,TEAL],[620,2140,1,1,OLIVE],[2130,2080,0,1,SAND]].map(a=>box3(...a))];
-const LAMPS=[[830,830],[1150,822],[1470,830],[1478,1150],[1470,1470],[1150,1478],[830,1470],[822,1150],[2150,1060],[1060,2150],[600,1150],[1150,600],[1750,1240],[1240,1750]].map(([u,v])=>({u,v,lamp:1,u0:u-3,v0:v-3,u1:u+3,v1:v+3}));
+const LAMPS=[[924,924],[1150,916],[1376,924],[1384,1150],[1376,1376],[1150,1384],[924,1376],[916,1150],[2150,1060],[1060,2150],[600,1150],[1150,600],[1750,1240],[1240,1750]].map(([u,v])=>({u,v,lamp:1,u0:u-3,v0:v-3,u1:u+3,v1:v+3}));
 const PROPS=[];
 for(const[i,al,u,v,dir]of[[1,1,1500,1205,5],[2,0,1090,400,0],[0,0,1215,1800,3],[3,1,350,1090,2],[2,1,1900,1205,2],[1,0,1090,1640,3],[0,1,640,1095,5],[3,0,1215,720,0],[1,1,900,2150,5],[2,0,2180,900,3]])PROPS.push({car:i,al,dir,prop:-1,u,v,z:1,u0:u-(al?40:18),v0:v-(al?18:40),u1:u+(al?40:18),v1:v+(al?18:40)});
 const tag=(t,u,v)=>({t,x:X(u,v),y:Y(u,v)});
-const TAGS=[tag('Safe zone',1150,1150),tag('Old Docks',300,1150),tag('The Alleys',1150,300),tag('Home Block',760,760),tag('Night Market',1150,2040),tag('Tower Core',2040,1150),tag('Shrine Gardens',1860,1860),tag('Your base',420,1990),tag('Workbench',1045,940),tag('Stash',950,1070),tag('Trader',1238,900),tag('To Docks (A)',2250,1150),tag('To Docks (B)',1150,2250),...BOX.slice(0,6).map(b=>tag(b.n,(b.u0+b.u1)/2,b.v1+50))];
+const TAGS=[tag('Safe zone',1150,1150),tag('Old Docks',300,1150),tag('The Alleys',1150,300),tag('Home Block',760,760),tag('Night Market',1150,2040),tag('Tower Core',2040,1150),tag('Shrine Gardens',1860,1860),tag('Your base',420,1990),tag('Workbench',1045,940),tag('Stash',950,1070),tag('Trader',1238,965),tag('To Docks (A)',2250,1150),tag('To Docks (B)',1150,2250),...BOX.slice(0,6).map(b=>tag(b.n,(b.u0+b.u1)/2,b.v1+50))];
 // district dressing from the same pixel set: torii in the gardens, lanterns and stalls in the market, barrels and crates at the docks
 // safe zone: the trader's stall, the workbench and the stash
-for(const[i,u,v,z]of[[8,1238,890,2],[29,1045,955,2],[28,955,1045,2]])PROPS.push({prop:i,u,v,z,u0:u-22,v0:v-22,u1:u+22,v1:v+22});
+for(const[i,u,v,z]of[[8,1238,955,2],[29,1045,955,2],[28,955,1045,2]])PROPS.push({prop:i,u,v,z,u0:u-22,v0:v-22,u1:u+22,v1:v+22});
 for(const[i,u,v]of[[15,1860,1840],[15,2160,1900],[11,1830,2140],[11,2150,1960],[11,1960,2180],[7,900,1870],[7,1300,1870],[8,1010,1840],[8,1330,1850],[9,780,1860],[12,240,900],[12,260,1280],[6,230,1520],[6,420,900],[0,1820,900],[14,1840,640],[10,620,560],[10,800,1760],[5,1000,200],[14,1500,260]])PROPS.push({prop:i,u,v,z:2,u0:u-14,v0:v-14,u1:u+14,v1:v+14});
-const PATHS=[],COUNT=[],STAND=[[1238,932,0]];
+const PATHS=[],COUNT=[],STAND=[[1238,997,0]];
 const AREAS=[[60,60,760,760,16,[0,2,4,3]],[800,60,1500,760,16,[0,2,3,4,5]],[1560,60,2240,760,16,[0,2,4,8,10]],[60,800,760,1500,14,[2,4,0,8]],[1560,800,2240,1500,14,[0,2,3]],[60,1560,760,2240,16,[0,2,4,3,8,9]],[800,1560,1500,2240,16,[0,2,3,4,5,8]],[1560,1560,2240,2240,16,[0,2,4,3,9]]];
 const inSafe=(u,v)=>Math.abs(u-CEN)<SAFE&&Math.abs(v-CEN)<SAFE;
 const danger=(u,v)=>!inSafe(u,v);
 const zone=(u,v)=>inSafe(u,v)?'Safe zone':u<590?'Old Docks':u>1710?(v>1710?'Shrine Gardens':'Tower Core'):v<590?'The Alleys':v>1710?'Night Market':'Home Block';
 const CABLES=[],HOLO=[],STEAM=[];
-const START=[2200,1150],SPOTS=[{kind:'bench',u:1045,v:990},{kind:'locker',u:990,v:1045},{kind:'trader',u:1238,v:962},{kind:'base',u:420,v:1990}];
+const START=[2200,1150],SPOTS=[{kind:'bench',u:1045,v:990},{kind:'locker',u:990,v:1045},{kind:'trader',u:1238,v:1027},{kind:'base',u:420,v:1990}];
 const backlit=()=>0,doored=()=>0,TRAFFIC=0,ODDS=[.34,.34];
 const EXITS=[{at:(u,v)=>u>2276&&v>1080&&v<1220,to:'docks.html'},{at:(u,v)=>v>2276&&u>1080&&u<1220,to:'docks.html'}];
 // [kind, level, u, v]

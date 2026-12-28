@@ -1,7 +1,7 @@
 # the black zone's ground picture, and assets_zone.json made from the docks art with that ground
 import json,base64,io,random
 from PIL import Image,ImageDraw
-S,C,R,OX,OY,GW,GH=2300,1150,320,-2500,-100,5000,2500
+S,C,R,OX,OY,GW,GH=2300,1150,226,-2500,-100,5000,2500
 random.seed(4)
 im=Image.new('RGB',(GW,GH),(27,54,75));d=ImageDraw.Draw(im)
 P=lambda u,v:(u-v-OX,(u+v)/2-OY)
