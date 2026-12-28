@@ -3,11 +3,12 @@
 <title>Neon Roots 3D test</title>
 <style>html,body{margin:0;height:100%;overflow:hidden;background:#14121a;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 #c{position:fixed;left:0;top:0;image-rendering:pixelated;touch-action:none}
+#bar button,#bar a{padding:0 7px;font-size:13px;white-space:nowrap}
 #bar{position:fixed;right:calc(10px + env(safe-area-inset-right));top:calc(10px + env(safe-area-inset-top));display:flex;gap:6px}
 button,#bar a{min-height:44px;padding:0 12px;border-radius:8px;border:2px solid #0b090e;background:#2b2833;color:#e9e2d6;font:600 14px system-ui,sans-serif;display:flex;align-items:center;text-decoration:none;touch-action:none}
 #name{position:fixed;left:12px;top:calc(64px + env(safe-area-inset-top));color:#8ff0b0;font:600 14px system-ui,sans-serif;text-shadow:0 1px 3px #000;pointer-events:none}
 #wait{position:fixed;left:0;right:0;top:45%;text-align:center;color:#e9e2d6;font:600 16px system-ui,sans-serif}
 #stick,#knob{position:fixed;display:none;border-radius:50%;pointer-events:none;transform:translate(-50%,-50%)}#stick{width:120px;height:120px;border:2px solid #fff4}#knob{width:52px;height:52px;background:#fff5}</style></head>
-<body><canvas id="c"></canvas><div id="bar"><button id="day">Day</button><button id="zoom">Zoom in</button><a href="../look.html">2D game</a></div>
+<body><canvas id="c"></canvas><div id="bar"><button id="day">Day</button><button id="fx">Effects off</button><button id="zoom">Zoom in</button><a href="../look.html">2D game</a></div>
 <div id="name">Uptown · 3D test</div><div id="wait">Building the street…</div><div id="stick"></div><div id="knob"></div>
 <script src="app.js"></script></body></html>

@@ -2,6 +2,8 @@
 // The map comes from uptown.json. World axes: x = u, z = v, y = height. The camera sees exactly what the 2D game shows:
 // screen x = u - v, screen y = (u + v) / 2 - height.
 import * as THREE from 'three';
+import{RELIEF,wall}from'./relief.js';
+import{makeEffects}from'./effects.js';
 import{mergeGeometries}from'three/examples/jsm/utils/BufferGeometryUtils.js';
 const $=i=>document.getElementById(i),R2=Math.SQRT2,HK=Math.sqrt(2/3); // HK: screen pixels of height to world height
 const load=u=>fetch(u).then(r=>{if(!r.ok)throw Error(u);return r.json()});
@@ -12,14 +14,15 @@ const tex=c=>{const t=new THREE.CanvasTexture(c);t.magFilter=t.minFilter=THREE.N
 
 let renderer;try{renderer=new THREE.WebGLRenderer({canvas:$('c'),antialias:false,powerPreference:'high-performance'})}catch(e){$('wait').textContent='The 3D test could not start on this phone';throw e}
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.BasicShadowMap;renderer.shadowMap.autoUpdate=false;
+const effects=makeEffects(renderer);let fx=true;
 const scene=new THREE.Scene(),cam=new THREE.OrthographicCamera(-1,1,1,-1,1,8000),DIR=new THREE.Vector3(Math.sqrt(3/8),.5,Math.sqrt(3/8));
 scene.background=new THREE.Color('#14121a');
 const amb=new THREE.AmbientLight(),moon=new THREE.DirectionalLight();scene.add(amb,moon,moon.target);
-moon.castShadow=true;moon.shadow.mapSize.set(2048,2048);Object.assign(moon.shadow.camera,{left:-600,right:600,top:600,bottom:-600,near:1,far:3000});moon.shadow.bias=-.002;
+moon.castShadow=true;moon.shadow.mapSize.set(2048,2048);Object.assign(moon.shadow.camera,{left:-600,right:600,top:600,bottom:-600,near:1,far:3000});moon.shadow.bias=-.0006;moon.shadow.normalBias=.8;
 
 let night=true,lit=true,near=false,K=3,vw=1,vh=1,M,A,IMG={};
 function size(){const d=devicePixelRatio||1,w=innerWidth*d,h=innerHeight*d,n=Math.max(1,Math.round(Math.min(w,h)/390));K=near?n+1:n; // the same two locked views as the game
-  vw=Math.ceil(w/K);vh=Math.ceil(h/K);renderer.setSize(vw,vh,false);const c=$('c');c.style.width=vw*K/d+'px';c.style.height=vh*K/d+'px';
+  vw=Math.ceil(w/K);vh=Math.ceil(h/K);renderer.setSize(vw,vh,false);effects.size(vw,vh);const c=$('c');c.style.width=vw*K/d+'px';c.style.height=vh*K/d+'px';
   cam.left=-vw/2/R2;cam.right=vw/2/R2;cam.top=vh/2/R2;cam.bottom=-vh/2/R2;cam.updateProjectionMatrix()}
 const mesh=(geo,mat,x,y,z,shadow=1)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=m.receiveShadow=!!shadow;scene.add(m);return m};
 // a flat four-cornered face. Corners go top left, top right, bottom left, bottom right
@@ -53,7 +56,9 @@ const blocks=[];
 const shape=(geo,x,y,z,sx,sy,sz)=>geo.clone().scale(sx,sy,sz).translate(x,y,z);
 function building(b){const w=b.u1-b.u0,d=b.v1-b.v0,art=b.art,H=M.height[art],h=H*M.scale*HK,mats=[],{u0,v0,u1,v1}=b;
   const own=m=>{mats.push(m);return m},skin=which=>{const[map,glow]=face(art,b.tint,which,w,d,H);return own(new THREE.MeshLambertMaterial({map,emissiveMap:glow,emissive:0xffffff,side:THREE.DoubleSide,forceSinglePass:true}))};
-  mesh(quad([[u0,h,v1],[u1,h,v1],[u0,0,v1],[u1,0,v1]]),skin('s'),0,0,0);mesh(quad([[u1,h,v1],[u1,h,v0],[u1,0,v1],[u1,0,v0]]),skin('e'),0,0,0);mesh(quad([[u0,h,v0],[u1,h,v0],[u0,h,v1],[u1,h,v1]]),skin('r'),0,0,0);
+  for(const side of['s','e']){const m=skin(side);m.vertexColors=true;const{width:tw,height:th}=m.map.image,across=side==='s'?w:d;
+    mesh(wall((RELIEF[art]||{})[side]||[],tw,th,side==='s'?(x,y,o)=>[u0+x/tw*across,h*(1-y/th),v1+o]:(x,y,o)=>[u1+o,h*(1-y/th),v1-x/tw*across]),m,0,0,0)}
+  mesh(quad([[u0,h,v0],[u1,h,v0],[u0,h,v1],[u1,h,v1]]),skin('r'),0,0,0);
   const dark=[],tank=[];
   for(const[x,z,sx,sz]of[[(u0+u1)/2,v1-2,w,4],[(u0+u1)/2,v0+2,w,4],[u1-2,(v0+v1)/2,4,d],[u0+2,(v0+v1)/2,4,d]])dark.push(shape(BOXG,x,h+3,z,sx,6,sz));
   dark.push(shape(CYL,u1-w*.18,h+30,v0+d*.18,1.2,60,1.2),shape(BOXG,u1-w*.18,h+52,v0+d*.18,18,1.5,1.5));
@@ -80,7 +85,7 @@ const CUT={}; // a street prop's picture, cut once and shared
 function cut(p){const bike=p.cell===13,i=bike?R(p.u,p.v,6)*8|0:p.cell,s=Math.round(64*p.size),k=[bike,i,s].join();if(CUT[k])return CUT[k];const c=canvas(s,s),q=c.getContext('2d');q.imageSmoothingEnabled=false;
   if(bike)q.drawImage(IMG.bikes,i*64,0,64,64,0,0,s,s);else q.drawImage(IMG.items,(i%8)*64,(i>>3)*64,64,64,0,0,s,s);return CUT[k]=c}
 // a standing picture is stood on its lowest painted row, moved toward the camera to match, so the ground never cuts off its bottom edge
-function ground_(c,foot){const a=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let y=c.height-1;for(;y>0;y--){let hit=0;for(let x=0;x<c.width&&!hit;x++)hit=a[(y*c.width+x)*4+3]>127;if(hit)break}return{row:y+1,by:Math.max(0,y+1-foot)}}
+function ground_(c,foot){const a=c.getContext("2d",{willReadFrequently:true}).getImageData(0,0,c.width,c.height).data;let y=c.height-1;for(;y>0;y--){let hit=0;for(let x=0;x<c.width&&!hit;x++)hit=a[(y*c.width+x)*4+3]>127;if(hit)break}return{row:y+1,by:Math.max(0,y+1-foot)}}
 // parked hover cars, painted the same colours as the game
 const PAINT=[null,[1.9,.72,.68],[.6,1.2,1.6],[1.75,1.7,1.6],[1.7,1.4,.6]];
 function car(p){const d=p.dir??(p.al?[2,5]:[0,3])[R(p.u,p.v,4)*2|0],T=PAINT[R(p.u,p.v,5)*5|0],c=canvas(128,128),q=c.getContext('2d',{willReadFrequently:true});q.drawImage(IMG.cars,d*128,p.model*128,128,128,0,0,128,128);
@@ -96,14 +101,14 @@ function person(sheet,u,v,o={}){const m=stand(sheet,88,88,74),s=blob(9),p={m,s,u
 
 // LIGHT: lamp posts are real poles with real lamps. Only the closest few shine at once, so phones keep up
 const spots=[],pool=[];
-const poles=[],feet=[],bulbs=[];
+const poles=[],feet=[],bulbs=[],bulbGlow=new THREE.MeshBasicMaterial({color:'#ffe6a6'});
 function lamp([u,v]){poles.push(shape(BOXG,u,43,v,4,86,4),shape(BOXG,u+6,86,v-3,16,3,3));feet.push(shape(BOXG,u,3,v,9,6,9));bulbs.push(shape(BOXG,u+13,83,v-7,9,5,9));spots.push([u+13,74,v-7,'#ffc978',26000])}
-function posts(){M.lamps.forEach(lamp);mesh(mergeGeometries(poles),new THREE.MeshLambertMaterial({color:'#6a6674'}),0,0,0);mesh(mergeGeometries(feet),new THREE.MeshLambertMaterial({color:'#3a3742'}),0,0,0);mesh(mergeGeometries(bulbs),new THREE.MeshBasicMaterial({color:'#ffe6a6'}),0,0,0,0)}
+function posts(){M.lamps.forEach(lamp);mesh(mergeGeometries(poles),new THREE.MeshLambertMaterial({color:'#6a6674'}),0,0,0);mesh(mergeGeometries(feet),new THREE.MeshLambertMaterial({color:'#3a3742'}),0,0,0);mesh(mergeGeometries(bulbs),bulbGlow,0,0,0,0)}
 const rgb=s=>new THREE.Color(`rgb(${s})`);
 let you,pick=[];
 function lights(){for(let i=0;i<14;i++){const l=new THREE.PointLight(0xffffff,0,260,1.7);scene.add(l);pool.push(l)}you=new THREE.PointLight('#ffd9a0',0,190,1.6);scene.add(you)}
 function mood(){for(const c of clutter)tint(c.o,c.p.u,c.p.v,c.p.light?.3:0);$('day').textContent=night?'Day':'Night';amb.color.set(night?'#8f8cc4':'#f2eee6');amb.intensity=night?1.6:2.2;moon.color.set(night?'#9db4ff':'#fff0d8');moon.intensity=night?.9:1.7;
-  for(const b of blocks)for(const m of b.mats)if(m.emissiveMap)m.emissiveIntensity=night?1:.12}
+  for(const b of blocks)for(const m of b.mats)if(m.emissiveMap)m.emissiveIntensity=night?1:.12;bulbGlow.color.setRGB(night?1.8:1,night?1.4:.79,night?.7:.38)}
 
 // PLAY: the game's joystick, speeds and walls
 const keys={};let st=null;const hero={x:0,y:0,dir:0,st:0,t:0},uv=(x,y)=>[y+x/2,y-x/2];
@@ -133,7 +138,7 @@ function tick(now){const dt=Math.min(.05,(now-last)/1000||0);last=now;step(dt);w
   // a building in front of the player turns see-through
   for(const k of blocks){const b=k.b,hx=u-v,hy=(u+v)/2,x0=b.u0-b.v1,x1=b.u1-b.v0,y0=(b.u0+b.v0)/2-k.h/HK,y1=(b.u1+b.v1)/2,cover=u<b.u1&&v<b.v1&&hx>x0-8&&hx<x1+8&&hy>y0+4&&hy-60<y1,want=cover?.28:1;
     if(Math.abs(k.fade-want)>.005){k.fade+=(want-k.fade)*.18;const clear=k.fade<.98;for(const m of k.mats){if(m.transparent!==clear){m.transparent=clear;m.depthWrite=!clear;m.needsUpdate=true}m.opacity=clear?k.fade:1}}}
-  renderer.render(scene,cam);fps+=((dt?1/dt:60)-fps)*.05;requestAnimationFrame(tick)}
+  if(fx)effects.render(scene,cam,night);else{renderer.setRenderTarget(null);renderer.render(scene,cam)}fps+=((dt?1/dt:60)-fps)*.05;requestAnimationFrame(tick)}
 
 async function start(){
   [M,A]=await Promise.all([load('uptown.json'),load('../look/assets4.json')]);
@@ -160,6 +165,7 @@ const zoomed=()=>!!window.visualViewport&&visualViewport.scale>1.01,holdZoom=e=>
 for(const n of['gesturestart','gesturechange','dblclick'])document.addEventListener(n,holdZoom,{passive:false});
 document.addEventListener('touchmove',e=>{if(e.touches.length>1||!e.target.closest('button'))holdZoom(e)},{passive:false});
 let tap=0;document.addEventListener('touchend',e=>{const n=performance.now();if(n-tap<350){holdZoom(e);const b=e.target.closest&&e.target.closest('button');if(b)b.click()}tap=n},{passive:false});
+$('fx').onclick=()=>{fx=!fx;$('fx').textContent=fx?'Effects off':'Effects on'};
 $('day').onclick=()=>{night=!night;lamps=0;mood()};$('zoom').onclick=()=>{near=!near;$('zoom').textContent=near?'Zoom out':'Zoom in';size()};
 addEventListener('resize',()=>{if(!zoomed())size()});
 start().catch(e=>{$('wait').textContent='The 3D test could not load on this phone';console.error(e)});
