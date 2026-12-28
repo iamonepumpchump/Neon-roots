@@ -158,6 +158,7 @@ function live(dt){for(const p of folk){p.go=false;if(p.still)continue;if(p.rest>
  const add=(k,u,v)=>{const[c,z,r,l]=KIND[k];if(!free(u,v,r))return 0;PROPS.push({prop:c,u,v,z,l,u0:u-r,v0:v-r,u1:u+r,v1:v+r});return 1};
  // [u0,v0,u1,v1, how many piles, what fits there]
  AREAS.forEach(([a,b,c,d,n,fit],q)=>{for(let i=0,t=0;i<n&&t<n*14;t++){const u=a+R(q,t,3)*(c-a),v=b+R(q,t,4)*(d-b);if(!add(fit[R(q,t,5)*fit.length|0],Math.round(u),Math.round(v)))continue;i++;for(let j=0;j<3;j++)if(R(q,t,20+j)<.6)add([0,3,5,7,4,6][R(q,t,30+j)*6|0],Math.round(u+(R(q,t,40+j)-.5)*62),Math.round(v+(R(q,t,50+j)-.5)*62))}})}
+if(LIM.keepClear)for(let i=PROPS.length-1;i>=0;i--)if(LIM.keepClear(PROPS[i]))PROPS.splice(i,1); // before the draw order is worked out
 // draw order: a goes first when it is wholly north or west of b
 const ALL=[...BOX,...LAMPS,...PROPS],ORDER=[];{const left=new Set(ALL),under=(a,b)=>(a.u1<=b.u0||a.v1<=b.v0)&&!(b.u1<=a.u0||b.v1<=a.v0);
   while(left.size){let pick=null;for(const a of left)if(![...left].some(b=>b!==a&&under(b,a))){pick=a;break}pick=pick||[...left][0];left.delete(pick);ORDER.push(pick)}}
@@ -763,5 +764,5 @@ function crescent(p,at,k){const[u,v,a,b,r,dir,big]=p.arc,f=Math.max(0,p.a/p.m),q
 
 
 let last=0;function loop(t){const dt=Math.min(.05,(t-last)/1000);last=t;if(!down&&!(P.stop>0&&P.on))step(dt);live(dt);fight(dt);search(dt,t);exits();draw(t);requestAnimationFrame(loop)}
-function start(){buildings();cars();if(LIM.keepClear)for(let i=PROPS.length-1;i>=0;i--)if(LIM.keepClear(PROPS[i]))PROPS.splice(i,1);for(const p of PROPS)p.pic=p.car!==undefined?carPic(p.car,p.dir??(p.al?[2,5]:[0,3])[R(p.u,p.v,4)*2|0],R(p.u,p.v,5)*5|0).c:p.prop===13?bike(R(p.u,p.v,6)*8|0,p.z):flat(p.prop,p.z);loot();people();arm();bagUi();size();window.ready=1;$('fade').style.opacity=0;requestAnimationFrame(window.sceneLoop||loop)}
+function start(){buildings();cars();for(const p of PROPS)p.pic=p.car!==undefined?carPic(p.car,p.dir??(p.al?[2,5]:[0,3])[R(p.u,p.v,4)*2|0],R(p.u,p.v,5)*5|0).c:p.prop===13?bike(R(p.u,p.v,6)*8|0,p.z):flat(p.prop,p.z);loot();people();arm();bagUi();size();window.ready=1;$('fade').style.opacity=0;requestAnimationFrame(window.sceneLoop||loop)}
 </script></body></html>
