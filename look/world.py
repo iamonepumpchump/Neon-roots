@@ -7,7 +7,7 @@ with sync_playwright() as p:
     d=g.evaluate("""()=>{const step=4,u0=-1000,v0=0,w=(S0-u0)/step+1|0,h=(S0-v0)/step+1|0,bits=new Uint8Array(Math.ceil(w*h/8));
       for(let j=0;j<h;j++)for(let i=0;i<w;i++){const u=u0+i*step,v=v0+j*step;if(!blocked(X(u,v),Y(u,v))){const n=j*w+i;bits[n>>3]|=1<<(n&7)}}
       let s='';for(let i=0;i<bits.length;i+=8192)s+=String.fromCharCode(...bits.subarray(i,i+8192));
-      const kinds={};for(const c of CAMPS){const k=KINDS[c[0]];kinds[c[0]]=Object.fromEntries(['sp','reach','wind','see','calm','air','shoots','elite','boss','atk'].filter(q=>k[q]).map(q=>[q,k[q]]))}
+      const kinds={};for(const c of CAMPS){const k=KINDS[c[0]];kinds[c[0]]=Object.fromEntries(['sp','reach','wind','see','calm','air','shoots','elite','boss','atk','heals'].filter(q=>k[q]).map(q=>[q,k[q]]))}
       // the homes as the game placed them, not where anything has wandered to
       return{cen:CEN,safe:SAFE,grid:{step,u0,v0,w,h,bits:btoa(s)},walls:WALLS.map(x=>[x.u0,x.v0,x.u1,x.v1]),kinds,mobs:foes.filter(f=>f.sid!==undefined).map(f=>[f.kind,f.hu,f.hv,f.max,f.dmg])}}""")
     b.close()

@@ -36,6 +36,7 @@ function world(){
       let who=null,d=1e9;for(const p of prey){const q=dT([p.u,p.v],[f.u,f.v]);if(q<d){d=q;who=p}}
       const th=who&&[who.u,who.v],far=dT([f.u,f.v],[f.hu,f.hv]);
       if(!f.mad&&!k.calm&&who&&d<k.see&&(f.look=(f.look||0)-dt)<=0){f.look=.2;if(sees([f.u,f.v],th))rouse(f)}
+      if(k.heals&&f.mad&&(f.mend=(f.mend===undefined?2:f.mend)-dt)<=0){f.mend=4;for(const o of foes)if(o!==f&&!o.dead&&o.hp<o.max&&k.heals.includes(o.kind)&&dT([o.u,o.v],[f.u,f.v])<5)o.hp=Math.min(o.max,o.hp+o.max*.08)}
       if(f.mad&&(!who||d>12||far>(k.boss?9:16)))f.mad=0;const sp=k.sp*(f.slow>0?.45:1)*T*dt;
       if(f.mad){const e=d*T||1,du=(th[0]-f.u)/e,dv=(th[1]-f.v)/e;f.dir=heading(du-dv,(du+dv)/2);const eye=!k.shoots||sees([f.u,f.v],th);
         if(d>k.reach-.15||!eye){let a=0,b=0;for(const o of foes)if(o!==f&&!o.dead){const q=Math.hypot(f.u-o.u,f.v-o.v);if(q<20&&q>0){a+=(f.u-o.u)/q*.7;b+=(f.v-o.v)/q*.7}}const m=Math.hypot(du+a,dv+b)||1;slide(f,(du+a)/m*sp,(dv+b)/m*sp,air(f));f.go=1}
