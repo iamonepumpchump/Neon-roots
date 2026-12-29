@@ -11,7 +11,8 @@ Neon Roots is a mobile-first isometric cyberpunk MMO: RaidZone's looting and rai
 | Page | What it is | Made from |
 | --- | --- | --- |
 | look.html | Uptown, the hub | maps/uptown.js |
-| docks.html | Old Docks: fighting, looting | maps/docks.js |
+| zone.html | The black zone, six districts. The Old Docks are one of them: harbour, boat bridge, fishing, fish processor, green card room, freighter crates | maps/zone.js, zone_ground.py |
+| docks.html | Only sends old links to zone.html#docks (the separate docks map ended Dec 29) | build.py |
 | raid.html | Raid scene, plays by itself | maps/raid.js, scene_raid.js |
 | base.html | Base building, walking and raiding test | maps/base.js, scene_base.js |
 | upstairs.html | Second floor raid, three endings, plays by itself | scene_base.js + scene_up.js |
@@ -28,7 +29,7 @@ All share engine.src.html, combat.js and feel.js. build.py puts them together. i
 - He mostly talks by voice on a phone: short answers, plain words, one question at a time.
 
 ## Tests (run in /home/claude/courier; `[]` means no page errors)
-tn.py base building and ladders, tu.py second floor raid, tr.py raid scene, tc.py combat, td.py docks, tb.py Uptown, tg.py gear, tx.py explosives, ts.py buttons, tz.py zoom. sim.py runs many docks fights per weapon (python3 sim.py pipe bow) to check balance.
+tn.py base building and ladders, tu.py second floor raid, tr.py raid scene, tc.py combat, dockone.py and dockduo.py the Old Docks (dockduo needs `npm i` in server/), tb.py Uptown, tg.py gear, tx.py explosives, ts.py buttons, tz.py zoom. sim.py runs many docks fights per weapon (python3 sim.py pipe bow) to check balance.
 
 ## Inside scene_base.js
 - Wrapped in a function; tests reach in with `inBase("code")`.
@@ -44,3 +45,5 @@ Told to continue? Start right away: say briefly where things left off, then begi
 2. Ladder rules still open: cost, whether stronger upstairs walls stop them, owners knocking them down (needs a second player or a stand-in defender).
 3. Then the working list in Notion: tune the docks fighting, cargo pods, the green card room at the docks (floor plan with him first), gear leveling, mods, ammo and suppressive fire, gold effects.
 4. Multiplayer needs a real game server and is not started.
+
+Old Docks (Dec 29): there is one, inside the black zone. maps/docks.js is kept only for reference. Uptown's three roads lead to zone.html#docks, #alleys and #market and back. Older combat tests that still open docks.html need pointing at zone.html before use. In maps/zone.js add new clutter areas at the END of AREAS: the order decides where clutter lands on the whole map.

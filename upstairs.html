@@ -473,6 +473,8 @@ $('rise').onclick=()=>{sack.hp=maxHp();sack.sh=maxSh();keep();if(AREA==='uptown'
 // EXPLOSIVES take the ultimate slot. While you carry one, the weapon's ultimate is gone. It comes back 5 seconds after you drop
 // or use the charge, and lifting a charge off the ground takes 5 seconds of standing still
 const LIFT=5,FUSE=3;let bombs=[],lobs=[];window.ultBack=0;if(!sack.floor)sack.floor=[];
+// anything left lying on the old docks page (gone since Dec 29) waits on the Titan's quay instead
+if(AREA==='zone'){if(sack.body&&sack.body.area==='docks')Object.assign(sack.body,{area:'zone',u:400,v:1040});for(const s of sack.floor)if(s.area==='docks')Object.assign(s,{area:'zone',u:400,v:1010})}
 const openSpot=(u0,v0)=>{for(let i=0;i<300;i++){const r=i*.5,u=u0+Math.cos(i*2.4)*r,v=v0+Math.sin(i*2.4)*r;if(heroFree(u,v))return[u,v]}return[u0,v0]};
 const stash=CHARGES.map(([u,v])=>{const[a,b]=openSpot(u,v);return{u:a,v:b,fixed:1,wait:0}}),lying=()=>[...stash.filter(s=>!(s.wait>0)),...sack.floor.filter(s=>s.area===AREA)];
 const letUlt=()=>{sack.carry=0;ultBack=LIFT;loadout();keep()};
@@ -556,15 +558,15 @@ function fight(dt){P.ouch=(P.ouch||0)-dt;if(P.stop>0){P.stop-=dt;dt*=.04}else if
  for(const s of shots){const n=13*T*dt;s.u+=s.du*n;s.v+=s.dv*n;s.left-=n;if(WALLS.some(x=>s.u>x.u0&&s.u<x.u1&&s.v>x.v0&&s.v<x.v1)){s.left=0;continue}for(const f of up())if(!s.seen.has(f)&&Math.hypot(f.u-s.u,f.v-s.v)<(s.big?24:17)){s.seen.add(f);affect(f,s.s,s.d)}else if(!s.seen.has(f)){const q=Math.hypot(f.u-s.u,f.v-s.v);if(q<SUP.near&&wep().gun){if(!(f.sup>0))pop(f.u,f.v,'Suppressed','#ffb08a');f.sup=SUP.time;if(follows(f))netSend({t:'mhit',id:f.sid,n:0,sup:SUP.time});else rouse(f);if(f.kind==='player')netSend({t:'sup',to:f.pid})}}}shots=shots.filter(s=>s.left>0);
  for(const p of piles)p.t-=dt;charges(dt);grab(dt,h);cargo(dt,h);roomTick();piles=piles.filter(p=>p.t>0);body();for(const p of pops){p.a-=dt;if(p.z)p.z+=26*dt}pops=pops.filter(p=>p.a>0);
  if((P.saved=(P.saved||0)+dt)>2){P.saved=0;sack.hp=Math.round(P.hp);sack.sh=Math.round(P.sh);keep()}}
-// CARGO PODS (first test, Old Docks only), following RaidZone's airdrops: a freighter flies a route and drops several crates on
+// CARGO PODS (first test, over the Old Docks: any map with FREIGHT routes), following RaidZone's airdrops: a freighter flies a route and drops several crates on
 // parachutes. Watch where it is heading and get there first. A crate is marked once it is out, comes down slowly, and the first
 // one to open it gets it. Strays stand in for other players. All times and loot are test numbers
-const PODS={first:15,every:240,lead:420,speed:55,fall:18,open:5,stays:150,z:95,routes:[[[300,290],[700,300],[1300,500]],[[240,950],[800,950],[1240,760]]]};
+const PODS={first:15,every:240,lead:420,speed:55,fall:18,open:5,stays:150,z:95,routes:typeof FREIGHT==='undefined'?[]:FREIGHT};
 let ship=null,pods=[],podWait=PODS.first;
 function flight(){const r=PODS.routes[Math.random()*PODS.routes.length|0],way=(Math.random()<.5?[...r].reverse():r).map(q=>openSpot(...q)),[a,b]=way,m=Math.hypot(a[0]-b[0],a[1]-b[1]),from=[a[0]+(a[0]-b[0])/m*PODS.lead,a[1]+(a[1]-b[1])/m*PODS.lead],z=way[way.length-1],y=way[way.length-2],n=Math.hypot(z[0]-y[0],z[1]-y[1]);
  ship={u:from[0],v:from[1],way:[...way,[z[0]+(z[0]-y[0])/n*PODS.lead,z[1]+(z[1]-y[1])/n*PODS.lead]],i:0,drops:way.length};snd('zap');toast('A freighter is coming in. Watch where it flies','#ffce78')}
 function release(u,v){pods.push({u,v,fall:PODS.fall,open:0,left:PODS.stays});snd('grab');toast('Crate away','#ffce78');['stray','runner'].forEach((k,i)=>{const a=i*3.14+Math.random()*2,[x,y]=openSpot(u+Math.cos(a)*190,v+Math.sin(a)*190);spawn(k,2,x,y);const f=foes[foes.length-1],[p,q]=openSpot(u+Math.cos(a)*40,v+Math.sin(a)*40);f.hu=p;f.hv=q;f.pod=1})}
-function cargo(dt,h){if(AREA!=='docks')return;foes=foes.filter(f=>!(f.pod&&f.dead&&f.gone<=0));
+function cargo(dt,h){if(!PODS.routes.length)return;foes=foes.filter(f=>!(f.pod&&f.dead&&f.gone<=0));
  if(!ship&&!pods.length&&(podWait-=dt)<=0){podWait=PODS.every;flight()}
  if(ship){let go=PODS.speed*dt;while(ship&&go>0){const[u,v]=ship.way[ship.i],d=Math.hypot(u-ship.u,v-ship.v);if(d>go){ship.u+=(u-ship.u)/d*go;ship.v+=(v-ship.v)/d*go;go=0}else{ship.u=u;ship.v=v;go-=d;if(ship.i<ship.drops)release(u,v);if(++ship.i>=ship.way.length)ship=null}}}
  const hit=P.hurt!==P.podHurt;P.podHurt=P.hurt;
@@ -589,9 +591,9 @@ function podTag(at,k,d,h){const wide=ov.width>ov.height;og.textAlign='center';og
   if(p.open>0){const[a,b]=at(h[0],h[1],64),w=44*k;og.fillStyle='#0b090e';og.fillRect(a-w/2-k,b-k,w+2*k,6*k);og.fillStyle='#ffc861';og.fillRect(a-w/2,b,w*p.open/PODS.open,4*k);og.strokeStyle='#0b090e';og.strokeText('Opening crate',a,b-4*k);og.fillStyle='#fff';og.fillText('Opening crate',a,b-4*k)}})}
 // THE GREEN CARD ROOM. A green keycard opens it and is used up. It resets 15 minutes after it is opened. Loot is a test list:
 // one low tier weapon, one gear piece, research supply, and a chance of a blue card from the closet
-const RESET=900e3;let room=null;
+const RESET=900e3,[RMU,RMV]=typeof ROOM==='undefined'?[0,0]:ROOM.o,RDOOR=[436+RMU,206+RMV];let room=null;
 function roomSet(){const d=ROOM.door;if(!room){room={until:0,cv:null};const blank=document.createElement('canvas');blank.width=blank.height=1;room.blank=blank;
-  const lock={kind:'lock',u:436,v:206,u0:408,v0:202,u1:464,v1:210,empty:0};room.lock=lock;room.boxes=ROOM.boxes.map(([what,u,v])=>({kind:'stash',what,u,v,u0:u-9,v0:v-9,u1:u+9,v1:v+9,empty:0}));spots.push(lock,...room.boxes);
+  const lock={kind:'lock',u:RDOOR[0],v:RDOOR[1],u0:408+RMU,v0:202+RMV,u1:464+RMU,v1:210+RMV,empty:0};room.lock=lock;room.boxes=ROOM.boxes.map(([what,u,v])=>({kind:'stash',what,u,v,u0:u-9,v0:v-9,u1:u+9,v1:v+9,empty:0}));spots.push(lock,...room.boxes);
   if(!sack.roomGift){sack.roomGift=1;sack.cards.green++;toast('Test: here is one green keycard',CARDC.green);keep()}}
  room.until=0;room.lock.empty=0;for(const b of room.boxes)b.empty=0;d.open=false;if(room.cv)d.cv=room.cv;if(!WALLS.includes(d))WALLS.push(d);
  foes=foes.filter(f=>!f.room);for(const[k,u,v]of ROOM.mobs){spawn(k,1,u,v);foes[foes.length-1].room=1}}
@@ -601,11 +603,11 @@ function roomTake(s){const d=ROOM.door;
  if(s.what==='weapon')gain({gear:pick(true),scrap:3+(Math.random()*4|0)});else if(s.what==='gear')gain({gear:pick(false),chips:2+(Math.random()*2|0)});
  else{gain({research:3,data:3});if(Math.random()<.25){sack.cards.blue++;toast('Blue keycard!',CARDC.blue);keep()}}}
 function roomTick(){if(typeof ROOM==='undefined'||!window.ready)return;if(!room)roomSet();const[u,v]=hu();window.inRoom=ROOM.floor.some(([a,b,c,d])=>u>a&&u<c&&v>b&&v<d);
- foes=foes.filter(f=>!(f.room&&f.dead&&f.gone<=0));if(room.until&&Date.now()>room.until&&!window.inRoom&&dT([u,v],[436,206])>3)roomSet()}
+ foes=foes.filter(f=>!(f.room&&f.dead&&f.gone<=0));if(room.until&&Date.now()>room.until&&!window.inRoom&&dT([u,v],RDOOR)>3)roomSet()}
 function drawRoom(cx,cy){if(typeof ROOM==='undefined'||!room)return;const P2=(u,v)=>[X(u,v)-cx,Y(u,v)-cy],quad=(c,a,b,d,e,col)=>{c.fillStyle=col;c.beginPath();c.moveTo(...P2(a,b));c.lineTo(...P2(d,b));c.lineTo(...P2(d,e));c.lineTo(...P2(a,e));c.fill()};
- for(const r of ROOM.floor)quad(g,...r,'#35313d');for(let u=360;u<522;u+=32)quad(g,u,58,u+1,202,'#2a2731');quad(g,408,210,464,222,'#58d07a55');
+ for(const r of ROOM.floor)quad(g,...r,'#35313d');for(let u=360;u<522;u+=32)quad(g,u+RMU,58+RMV,u+RMU+1,202+RMV,'#2a2731');quad(g,408+RMU,210+RMV,464+RMU,222+RMV,'#58d07a55');
  for(const b of room.boxes){const x=X(b.u,b.v)-cx|0,y=Y(b.u,b.v)-cy|0,open=b.empty>0;g.fillStyle='#0007';ell(g,x,y,13,.45);for(const c of night?[g,eg]:[g]){const q=(a,e,w,h,col)=>{c.fillStyle=col;c.fillRect(x+a,y+e,w,h)};q(-12,-17,24,20,'#0b090e');q(-10,-15,20,16,open?'#4a4652':'#6b7a5a');q(-10,-15,20,4,open?'#2b2833':'#8a9a70');if(!open){q(-2,-11,4,5,'#ffce78')}}}}
-function roomTag(at,d,h){if(typeof ROOM==='undefined'||!room||dT(h,[436,206])>6||window.inRoom)return;const[x,y]=at(436,206,62),s=Math.max(0,(room.until-Date.now())/1000|0),t=room.until?`Resets in ${s/60|0}:${String(s%60).padStart(2,'0')}`:`Locked · green keycard (you have ${sack.cards.green})`;
+function roomTag(at,d,h){if(typeof ROOM==='undefined'||!room||dT(h,RDOOR)>6||window.inRoom)return;const[x,y]=at(...RDOOR,62),s=Math.max(0,(room.until-Date.now())/1000|0),t=room.until?`Resets in ${s/60|0}:${String(s%60).padStart(2,'0')}`:`Locked · green keycard (you have ${sack.cards.green})`;
  og.textAlign='center';og.font=`700 ${12*d}px system-ui,sans-serif`;og.lineWidth=4*d;og.strokeStyle='#0b090e';og.strokeText(t,x,y);og.fillStyle=CARDC.green;og.fillText(t,x,y)}
 // drawing: ground marks go under people, numbers and bars on a sharp layer above
 const ov=$('ov'),og=ov.getContext('2d');

@@ -28,9 +28,9 @@ const zone=(u,v)=>danger(u,v)?'Back alley · mob area':u>=0&&u<440&&v>=0&&v<440?
 const CABLES=[[[-73,20,200],[63,-60,200],18],[[190,-60,196],[278,-60,196],10],[[405,-60,190],[555,50,190],14],[[520,352,70],[664,352,70],12],[[520,488,70],[664,352,70],14]];
 const HOLO=[[532,350,92,70,40,1,0],[455,30,96,58,38,0,1],[-222,120,92,54,36,1,2]];
 const STEAM=[[-100,120],[200,-240],[500,-300],[330,560],[660,180],[-340,-60],[-300,255]];
-const COUNT=[3,3,1,1,1,1,1,1,1,1,0,1,2,1],START=location.hash==='#docks'?[-395,223]:location.hash==='#home'?[600,112]:[220,120],SPOTS=[{kind:'bench',u:-64,v:426},{kind:'locker',u:618,v:86}];
+const COUNT=[3,3,1,1,1,1,1,1,1,1,0,1,2,1],START=location.hash==='#docks'?[-395,223]:location.hash==='#alleys'?[835,223]:location.hash==='#market'?[220,695]:location.hash==='#home'?[600,112]:[220,120],SPOTS=[{kind:'bench',u:-64,v:426},{kind:'locker',u:618,v:86}];
 const water=()=>false,backlit=b=>b.v1===-346?1:b.u1===-456?2:0,doored=b=>b.v1>-60&&b.u1>-80&&b.v1<740&&b.u1<900,TRAFFIC=1,ODDS=[.5,.07];
-const EXITS=[{at:(u,v)=>u<-430&&v>164&&v<282,to:'docks.html'}];
+const EXITS=[{at:(u,v)=>u<-430&&v>164&&v<282,to:'zone.html#docks'},{at:(u,v)=>u>870&&v>164&&v<282,to:'zone.html#alleys'},{at:(u,v)=>v>730&&u>160&&u<280,to:'zone.html#market'}];
 // [kind, level, u, v, only at night]
 const CAMPS=[['stray',1,60,-290],['stray',1,110,-300],['stray',1,84,-268],['stray',2,400,-290],['stray',2,440,-300],['runner',2,470,-272],['stray',1,-360,-120],['stray',1,-372,-60],['stray',2,780,-30],['stray',2,792,20],
  ['runner',2,-120,-288,1],['stray',2,-160,-300,1],['stray',3,650,-292,1],['runner',3,690,-300,1],['runner',2,-350,40,1],['runner',3,770,70,1]];
