@@ -20,6 +20,7 @@ scene.background=new THREE.Color('#14121a');
 const amb=new THREE.AmbientLight(),moon=new THREE.DirectionalLight();scene.add(amb,moon,moon.target);
 moon.castShadow=true;moon.shadow.mapSize.set(2048,2048);Object.assign(moon.shadow.camera,{left:-600,right:600,top:600,bottom:-600,near:1,far:3000});moon.shadow.bias=-.0006;moon.shadow.normalBias=.8;
 
+const EXT=window.NRX||null; // a test page (the cutter) plugs in here; the plain 3D test has nothing plugged in
 let night=true,near=false,K=3,vw=1,vh=1,M,A,IMG={};
 function size(){const d=devicePixelRatio||1,w=innerWidth*d,h=innerHeight*d,n=Math.max(1,Math.round(Math.min(w,h)/390));K=near?n+1:n; // the same two locked views as the game
   vw=Math.ceil(w/K);vh=Math.ceil(h/K);renderer.setSize(vw,vh,false);effects.size(vw,vh);const c=$('c');c.style.width=vw*K/d+'px';c.style.height=vh*K/d+'px';
@@ -113,7 +114,7 @@ function posts(){M.lamps.forEach(lamp);mesh(mergeGeometries(poles),new THREE.Mes
 const rgb=s=>new THREE.Color(`rgb(${s})`);
 let you,pick=[];
 function lights(){for(let i=0;i<18;i++){const l=new THREE.PointLight(0xffffff,0,260,1.7);scene.add(l);pool.push(l)}you=new THREE.PointLight('#ffd9a0',0,190,1.6);scene.add(you)}
-function mood(){for(const c of clutter)if(c.o.material.emissiveMap)c.o.material.emissiveIntensity=night?.7:.05;for(const c of parked)if(c.material.emissiveMap)c.material.emissiveIntensity=night?.8:.05;$('day').textContent=night?'Day':'Night';amb.color.set(night?'#8f8cc4':'#f2eee6');amb.intensity=night?1.6:2.2;moon.color.set(night?'#9db4ff':'#fff0d8');moon.intensity=night?.9:1.7;
+function mood(){for(const c of clutter)if(c.o.material.emissiveMap)c.o.material.emissiveIntensity=night?.7:.05;for(const c of parked)if(c.material.emissiveMap)c.material.emissiveIntensity=night?.8:.05;if($('day'))$('day').textContent=night?'Day':'Night';amb.color.set(night?'#8f8cc4':'#f2eee6');amb.intensity=night?1.6:2.2;moon.color.set(night?'#9db4ff':'#fff0d8');moon.intensity=night?.9:1.7;
   for(const b of blocks)for(const m of b.mats)if(m.emissiveMap)m.emissiveIntensity=night?.85:.12;bulbGlow.color.setRGB(night?1.25:1,night?1:.79,night?.5:.38)}
 
 // PLAY: the game's joystick, speeds and walls
@@ -132,23 +133,24 @@ function walk(dt){for(const p of people){if(!p.path)continue;p.go=false;if(p.res
   if(m<3){const n=p.path.length;if(n>2)p.i=(p.i+1)%n;else p.i=1-p.i;if(Math.random()<.35)p.rest=1+Math.random()*3;continue}
   p.u+=a/m*p.sp*dt;p.v+=b/m*p.sp*dt;p.dir=heading(a-b,(a+b)/2);p.t+=dt*7;p.go=true}}
 let last=0,lamps=0,fps=60,shot=null;
-function tick(now){const dt=Math.min(.05,(now-last)/1000||0);last=now;step(dt);walk(dt);
-  const[u,v]=uv(hero.x,hero.y);you.position.set(u+6,46,v+6);you.intensity=night?9000:0;
+function tick(now){let dt=Math.min(.05,(now-last)/1000||0);const real=dt;last=now;if(EXT)dt=EXT.time(dt);if(!EXT||!EXT.rooted())step(dt);walk(dt);const dim=EXT?EXT.dim:1;if(EXT){amb.intensity=1.6*dim;moon.intensity=.9*dim}
+  const[u,v]=uv(hero.x,hero.y);you.position.set(u+6,46,v+6);you.intensity=night?9000*dim:0;
   people[0].u=u;people[0].v=v;
   for(const p of people){const c=p.hero?(hero.st?1+(hero.st-1)*8+Math.floor(hero.t)%8:0):p.go?1+Math.floor(p.t)%8:0;frame(p.m,c,p.hero?hero.dir:p.dir,p.m.material.map.image.width/88,p.m.material.map.image.height/88);p.m.position.set(p.u,0,p.v);p.s.position.set(p.u,.7,p.v)}
+  if(EXT)EXT.update(dt,real,now);
   // look at the player, snapped to whole game pixels so the art does not shimmer
-  const G=M.ground,sx=Math.round(Math.max(G.x+vw/2,Math.min(G.x+G.w-vw/2,hero.x))),sy=Math.round(Math.max(M.top+vh/2,Math.min(G.y+G.h-vh/2,hero.y-34))),[cu,cv]=uv(sx,sy);cam.position.set(cu,0,cv).addScaledVector(DIR,3000);cam.lookAt(cu,0,cv);
+  const G=M.ground;let sx=Math.round(Math.max(G.x+vw/2,Math.min(G.x+G.w-vw/2,hero.x))),sy=Math.round(Math.max(M.top+vh/2,Math.min(G.y+G.h-vh/2,hero.y-34)));if(EXT)[sx,sy]=EXT.view(sx,sy,hero,cam);const[cu,cv]=uv(sx,sy);cam.position.set(cu,0,cv).addScaledVector(DIR,3000);cam.lookAt(cu,0,cv);
   if((lamps-=dt)<=0){lamps=.2;
-    const rank=s=>Math.max(Math.abs(s[0]-s[2]-sx)/(vw/2+180),Math.abs((s[0]+s[2])/2-s[1]-sy)/(vh/2+180))*(s[5]?1:1.8),want=new Set(spots.map(s=>[rank(s),s]).sort((a,b)=>a[0]-b[0]).slice(0,pool.length).map(x=>x[1]));
+    const rank=s=>Math.max(Math.abs(s[0]-s[2]-sx)/(vw/2+180),Math.abs((s[0]+s[2])/2-s[1]-sy)/(vh/2+180))*(s[5]?1:1.8),want=new Set(spots.map(s=>[rank(s),s]).sort((a,b)=>a[0]-b[0]).slice(0,EXT?EXT.lamps:pool.length).map(x=>x[1]));
     for(const l of pool)if(l.userData.s&&!want.has(l.userData.s))l.userData.leaving=true;else l.userData.leaving=false;
     const held=new Set(pool.map(l=>l.userData.s));
-    for(const s of want)if(!held.has(s)){const l=pool.find(l=>!l.userData.s);if(!l)break;l.userData={s};l.position.set(s[0],s[1],s[2]);l.color.set(s[3])}
+    for(const s of want)if(!held.has(s)){const l=pool.slice(0,EXT?EXT.lamps:pool.length).find(l=>!l.userData.s);if(!l)break;l.userData={s};l.position.set(s[0],s[1],s[2]);l.color.set(s[3])}
     moon.position.set(u-260,620,v+420);moon.target.position.set(u,0,v);renderer.shadowMap.needsUpdate=true}
-  for(const l of pool){const d=l.userData,to=d.s&&!d.leaving&&night?d.s[4]:0;l.intensity+=(to-l.intensity)*Math.min(1,dt*7);if(d.leaving&&l.intensity<200){l.userData={};l.intensity=0}}
+  for(const l of pool){const d=l.userData,to=d.s&&!d.leaving&&night?d.s[4]*dim:0;l.intensity+=(to-l.intensity)*Math.min(1,dt*7);if(d.leaving&&l.intensity<200){l.userData={};l.intensity=0}}
   // a building in front of the player turns see-through
   for(const k of blocks){const b=k.b,hx=u-v,hy=(u+v)/2,x0=b.u0-b.v1,x1=b.u1-b.v0,y0=(b.u0+b.v0)/2-k.h/HK,y1=(b.u1+b.v1)/2,cover=u<b.u1&&v<b.v1&&hx>x0-8&&hx<x1+8&&hy>y0+4&&hy-60<y1,want=cover?.28:1;
     if(Math.abs(k.fade-want)>.005){k.fade+=(want-k.fade)*.18;const clear=k.fade<.98;for(const m of k.mats){if(m.transparent!==clear){m.transparent=clear;m.depthWrite=!clear;m.needsUpdate=true}m.opacity=clear?k.fade:1}}}
-  if(fx)effects.render(scene,cam,night);else{renderer.setRenderTarget(null);renderer.render(scene,cam)}fps+=((dt?1/dt:60)-fps)*.05;requestAnimationFrame(tick)}
+  if(EXT?!EXT.low:fx)effects.render(scene,cam,night);else{renderer.setRenderTarget(null);renderer.render(scene,cam)}if(EXT)EXT.draw(cam);fps+=((dt?1/dt:60)-fps)*.05;requestAnimationFrame(tick)}
 
 async function start(){
   [M,A]=await Promise.all([load('uptown.json'),load('../look/assets4.json')]);
@@ -161,7 +163,7 @@ async function start(){
   M.paths.forEach((path,k)=>{for(let j=0;j<M.count[k];j++){n++;const i=R(k,j,1)*path.length|0,a=path[i],b=path[(i+1)%path.length],t=R(k,j,2);person(skins[n*5%skins.length],a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,{path,i:(i+1)%path.length,sp:30+R(k,j,3)*16,rest:0})}});
   M.stand.forEach(([u,v,dir],i)=>person(skins[(i*3+1)%skins.length],u,v,{dir}));
   M.cars.forEach(car);
-  mood();$('wait').remove();requestAnimationFrame(tick);window.ready=1;
+  mood();$('wait').remove();if(EXT)EXT.ready({scene,renderer,cam,M,IMG,hero,people,pool,spots,stand,blob,frame,uv,blocked,size,zoom:()=>{near=!near;size();return near},scale:()=>K});requestAnimationFrame(tick);window.ready=1;
   window.dbg={hero,fps:()=>fps,info:()=>renderer.info.render,go:(u,v)=>{hero.x=u-v;hero.y=(u+v)/2;lamps=0}}}
 
 const c=$('c'),show=(e,x,y)=>{e.style.display='block';e.style.left=x+'px';e.style.top=y+'px'};
@@ -175,7 +177,7 @@ const zoomed=()=>!!window.visualViewport&&visualViewport.scale>1.01,holdZoom=e=>
 for(const n of['gesturestart','gesturechange','dblclick'])document.addEventListener(n,holdZoom,{passive:false});
 document.addEventListener('touchmove',e=>{if(e.touches.length>1||!e.target.closest('button'))holdZoom(e)},{passive:false});
 let tap=0;document.addEventListener('touchend',e=>{const n=performance.now();if(n-tap<350){holdZoom(e);const b=e.target.closest&&e.target.closest('button');if(b)b.click()}tap=n},{passive:false});
-$('fx').onclick=()=>{fx=!fx;$('fx').textContent=fx?'Effects off':'Effects on'};
-$('day').onclick=()=>{night=!night;lamps=0;mood()};$('zoom').onclick=()=>{near=!near;$('zoom').textContent=near?'Zoom out':'Zoom in';size()};
+if(!EXT){$('fx').onclick=()=>{fx=!fx;$('fx').textContent=fx?'Effects off':'Effects on'};
+$('day').onclick=()=>{night=!night;lamps=0;mood()};$('zoom').onclick=()=>{near=!near;$('zoom').textContent=near?'Zoom out':'Zoom in';size()};}
 addEventListener('resize',()=>{if(!zoomed())size()});
 start().catch(e=>{$('wait').textContent='The 3D test could not load on this phone';console.error(e)});
