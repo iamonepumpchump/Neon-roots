@@ -6,16 +6,17 @@ button{font:600 17px system-ui,sans-serif;background:#1d1a29;color:#fff;border:1
 .play{flex:2;font-size:19px}.play:active{background:#3a2a55;border-color:#ff3ac0}.pick{flex:1}.on{background:#14603a;border-color:#3ce08a}
 #sum{margin-top:22px;color:#a9a3b8}
 </style></head><body>
+<p>The hum and the docks keep playing. Tap the same button to stop.</p>
 <div id="list"></div><p id="sum"></p>
 <script>
-const list=document.getElementById('list'),sum=document.getElementById('sum'),names={cutter:'Cutter hit',gun:'Gunshot',boom:'Explosion'};
-let picks={},now=null;try{picks=JSON.parse(localStorage.getItem('nrpick2'))||{}}catch(e){}
+const list=document.getElementById('list'),sum=document.getElementById('sum'),names={hum:'Neon sign hum',die:'Machine dying',slam:"Junk King's slam",dock:'Old Docks ambience',loot:'Rare loot find'},loops={hum:1,dock:1};
+let picks={},now=null;try{picks=JSON.parse(localStorage.getItem('nrpick3'))||{}}catch(e){}
 const show=()=>{sum.textContent=Object.keys(names).map(k=>names[k]+': '+(picks[k]||'not picked')).join(' · ')};
 for(const k in names){const h=document.createElement('h2');h.textContent=names[k];list.append(h);const picksRow=[];
- for(const v of['A','B','C']){const row=document.createElement('div');row.className='v';const a=new Audio('sounds/'+k+'-'+v.toLowerCase()+'.mp3?1');a.preload='auto';
-  const play=document.createElement('button');play.className='play';play.textContent='▶ '+v;play.onclick=()=>{if(now){now.pause();now.currentTime=0}now=a;a.currentTime=0;a.play().catch(()=>{sum.textContent='That sound did not play. Tap it again.'})};
+ for(const v of['A','B','C']){const row=document.createElement('div');row.className='v';const a=new Audio('sounds/'+k+'-'+v.toLowerCase()+'.mp3?1');a.preload='auto';a.loop=!!loops[k];
+  const play=document.createElement('button');play.className='play';play.textContent='▶ '+v;play.onclick=()=>{const was=now===a&&!a.paused;if(now){now.pause();now.currentTime=0}if(was){now=null;return}now=a;a.currentTime=0;a.play().catch(()=>{sum.textContent='That sound did not play. Tap it again.'})};
   const pick=document.createElement('button');pick.className='pick'+(picks[k]===v?' on':'');pick.textContent=picks[k]===v?'Picked':'Pick this one';picksRow.push(pick);
-  pick.onclick=()=>{picks[k]=v;try{localStorage.setItem('nrpick2',JSON.stringify(picks))}catch(e){}picksRow.forEach(b=>{b.className='pick'+(b===pick?' on':'');b.textContent=b===pick?'Picked':'Pick this one'});show()};
+  pick.onclick=()=>{picks[k]=v;try{localStorage.setItem('nrpick3',JSON.stringify(picks))}catch(e){}picksRow.forEach(b=>{b.className='pick'+(b===pick?' on':'');b.textContent=b===pick?'Picked':'Pick this one'});show()};
   row.append(play,pick);list.append(row)}}
 show();
 </script></body></html>

@@ -10,3 +10,12 @@ Raw recordings are not published with the site.
 | Explosion (ex_qubodup.ogg, preview quality, via github.com/assapir/iaf-reborn) | qubodup, https://freesound.org/people/qubodup/sounds/182429/ (checked on the page) | CC0 | explosion A C |
 | bang_01-05 (fw_*.ogg, via github.com/Taup178/Thesis_of_the_dead) | rubberduck, 25 CC0 Bang Firework SFX, https://opengameart.org/content/25-cc0-bang-firework-sfx | CC0 | explosion A B C |
 | thumps, electric buzz, echo, grit | made in code | ours | all |
+
+## Second batch (script: ../sound_make2.py)
+
+| Recording | Source | License | Used in |
+|---|---|---|---|
+| metal hit / hit floor / dragged / spinning / clang / latch / case, anvil hit, metal switch, chain, chain basket falling, rope tighten, chair squeak, wood bark friction, water rocks, ocean waves, ventilation hum, air duster, plastic grinding, ding, glass ding, garbage pile, crashing through debris | FilmCow Royalty Free SFX | as above | slam, die, dock, loot, hum B |
+| gull_1, gull_2 (sea-gull-1/2.wav via github.com/Lattymoy/daggerfall-js-source) | Rango Mango, https://opengameart.org/content/solo-seagull-sound-effects | CC0 (per that project's source list) | dock A B C |
+| Mossberg N_26P shot | Free Firearm Sound Library | CC0 | slam C |
+| hums, zaps, servo whines, crane motor, plucked string, shimmer | made in code | ours | all |
