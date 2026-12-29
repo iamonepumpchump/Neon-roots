@@ -46,19 +46,19 @@ export function createEngine(){
   room('street');
   let live=[];const lastPick={};
   function duck(depth=.3,hold=.5){const t=C.currentTime;for(const g of Object.values(duckers)){g.gain.cancelScheduledValues(t);g.gain.setTargetAtTime(depth,t,.02);g.gain.setTargetAtTime(1,t+hold,.3)}}
-  function play(name,bufs,{bus:to='effects',priority=1,at=null,vol=1,ducks=false}={}){
+  function play(name,bufs,{bus:to='effects',priority=1,at=null,vol=1,ducks=false,rate=1,delay=0}={}){
     if(at&&at.gain<=.01)return false;
-    if(C.state!=='running'){if(!at)C.resume().then(()=>{if(C.state==='running')play(name,bufs,{bus:to,priority,at,vol,ducks})});return false}   // first tap on a phone
+    if(C.state!=='running'){const asked=performance.now();if(!at)C.resume().then(()=>{if(C.state==='running'&&performance.now()-asked<250)play(name,bufs,{bus:to,priority,at,vol,ducks,rate,delay})});return false}   // first tap on a phone
     if(live.length>=MAX){const low=live.reduce((a,b)=>b.priority<a.priority?b:a);if(low.priority>priority)return false;low.stop()}
     let i=Math.random()*bufs.length|0;if(bufs.length>1&&i===lastPick[name])i=(i+1)%bufs.length;lastPick[name]=i;
-    const s=C.createBufferSource(),g=C.createGain(),t=C.currentTime;s.buffer=bufs[i];s.playbackRate.value=.96+Math.random()*.08;
+    const s=C.createBufferSource(),g=C.createGain(),t=C.currentTime;s.buffer=bufs[i];s.playbackRate.value=rate*(.96+Math.random()*.08);
     g.gain.value=vol*(.9+Math.random()*.2)*(at?at.gain:1);let tail=s;
     if(at){const f=C.createBiquadFilter();f.type='lowpass';f.frequency.value=at.cut;tail.connect(f);tail=f;
       if(C.createStereoPanner){const p=C.createStereoPanner();p.pan.value=at.pan;tail.connect(p);tail=p}}
     tail.connect(g);g.connect(bus[to]);if(to==='effects')g.connect(verb);
     const v={priority,stop(){live=live.filter(x=>x!==v);g.gain.setTargetAtTime(0,C.currentTime,.008);s.stop(C.currentTime+.04)}};
-    live.push(v);s.onended=()=>{live=live.filter(x=>x!==v);g.disconnect()};s.start(t);
-    if(ducks)duck();return true}
-  return{C,bus,play,room,duck,count:()=>live.length,
+    live.push(v);s.onended=()=>{live=live.filter(x=>x!==v);g.disconnect()};s.start(t+delay);
+    if(ducks)duck();return v}
+  return{C,bus,play,room,duck,stopAll(){for(const v of[...live])v.stop()},count:()=>live.length,
     volume(k,v){bus[k].gain.setTargetAtTime(v,C.currentTime,.03)},
     wake(){try{if(navigator.audioSession)navigator.audioSession.type='ambient'}catch(e){}if(C.state!=='running')C.resume()}}}
