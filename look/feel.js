@@ -7,6 +7,7 @@ function rig(C){const out=C.createDynamicsCompressor();out.threshold.value=-14;o
 function tone(S,t,type,f0,f1,len,v){const o=S.C.createOscillator(),a=S.C.createGain();o.type=type;o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(Math.max(20,f1),t+len);a.gain.setValueAtTime(v,t);a.gain.exponentialRampToValueAtTime(.001,t+len);o.connect(a);a.connect(S.out);o.start(t);o.stop(t+len+.02)}
 function hiss(S,t,type,f0,f1,len,v,q=1){const o=S.C.createBufferSource(),b=S.C.createBiquadFilter(),a=S.C.createGain();o.buffer=S.noise;b.type=type;b.Q.value=q;b.frequency.setValueAtTime(f0,t);b.frequency.exponentialRampToValueAtTime(Math.max(30,f1),t+len);a.gain.setValueAtTime(v,t);a.gain.exponentialRampToValueAtTime(.001,t+len);o.connect(b);b.connect(a);a.connect(S.out);o.start(t,Math.random()*.2);o.stop(t+len+.02)}
 const VOICES={
+ charge:(S,t)=>{tone(S,t,'sawtooth',70,240,.9,.22);tone(S,t,'sine',45,120,1,.5)},
  swing:(S,t,r)=>hiss(S,t,'bandpass',700*r,2400*r,.12,1.5,.8),
  swingBig:(S,t,r)=>hiss(S,t,'bandpass',350*r,1700*r,.18,1.9,.7),
  hit:(S,t,r)=>{tone(S,t,'sine',190*r,55,.11,.9);hiss(S,t,'lowpass',2600*r,300,.07,.7);hiss(S,t,'highpass',3000,5000,.025,.35)},

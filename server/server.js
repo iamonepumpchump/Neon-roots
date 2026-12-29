@@ -23,7 +23,7 @@ wss.on('connection',c=>{if(wss.clients.size>MAX)return c.close(1013,'full');c.id
     if(m.t==='take'){const b=bags.find(b=>b.id===m.id);if(b&&live(c)&&!c.s.dn&&b.a===c.s.a&&Math.hypot(b.u-c.s.u,b.v-c.s.v)<3*T){bags=bags.filter(x=>x!==b);send(c,{t:'loot',m:b.m,gear:b.gear,cards:b.cards})}return}
     // shared mobs: one phone in each area (the host) runs them and tells the rest where they are
     if(m.t==='mobs'){if(c.host&&live(c)&&Array.isArray(m.l)){const l=m.l.slice(0,200).filter(e=>Array.isArray(e)&&e.length===9&&e.every(Number.isFinite));for(const p of wss.clients)if(p!==c&&live(p)&&p.s.a===c.s.a)send(p,{t:'mobs',l})}return}
-    if(m.t==='areas'){if(c.host&&live(c)&&Array.isArray(m.l)){const l=m.l.slice(0,12).filter(e=>Array.isArray(e)&&e.length===6&&e.every(Number.isFinite)&&e[2]<=4&&e[3]<=3&&e[4]<=80);for(const p of wss.clients)if(p!==c&&live(p)&&p.s.a===c.s.a)send(p,{t:'areas',l})}return}
+    if(m.t==='areas'){if(c.host&&live(c)&&Array.isArray(m.l)){const l=m.l.slice(0,12).filter(e=>Array.isArray(e)&&(e.length===6||e.length===7)&&e.every(Number.isFinite)&&e[2]<=4&&e[3]<=3&&e[4]<=80);for(const p of wss.clients)if(p!==c&&live(p)&&p.s.a===c.s.a)send(p,{t:'areas',l})}return}
     if(m.t==='mhit'&&live(c)&&c.s.a===WORLD){const n=int(m.n,0,200);if(c.spent+n<=600&&!c.s.dn&&world.near(int(m.id,0,199),c.s.u,c.s.v)){c.spent+=n;world.hit({id:int(m.id,0,199),n,stun:num(m.stun,0,3),slow:num(m.slow,0,5),sup:num(m.sup,0,2),pull:m.pull?1:0},[c.s.u,c.s.v])}return}
     if(m.t==='mhit'){const h=live(c)&&hostOf(c.s.a),n=int(m.n,0,200);if(h&&h!==c&&c.spent+n<=600){c.spent+=n;send(h,{t:'mhit',id:int(m.id,0,199),n,stun:num(m.stun,0,3),slow:num(m.slow,0,5)})}return}
     const o=find(m.to);

@@ -15,7 +15,7 @@ function world(){
   function rouse(f){f.mad=1;if(!D.kinds[f.kind].calm)for(const o of foes)if(!o.dead&&!D.kinds[o.kind].calm&&dT([o.u,o.v],[f.u,f.v])<4)o.mad=1}
   // how close a player can get before being noticed: quieter walking or with the light off, and much closer from behind cover. Bosses always see
   function notice(f,k,p){if(k.boss)return k.see;const r=k.see*(p.hide??1);if(!p.cover)return r;const d=Math.hypot(f.u-p.u,f.v-p.v)||1;return((f.u-p.u)*p.cover[0]+(f.v-p.v)*p.cover[1])/d>.35?Math.min(2,r):r}
-  function fall(f){const k=D.kinds[f.kind];f.hp=0;f.dead=k.boss?600:k.elite?180:90;f.mad=f.go=f.wind=0}
+  function fall(f){const k=D.kinds[f.kind];f.cast=0;f.hp=0;f.dead=k.boss?600:k.elite?180:90;f.mad=f.go=f.wind=0}
   // a player's hit, stun or slow. from = where that player stands, for the push back
   function hit(m,from){const f=foes[m.id];if(!f||f.dead)return;const k=D.kinds[f.kind];rouse(f);
     if(m.stun)f.stun=Math.max(f.stun,m.stun*(k.elite?.5:1));if(m.slow)f.slow=Math.max(f.slow,m.slow);if(m.sup)f.sup=m.sup;
@@ -28,13 +28,15 @@ function world(){
     else if(k.atk==='line'){const e=d*T||1;for(let i=1;i<=4;i++)add(f.u+(x-f.u)/e*i*2*T,f.v+(y-f.v)/e*i*2*T,1.2,.9+i*.2,50)}
     else if(k.atk==='ring'){for(let i=0;i<6;i++)add(x+Math.cos(ang(i))*2.3*T,y+Math.sin(ang(i))*2.3*T,1.1,1.4,45);add(f.u,f.v,1.6,1.4,45)}
     else{add(x,y,1.2,1.2,40);for(let i=0;i<4;i++)add(x+(Math.random()*6-3)*T,y+(Math.random()*6-3)*T,1.2,1.3+i*.15,40)}
+    // the wind-up: a boss plants itself until its first circle goes off
+    if(k.boss)f.cast=Math.min(...l.map(a=>a[3]));
     areas.push(...l)}
   // players: [{id,u,v,dn,hid}]. Those in the safe zone, down or looking away are left alone
   function step(dt,players){const prey=players.filter(p=>!p.dn&&!p.hid&&danger(p.u,p.v));
     for(const f of foes){const k=D.kinds[f.kind];
       if(f.shove>.3&&!f.dead){const s=f.shove*Math.min(1,dt*16);f.shove-=s;slide(f,f.way[0]*s,f.way[1]*s,air(f))}
-      if(f.dead){f.dead-=dt;if(f.dead<=0){if(players.some(p=>dT([p.u,p.v],[f.hu,f.hv])<6))f.dead=2;else{f.dead=0;f.hp=f.max;f.u=f.hu;f.v=f.hv;f.mad=f.stun=f.slow=f.shove=f.rush=0;delete f.zt}}continue}
-      f.go=0;f.slow-=dt;f.lunge-=dt;if(f.stun>0){f.stun-=dt;continue}if(f.rush){f.go=1;f.wind=0;if((f.rush.w-=dt)<=0){const r=f.rush,s=Math.min(r.left,14*T*dt),u=f.u+r.a*s,v=f.v+r.b*s;r.left-=s;if(mobFree(u,v)){f.u=u;f.v=v}else r.left=0;if(r.left<=0)f.rush=0}continue}f.sup-=dt;f.cd-=dt*(f.sup>0?.5:1);
+      if(f.dead){f.dead-=dt;if(f.dead<=0){if(players.some(p=>dT([p.u,p.v],[f.hu,f.hv])<6))f.dead=2;else{f.dead=0;f.hp=f.max;f.u=f.hu;f.v=f.hv;f.mad=f.stun=f.slow=f.shove=f.rush=f.cast=0;delete f.zt}}continue}
+      f.go=0;f.slow-=dt;f.lunge-=dt;if(f.cast>0)f.cast-=dt;if(f.stun>0){f.stun-=dt;continue}if(f.rush){f.go=1;f.wind=0;if((f.rush.w-=dt)<=0){const r=f.rush,s=Math.min(r.left,14*T*dt),u=f.u+r.a*s,v=f.v+r.b*s;r.left-=s;if(mobFree(u,v)){f.u=u;f.v=v}else r.left=0;if(r.left<=0)f.rush=0}continue}if(f.cast>0){f.wind=0;f.zt-=dt;f.cd-=dt;continue}f.sup-=dt;f.cd-=dt*(f.sup>0?.5:1);
       let who=null,d=1e9;for(const p of prey){const q=dT([p.u,p.v],[f.u,f.v]);if(q<d){d=q;who=p}}
       const th=who&&[who.u,who.v],far=dT([f.u,f.v],[f.hu,f.hv]);
       if(!f.mad&&!k.calm&&who&&d<k.see&&(f.look=(f.look||0)-dt)<=0){f.look=.2;if(prey.some(p=>dT([p.u,p.v],[f.u,f.v])<notice(f,k,p)&&sees([f.u,f.v],[p.u,p.v])))rouse(f)}
@@ -43,7 +45,7 @@ function world(){
       if(f.mad){const e=d*T||1,du=(th[0]-f.u)/e,dv=(th[1]-f.v)/e;f.dir=heading(du-dv,(du+dv)/2);const eye=!k.shoots||sees([f.u,f.v],th);
         if(d>k.reach-.15||!eye){let a=0,b=0;for(const o of foes)if(o!==f&&!o.dead){const q=Math.hypot(f.u-o.u,f.v-o.v);if(q<20&&q>0){a+=(f.u-o.u)/q*.7;b+=(f.v-o.v)/q*.7}}const m=Math.hypot(du+a,dv+b)||1;slide(f,(du+a)/m*sp,(dv+b)/m*sp,air(f));f.go=1}
         if(k.atk)bossAttack(f,k,th,d,dt);
-        if(d<=k.reach&&f.cd<=0&&eye){f.wind+=dt;if(f.wind>k.wind){f.wind=0;f.cd=k.elite?1.6:k.shoots?1.8:1.1;f.lunge=.2;hits.push({to:who.id,n:f.dmg,u:Math.round(f.u),v:Math.round(f.v),sh:k.shoots?1:0})}}else f.wind=0}
+        if(d<=k.reach&&f.cd<=0&&eye&&!(f.cast>0)){f.wind+=dt;if(f.wind>k.wind){f.wind=0;f.cd=k.elite?1.6:k.shoots?1.8:1.1;f.lunge=.2;hits.push({to:who.id,n:f.dmg,u:Math.round(f.u),v:Math.round(f.v),sh:k.shoots?1:0})}}else f.wind=0}
       else{f.wind=0;if(far>.3){const e=far*T,du=(f.hu-f.u)/e,dv=(f.hv-f.v)/e;f.dir=heading(du-dv,(du+dv)/2);slide(f,du*sp*.8,dv*sp*.8,air(f));f.go=1;f.hp=Math.min(f.max,f.hp+f.max*.3*dt)}}}}
   // one row an enemy: the same nine numbers a phone sends, then how far into its swing it is and whether it just struck
   const row=f=>[f.sid,Math.round(f.u),Math.round(f.v),f.dir,f.go,Math.max(0,Math.round(f.hp)),f.dead?1:0,1,f.mad,Math.round(f.wind*100)/100,f.lunge>0?1:0];
