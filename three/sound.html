@@ -1,25 +1,21 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Neon Roots sound test</title>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Pick the sounds</title>
 <style>
-body{margin:0;background:#0b0a10;color:#e8e4f0;font:16px/1.4 system-ui,sans-serif;padding:14px 12px calc(40px + env(safe-area-inset-bottom));max-width:640px;margin:auto}
-h1{font-size:22px;margin:4px 0}h2{font-size:18px;color:#2ff3ff;margin:24px 0 8px;border-bottom:1px solid #2a2638}p{color:#a9a3b8;margin:6px 0}
-button,select{font:600 16px system-ui,sans-serif;background:#1d1a29;color:#fff;border:1px solid #3d3752;border-radius:10px;padding:12px}
-.card{background:#14121d;border-radius:12px;padding:10px;margin:8px 0}.big{width:100%;min-height:56px;font-size:18px}.big:active,.hot{background:#3a2a55!important;border-color:#ff3ac0!important}
-.marks{display:flex;gap:6px;margin-top:6px}.marks button{flex:1;padding:9px}.marks .on[data-m=Keep]{background:#14603a}.marks .on[data-m=Change]{background:#7a5a10}.marks .on[data-m=Redo]{background:#7c1f33}
-small{color:#8d86a0;display:block;margin-top:5px}label{display:flex;gap:10px;align-items:center;margin:8px 0}label span{width:90px}input[type=range]{flex:1;height:34px}
-canvas{width:100%;aspect-ratio:1;background:#111019;border-radius:12px;touch-action:none}.row{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.row>*{flex:1}
-.todo{color:#8d86a0;font-size:14px}
+body{margin:0 auto;max-width:560px;background:#0b0a10;color:#e8e4f0;font:16px/1.4 system-ui,sans-serif;padding:14px 12px 40px}
+h2{font-size:20px;color:#2ff3ff;margin:20px 0 8px}.v{display:flex;gap:8px;margin:8px 0}
+button{font:600 17px system-ui,sans-serif;background:#1d1a29;color:#fff;border:1px solid #3d3752;border-radius:12px;min-height:58px}
+.play{flex:2;font-size:19px}.play:active{background:#3a2a55;border-color:#ff3ac0}.pick{flex:1}.on{background:#14603a;border-color:#3ce08a}
+#sum{margin-top:22px;color:#a9a3b8}
 </style></head><body>
-<h1>Sound test</h1>
-<p>Not part of the live game. Tap any button to start the sound. No sound on iPhone? Turn the silent switch off.</p>
-<h2>Volume</h2><div id="vols"></div>
-<div class="row"><button id="duck">Music test tone, then boom</button><button id="amb">Ambience test tone</button></div>
-<h2>Walking test</h2>
-<p>Drag your character (blue). Sounds get quieter and duller far away, move left and right, and muffle behind walls.</p>
-<div class="row"><select id="room"></select><button id="walk">Start the sounds</button></div>
-<canvas id="map" width="640" height="640"></canvas><p id="where"></p>
-<h2>Sounds</h2>
-<p>These are the sounds the game makes now, plus three from the fight test. Mark each one. Each has 4 slightly different versions.</p>
-<div class="row"><button id="copy">Copy my marks</button></div>
-<div id="list"></div>
-<script type="module" src="sound.js"></script>
-</body></html>
+<div id="list"></div><p id="sum"></p>
+<script>
+const list=document.getElementById('list'),sum=document.getElementById('sum'),names={cutter:'Cutter hit',gun:'Gunshot',boom:'Explosion'};
+let picks={},now=null;try{picks=JSON.parse(localStorage.getItem('nrpick2'))||{}}catch(e){}
+const show=()=>{sum.textContent=Object.keys(names).map(k=>names[k]+': '+(picks[k]||'not picked')).join(' · ')};
+for(const k in names){const h=document.createElement('h2');h.textContent=names[k];list.append(h);const picksRow=[];
+ for(const v of['A','B','C']){const row=document.createElement('div');row.className='v';const a=new Audio('sounds/'+k+'-'+v.toLowerCase()+'.mp3?1');a.preload='auto';
+  const play=document.createElement('button');play.className='play';play.textContent='▶ '+v;play.onclick=()=>{if(now){now.pause();now.currentTime=0}now=a;a.currentTime=0;a.play().catch(()=>{sum.textContent='That sound did not play. Tap it again.'})};
+  const pick=document.createElement('button');pick.className='pick'+(picks[k]===v?' on':'');pick.textContent=picks[k]===v?'Picked':'Pick this one';picksRow.push(pick);
+  pick.onclick=()=>{picks[k]=v;try{localStorage.setItem('nrpick2',JSON.stringify(picks))}catch(e){}picksRow.forEach(b=>{b.className='pick'+(b===pick?' on':'');b.textContent=b===pick?'Picked':'Pick this one'});show()};
+  row.append(play,pick);list.append(row)}}
+show();
+</script></body></html>
