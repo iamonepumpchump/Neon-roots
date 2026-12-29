@@ -103,7 +103,7 @@ const KIND={
   punk:{n:'Horned punk',mass:1,metal:false,radius:12,poise:0},
   crusher:{n:'Crusher loader',mass:2.6,metal:true,radius:17,poise:70,elite:true},
   junk:{n:'Junk King',mass:8,metal:true,radius:30,poise:230,boss:true,hp:900,dmg:18,sp:1.3,reach:2.1}};
-const SPOTS=[['punk',150,40],['punk',185,100],['crusher',30,170],['junk',-210,-230]],BARRELS=[[105,95],[-20,120],[175,-30]];
+const SPOTS=[['punk',150,40],['punk',185,100],['crusher',30,170],['junk',-210,-230]],BARRELS=[]; // barrels only exploded, so none: explosions are for grenades and base raids
 const sheetOf={};
 function foe(id,du,dv){const K=KIND[id],k={...(MOBS.find(m=>m.id===id)||{}),...K},img=sheetOf[id],h=img.height,fw=K.boss?img.width:64,o=api.stand(img,fw,h,h-(K.boss?2:6)),s=K.boss?1.6:K.elite?1.3:1;o.material.transparent=false;
   const f={id,k,o,s,fw,h,metal:K.metal,mass:K.mass,boss:!!K.boss,heavy:!!(K.elite||K.boss),shadow:api.blob(K.radius*.85),home:[du,dv],max:k.hp,t:rnd(0,9)};foes.push(f);return f}
@@ -156,7 +156,7 @@ function kill(f,kind,du,dv,big){f.hp=0;f.dead=.001;unwarn(f);f.charge=null;f.sta
   if(f.death==='thrown'){const s=rnd(230,300)/Math.sqrt(f.mass);f.vx=du*s;f.vy=dv*s;f.vz=rnd(250,310);f.spin=(du-dv>=0?-1:1)*rnd(11,16);if(gore===2&&!f.metal)chunks(f.u,f.v,y,9,MEAT,du,dv)}
   else if(f.death==='cut'){slice(f,du,dv);f.vx=f.vy=0}
   else{f.vx=du*(f.death==='crumple'?30:170);f.vy=dv*(f.death==='crumple'?30:170);f.spin=(du-dv>=0?-1:1)*(f.death==='crumple'?2.5:5)}
-  if(f.metal){chunks(f.u,f.v,y,18,SCRAP,du,dv,1.2);sparks(f.u,f.v,y,du,dv,30,['#ffce78','#2ff3ff','#fff'],1.5,TAU);smoke(f.u,f.v,7,16);flash(f.u,f.v,'#ffb060',20000,.35);snd('boom');jab(du,dv,11)}
+  if(f.metal){chunks(f.u,f.v,y,18,SCRAP,du,dv,1.2);sparks(f.u,f.v,y,du,dv,30,['#ffce78','#2ff3ff','#fff'],1.5,TAU);smoke(f.u,f.v,7,16);snd('crack');jab(du,dv,11)}
   else if(!gore)smoke(f.u,f.v,7,14,'#8b8390')}
 // a finishing cut: the body comes apart along the line of the blade
 const HALVES={};
@@ -213,7 +213,7 @@ function bombTick(dt){for(let i=bombs.length-1;i>=0;i--){const b=bombs[i];b.t+=d
 
 // ---------- how they move and fight ----------
 let focus=null,slow=0;
-function landBoss(f){snd('boom');snd('thud');jab(0,1,18);ring(f.u,f.v,90,'#ffb060',.45,1.2);ring(f.u,f.v,130,'#ff5a3a',.6,.8);smoke(f.u,f.v,14,24);mark(CRACK,f.u,f.v,120,'#0b090e',20);chunks(f.u,f.v,4,14,INK,0,0,1.1);
+function landBoss(f){snd('thud');jab(0,1,18);ring(f.u,f.v,90,'#ffb060',.45,1.2);ring(f.u,f.v,130,'#ff5a3a',.6,.8);smoke(f.u,f.v,14,24);mark(CRACK,f.u,f.v,120,'#0b090e',20);chunks(f.u,f.v,4,14,INK,0,0,1.1);
   if(Math.hypot(me.u-f.u,me.v-f.v)<2.4*T)hitHero(15,f,260);for(const g of foes)if(g!==f&&!g.dead&&Math.hypot(g.u-f.u,g.v-f.v)<2.4*T)strike(g,4,2,{kind:'bump',from:f,quiet:true,still:true})}
 function attackStart(f,d,du,dv){
   if(f.boss){if(f.next==='charge'&&d>2){const a=Math.atan2(dv,du);let len=0;while(len<8*T&&open(f.u+du*(len+12),f.v+dv*(len+12)))len+=8;if(len>2*T){f.wind=lane(f.u,f.v,a,len,46,f.rage?.8:1.1);snd('charge');pop(f.u,f.v,'!','#ff5a4a',true,120);f.next='slam';return}}
@@ -222,17 +222,17 @@ function attackStart(f,d,du,dv){
   const off=f.k.elite?1.3*T:Math.min(d,1)*T,r=(f.k.elite?1.5:.75)*T;f.wind=warn(f.u+du*off,f.v+dv*off,r,f.k.elite?1.15:.55);if(f.k.elite){snd('warn');pop(f.u,f.v,'!','#ff5a4a',true,96)}}
 function attackLand(f,w){
   if(w.lane){f.charge={du:Math.cos(w.a),dv:Math.sin(w.a),left:w.len,hit:false};snd('swingBig')}
-  else if(w.slam){const{u,v,r}=w;snd('boom');snd('thud');jab(0,1,16);ring(u,v,r*1.1,'#ff7a3a',.45);ring(u,v,r*.7,'#fff0c8',.3);flash(u,v,'#ff6a30',30000,.35,330);smoke(u,v,14,26);sparks(u,v,6,1,0,34,['#ffce78','#ff6a3a'],1.1,TAU);mark(CRACK,u,v,r*2,'#0b090e',16);chunks(u,v,6,18,INK,0,0,1.2);
+  else if(w.slam){const{u,v,r}=w;snd('thud');jab(0,1,16);ring(u,v,r*1.1,'#ff7a3a',.45);ring(u,v,r*.7,'#fff0c8',.3);smoke(u,v,14,26);sparks(u,v,6,1,0,34,['#ffce78','#ff6a3a'],1.1,TAU);mark(CRACK,u,v,r*2,'#0b090e',16);chunks(u,v,6,18,INK,0,0,1.2);
     if(Math.hypot(me.u-u,me.v-v)<=r+4)hitHero(70,f,340);for(const g of foes)if(g!==f&&!g.dead&&Math.hypot(g.u-u,g.v-v)<=r)strike(g,12,3,{kind:'blast',from:{u,v},quiet:true,still:true});for(const b of barrels)if(!b.gone&&Math.hypot(b.u-u,b.v-v)<=r)light(b,.3)}
   else{if(Math.hypot(me.u-w.u,me.v-w.v)<=w.r+4)hitHero(f.k.elite?45:f.k.dmg,f);
     if(f.k.elite){snd('thud');jab(0,1,8);ring(w.u,w.v,w.r*1.15,'#ff7a3a',.4);flash(w.u,w.v,'#ff6a30',26000,.3);smoke(w.u,w.v,9,22);mark(CRACK,w.u,w.v,w.r*1.7,'#0b090e',9);chunks(w.u,w.v,5,8,INK);for(const g of foes)if(g!==f&&!g.dead&&!g.heavy&&Math.hypot(g.u-w.u,g.v-w.v)<=w.r)strike(g,8,2,{kind:'bump',from:f,quiet:true,still:true})}
     else{snd('swing');slashArc(f.u,f.v,Math.atan2(w.v-f.v,w.u-f.u)-1,2,26,.18,{color:'#ff5a3a',k:1.2});f.vx+=(w.u-f.u)*6;f.vy+=(w.v-f.v)*6}}
   f.cd=f.boss?(f.rage?1.4:2.4):f.k.elite?2.6:rnd(1.3,2)}
 function deadTick(f,dt){f.dead+=vis;const t=f.dead;
-  if(f.death==='boss'){ // shudders, pops, then goes up all at once
+  if(f.death==='boss'){ // shudders, sparks, then falls to pieces
     f.o.position.set(f.u+rnd(-3,3),0,f.v+rnd(-3,3));f.o.material.emissive.setRGB((t*10|0)%2?.3:.05,.05,0);
-    if(t<2&&(f.next-=vis)<=0){f.next=.09+Math.max(0,.2-t*.09);const u=f.u+rnd(-26,26),v=f.v+rnd(-26,26),y=rnd(12,66);burst(u,v,rnd(30,56),true);flash(u,v,'#ffb060',17000,.2);sparks(u,v,y,1,0,14,FIRE,1.2,TAU);chunks(u,v,y,3,SCRAP);snd('metal');snd('crack');jab(rnd(-1,1),rnd(-1,1),7)}
-    if(t>=2&&f.o.visible){f.o.visible=f.shadow.visible=false;boom(f.u,f.v,3*T,30);chunks(f.u,f.v,40,44,SCRAP,0,0,1.7);if(gore)mark(POOL,f.u,f.v,110,'#0d0c10',22,.8,2.5);loot(f.u,f.v);pushTo=1;focus=null}
+    if(t<2&&(f.next-=vis)<=0){f.next=.09+Math.max(0,.2-t*.09);const u=f.u+rnd(-26,26),v=f.v+rnd(-26,26),y=rnd(12,66);sparks(u,v,y,1,0,14,['#ffce78','#2ff3ff','#fff'],1.2,TAU);chunks(u,v,y,3,SCRAP);snd('metal');snd('crack');jab(rnd(-1,1),rnd(-1,1),7)}
+    if(t>=2&&f.o.visible){f.o.visible=f.shadow.visible=false;snd('thud');snd('crack');jab(0,1,16);ring(f.u,f.v,90,'#c9b8a0',.5,1);smoke(f.u,f.v,18,26);sparks(f.u,f.v,30,1,0,40,['#ffce78','#2ff3ff','#fff'],1.3,TAU);chunks(f.u,f.v,40,44,SCRAP,0,0,1.7);if(gore)mark(POOL,f.u,f.v,110,'#0d0c10',22,.8,2.5);loot(f.u,f.v);pushTo=1;focus=null}
     if(t>9)place(f);return}
   if(f.death==='cut'){const[a,b]=f.halves||[];if(a){const q=Math.min(1,t/.7),e=q*q,s=(f.cut[0]-f.cut[1]>=0?1:-1),mid=f.h*f.s*.4;
       posed(a,f.u+f.cut[0]*26*q,f.v+f.cut[1]*26*q,Math.max(-mid*.9,Math.sin(q*Math.PI)*12-e*mid*.9),-s*e*1.5,mid);posed(b,f.u,f.v,0,s*Math.max(0,q-.45)*2.6,mid*.3);
