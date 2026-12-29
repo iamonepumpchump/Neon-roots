@@ -123,17 +123,21 @@ function blocked(x,y){const[u,v]=uv(x,y),L=M.limit;if(u<L.u0||u>L.u1||v<L.v0||v>
   return M.buildings.some(b=>u>b.u0-9&&u<b.u1+9&&v>b.v0-9&&v<b.v1+9)||M.lamps.some(l=>Math.abs(u-l[0])<8&&Math.abs(v-l[1])<8)||M.props.some(p=>Math.abs(u-p.u)<p.r+5&&Math.abs(v-p.v)<p.r+5)||M.cars.some(({box:b})=>u>b[0]-5&&u<b[2]+5&&v>b[1]-5&&v<b[3]+5)}
 function step(dt){let x=0,y=0,m=0;if(st){x=st.dx;y=st.dy;m=Math.hypot(x,y)}
   const k=keys,kx=(k.d||k.arrowright?1:0)-(k.a||k.arrowleft?1:0),ky=(k.s||k.arrowdown?1:0)-(k.w||k.arrowup?1:0);if(kx||ky){x=kx;y=ky;m=k.shift?1:.5}
-  if(m<.15){hero.st=0;hero.t=0;return}const r=m>.72?2:1;hero.st=r;const a=Math.atan2(y,x);hero.dir=((2-Math.round(a/(Math.PI/4)))%8+8)%8;
-  const sp=r===2?125:56,nx=Math.cos(a)*sp*dt,ny=Math.sin(a)*sp*.62*dt;
+  const go=m>=.15,r=m>.72?2:1,a=Math.atan2(y,x),sp=r===2?125:56;if(go)hero.dir=((2-Math.round(a/(Math.PI/4)))%8+8)%8;
+  let vx=go?Math.cos(a)*sp:0,vy=go?Math.sin(a)*sp:0;
+  // on the fight page he picks up speed and settles, a tenth of a second each way
+  if(EXT){const k=Math.min(1,dt*(go?16:22));vx=hero.vx=(hero.vx||0)+(vx-(hero.vx||0))*k;vy=hero.vy=(hero.vy||0)+(vy-(hero.vy||0))*k}
+  const now=Math.hypot(vx,vy);if(now<(go?1:12)){hero.st=0;hero.t=0;hero.vx=hero.vy=0;return}hero.st=go?r:now>80?2:1;
+  const nx=vx*dt,ny=vy*.62*dt;
   if(!blocked(hero.x+nx,hero.y+ny)){hero.x+=nx;hero.y+=ny}else{const s=Math.hypot(nx,ny);let best=null;
     for(const[wx,wy]of[[.894,.447],[-.894,-.447],[.894,-.447],[-.894,.447]]){const p=(nx*wx+ny*wy)/s;if(p>.2&&(!best||p>best[2])&&!blocked(hero.x+wx*s*p,hero.y+wy*s*p))best=[wx*s*p,wy*s*p,p]}
-    if(best){hero.x+=best[0];hero.y+=best[1]}}hero.t+=dt*(r===2?12:9)}
+    if(best){hero.x+=best[0];hero.y+=best[1]}}hero.t+=dt*(hero.st===2?12:9)*(EXT?Math.max(.55,Math.min(1,now/(hero.st===2?125:56))):1)}
 const heading=(x,y)=>((2-Math.round(Math.atan2(y,x)/(Math.PI/4)))%8+8)%8;
 function walk(dt){for(const p of people){if(!p.path)continue;p.go=false;if(p.rest>0){p.rest-=dt;continue}const T=p.path[p.i],a=T[0]-p.u,b=T[1]-p.v,m=Math.hypot(a,b);
   if(m<3){const n=p.path.length;if(n>2)p.i=(p.i+1)%n;else p.i=1-p.i;if(Math.random()<.35)p.rest=1+Math.random()*3;continue}
   p.u+=a/m*p.sp*dt;p.v+=b/m*p.sp*dt;p.dir=heading(a-b,(a+b)/2);p.t+=dt*7;p.go=true}}
 let last=0,lamps=0,fps=60,shot=null;
-function tick(now){let dt=Math.min(.05,(now-last)/1000||0);const real=dt;last=now;if(EXT)dt=EXT.time(dt);if(!EXT||!EXT.rooted())step(dt);walk(dt);const dim=EXT?EXT.dim:1;if(EXT){amb.intensity=1.6*dim;moon.intensity=.9*dim}
+function tick(now){let dt=Math.min(.05,(now-last)/1000||0);const real=dt;last=now;if(EXT)dt=EXT.time(dt);if(!EXT||!EXT.rooted())step(dt);else hero.vx=hero.vy=0;walk(dt);const dim=EXT?EXT.dim:1;if(EXT){amb.intensity=1.6*dim;moon.intensity=.9*dim}
   const[u,v]=uv(hero.x,hero.y);you.position.set(u+6,46,v+6);you.intensity=night?9000*dim:0;
   people[0].u=u;people[0].v=v;
   for(const p of people){const c=p.hero?(hero.st?1+(hero.st-1)*8+Math.floor(hero.t)%8:0):p.go?1+Math.floor(p.t)%8:0;frame(p.m,c,p.hero?hero.dir:p.dir,p.m.material.map.image.width/88,p.m.material.map.image.height/88);p.m.position.set(p.u,0,p.v);p.s.position.set(p.u,.7,p.v)}
