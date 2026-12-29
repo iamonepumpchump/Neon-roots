@@ -1,0 +1,29 @@
+<!doctype html><html><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Neon Roots fight test</title>
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#14121a;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#c{position:fixed;left:0;top:0;image-rendering:pixelated;touch-action:none}
+#bar button,#bar a{padding:0 6px;font-size:12px;white-space:nowrap}
+#bar{position:fixed;right:calc(10px + env(safe-area-inset-right));top:calc(10px + env(safe-area-inset-top));display:flex;gap:6px}
+button,#bar a{min-height:44px;padding:0 12px;border-radius:8px;border:2px solid #0b090e;background:#2b2833;color:#e9e2d6;font:600 14px system-ui,sans-serif;display:flex;align-items:center;text-decoration:none;touch-action:none}
+#wep{position:fixed;right:calc(10px + env(safe-area-inset-right));top:calc(62px + env(safe-area-inset-top));color:#ffce78}
+#name{position:fixed;left:12px;top:calc(64px + env(safe-area-inset-top));color:#8ff0b0;font:600 14px system-ui,sans-serif;text-shadow:0 1px 3px #000;pointer-events:none}
+#wait{position:fixed;left:0;right:0;top:45%;text-align:center;color:#e9e2d6;font:600 16px system-ui,sans-serif}
+#stick,#knob{position:fixed;display:none;border-radius:50%;pointer-events:none;transform:translate(-50%,-50%)}#stick{width:120px;height:120px;border:2px solid #fff4}#knob{width:52px;height:52px;background:#fff5}
+.b{position:fixed;border-radius:50%;background:#2b2833e0;border:2px solid #8d86a0;color:#fff;font:600 12px system-ui,sans-serif;touch-action:none;display:flex;align-items:center;justify-content:center;flex-direction:column;overflow:hidden;padding:0;box-sizing:border-box}
+.b i{position:absolute;inset:0;border-radius:50%;pointer-events:none}.b b{position:relative;white-space:pre-line;font-size:16px;line-height:1.05;text-align:center}
+/* LOCKED Wild Rift layout from the main game: keep these positions and sizes */
+#atk{right:14px;bottom:24px;width:86px;height:86px;border-color:#ff6a5a}
+#a0{right:139px;bottom:29px}#a1{right:128px;bottom:87px}#a2{right:89px;bottom:131px}#a3{right:22px;bottom:146px}
+#a4{right:200px;bottom:24px;border-color:#60ecec}#a5{right:188px;bottom:86px;border-color:#60ecec}
+.s{width:56px;height:56px}#a4,#a5{width:52px;height:52px}.s b{font-size:12px!important}.s.ult{border-color:#ffce78;border-width:3px;width:66px;height:66px}
+#cancel{position:fixed;right:14px;top:146px;width:76px;height:44px;border:2px dashed #ff6a6a;border-radius:10px;display:none;align-items:center;justify-content:center;font:600 12px system-ui,sans-serif;color:#fff;pointer-events:none}
+#ov{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+#hp{position:fixed;left:calc(12px + env(safe-area-inset-left));top:calc(64px + env(safe-area-inset-top));width:150px;height:14px;background:#0b090e;border:2px solid #0b090e;border-radius:4px;overflow:hidden;pointer-events:none}
+#hpfill{height:100%;background:#c8453a;width:100%}#name{top:calc(86px + env(safe-area-inset-top))}
+.off{opacity:.35}</style></head>
+<body><canvas id="c"></canvas><canvas id="ov"></canvas>
+<div id="bar"><button id="quality">Effects: high</button><button id="gore">Gore: full</button><button id="sound">Sound off</button><button id="zoom3">Zoom in</button><button id="again">Reset</button></div>
+<div id="hp"><div id="hpfill"></div></div><div id="name">Fight test</div><div id="wait">Building the street…</div><div id="stick"></div><div id="knob"></div>
+<button id="atk" class="b"><b>⚔</b>Attack</button><button id="a0" class="b s"></button><button id="a1" class="b s"></button><button id="a2" class="b s"></button><button id="a3" class="b s ult"></button><button id="a4" class="b s off"><b>—</b></button><button id="a5" class="b s off"><b>—</b></button><div id="cancel">Cancel</div>
+<script src="fight_app.js"></script></body></html>
