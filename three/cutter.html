@@ -6,6 +6,7 @@
 #bar button,#bar a{padding:0 7px;font-size:13px;white-space:nowrap}
 #bar{position:fixed;right:calc(10px + env(safe-area-inset-right));top:calc(10px + env(safe-area-inset-top));display:flex;gap:6px}
 button,#bar a{min-height:44px;padding:0 12px;border-radius:8px;border:2px solid #0b090e;background:#2b2833;color:#e9e2d6;font:600 14px system-ui,sans-serif;display:flex;align-items:center;text-decoration:none;touch-action:none}
+#wep{position:fixed;right:calc(10px + env(safe-area-inset-right));top:calc(62px + env(safe-area-inset-top));color:#ffce78}
 #name{position:fixed;left:12px;top:calc(64px + env(safe-area-inset-top));color:#8ff0b0;font:600 14px system-ui,sans-serif;text-shadow:0 1px 3px #000;pointer-events:none}
 #wait{position:fixed;left:0;right:0;top:45%;text-align:center;color:#e9e2d6;font:600 16px system-ui,sans-serif}
 #stick,#knob{position:fixed;display:none;border-radius:50%;pointer-events:none;transform:translate(-50%,-50%)}#stick{width:120px;height:120px;border:2px solid #fff4}#knob{width:52px;height:52px;background:#fff5}
@@ -23,6 +24,6 @@ button,#bar a{min-height:44px;padding:0 12px;border-radius:8px;border:2px solid 
 .off{opacity:.35}</style></head>
 <body><canvas id="c"></canvas><canvas id="ov"></canvas>
 <div id="bar"><button id="quality">Effects: high</button><button id="sound">Sound off</button><button id="zoom3">Zoom in</button><button id="again">Reset</button></div>
-<div id="hp"><div id="hpfill"></div></div><div id="name">Cutter test</div><div id="wait">Building the street…</div><div id="stick"></div><div id="knob"></div>
+<button id="wep">Weapon: Box Cutter</button><div id="hp"><div id="hpfill"></div></div><div id="name">Weapon test</div><div id="wait">Building the street…</div><div id="stick"></div><div id="knob"></div>
 <button id="atk" class="b"><b>⚔</b>Attack</button><button id="a0" class="b s"></button><button id="a1" class="b s"></button><button id="a2" class="b s off"><b>—</b></button><button id="a3" class="b s ult"></button><button id="a4" class="b s off"><b>—</b></button><button id="a5" class="b s off"><b>—</b></button><div id="cancel">Cancel</div>
 <script src="cutter_app.js"></script></body></html>
