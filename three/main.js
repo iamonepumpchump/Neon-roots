@@ -126,12 +126,12 @@ function step(dt){let x=0,y=0,m=0;if(st){x=st.dx;y=st.dy;m=Math.hypot(x,y)}
   const go=m>=.15,r=m>.72?2:1,a=Math.atan2(y,x),sp=r===2?125:56;if(go)hero.dir=((2-Math.round(a/(Math.PI/4)))%8+8)%8;
   let vx=go?Math.cos(a)*sp:0,vy=go?Math.sin(a)*sp:0;
   // on the fight page he picks up speed and settles, a tenth of a second each way
-  if(EXT){const k=Math.min(1,dt*(go?16:22));vx=hero.vx=(hero.vx||0)+(vx-(hero.vx||0))*k;vy=hero.vy=(hero.vy||0)+(vy-(hero.vy||0))*k}
+  if(EXT&&EXT.push)[vx,vy]=[hero.vx,hero.vy]=EXT.push(dt,vx,vy,go);else if(EXT){const k=Math.min(1,dt*(go?16:22));vx=hero.vx=(hero.vx||0)+(vx-(hero.vx||0))*k;vy=hero.vy=(hero.vy||0)+(vy-(hero.vy||0))*k}
   const now=Math.hypot(vx,vy);if(now<(go?1:12)){hero.st=0;hero.t=0;hero.vx=hero.vy=0;return}hero.st=go?r:now>80?2:1;
-  const nx=vx*dt,ny=vy*.62*dt;
+  const nx=vx*dt,ny=vy*.62*dt,px=hero.x,py=hero.y;
   if(!blocked(hero.x+nx,hero.y+ny)){hero.x+=nx;hero.y+=ny}else{const s=Math.hypot(nx,ny);let best=null;
     for(const[wx,wy]of[[.894,.447],[-.894,-.447],[.894,-.447],[-.894,.447]]){const p=(nx*wx+ny*wy)/s;if(p>.2&&(!best||p>best[2])&&!blocked(hero.x+wx*s*p,hero.y+wy*s*p))best=[wx*s*p,wy*s*p,p]}
-    if(best){hero.x+=best[0];hero.y+=best[1]}}hero.t+=dt*(hero.st===2?12:9)*(EXT?Math.max(.55,Math.min(1,now/(hero.st===2?125:56))):1)}
+    if(best){hero.x+=best[0];hero.y+=best[1]}}hero.t+=dt*(hero.st===2?12:9)*(EXT?Math.max(.55,Math.min(1,now/(hero.st===2?125:56))):1);const q=EXT&&EXT.stride&&EXT.stride(hero.x-px,hero.y-py);if(q!==undefined&&q!==false&&q!==null)hero.t=q}
 const heading=(x,y)=>((2-Math.round(Math.atan2(y,x)/(Math.PI/4)))%8+8)%8;
 function walk(dt){for(const p of people){if(!p.path)continue;p.go=false;if(p.rest>0){p.rest-=dt;continue}const T=p.path[p.i],a=T[0]-p.u,b=T[1]-p.v,m=Math.hypot(a,b);
   if(m<3){const n=p.path.length;if(n>2)p.i=(p.i+1)%n;else p.i=1-p.i;if(Math.random()<.35)p.rest=1+Math.random()*3;continue}

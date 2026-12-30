@@ -21,9 +21,16 @@ button,#bar a{min-height:44px;padding:0 12px;border-radius:8px;border:2px solid 
 #ov{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
 #hp{position:fixed;left:calc(12px + env(safe-area-inset-left));top:calc(64px + env(safe-area-inset-top));width:150px;height:14px;background:#0b090e;border:2px solid #0b090e;border-radius:4px;overflow:hidden;pointer-events:none}
 #hpfill{height:100%;background:#c8453a;width:100%}#name{top:calc(86px + env(safe-area-inset-top))}
-.off{opacity:.35}</style></head>
+.off{opacity:.35}
+/* the test panel sits on the left, clear of the combat buttons */
+#panel{display:none;position:fixed;left:calc(8px + env(safe-area-inset-left));top:calc(112px + env(safe-area-inset-top));width:176px;max-height:calc(100% - 330px);min-height:180px;overflow-y:auto;background:#14121af0;border:2px solid #0b090e;border-radius:10px;padding:8px;z-index:3;touch-action:pan-y;box-sizing:border-box}
+#panel button{width:100%;min-height:44px;margin:0 0 6px;font-size:13px;justify-content:center;touch-action:pan-y}#panel div{color:#e9e2d6;font:600 12px system-ui,sans-serif;margin:4px 0 2px}#panel input{width:100%;height:32px;margin:0 0 4px;touch-action:none}</style></head>
 <body><canvas id="c"></canvas><canvas id="ov"></canvas>
-<div id="bar"><button id="quality">Effects: high</button><button id="gore">Gore: full</button><button id="sound">Sound off</button><button id="zoom3">Zoom in</button><button id="again">Reset</button></div>
+<div id="bar"><button id="test">Test</button><button id="sound">Sound off</button><button id="zoom3">Zoom in</button><button id="again">Reset</button></div>
+<div id="panel"><button id="pphys">New physics: on</button><button id="pslow">Slow motion: off</button><button id="pweapon">Weapon: Box Cutter</button><button id="pwho">Courier: man</button>
+<button id="gore">Gore: full</button><button id="quality">Effects: high</button>
+<div>Add an enemy</div><button data-spawn="stray,1">Stray</button><button data-spawn="stray,20">20 Strays</button><button data-spawn="brute,1">Dock brute</button><button data-spawn="junk,1">Junk King</button><button data-spawn="punk,1">Horned punk</button><button data-spawn="crusher,1">Crusher loader</button><button id="pclear">Clear enemies</button>
+<div id="sweightt"></div><input id="sweight" type="range" min="0.4" max="2.5" step="0.1"><div id="sknockt"></div><input id="sknock" type="range" min="0" max="3" step="0.1"><div id="sshaket"></div><input id="sshake" type="range" min="0" max="1.5" step="0.1"></div>
 <div id="hp"><div id="hpfill"></div></div><div id="name">Fight test</div><div id="wait">Building the street…</div><div id="stick"></div><div id="knob"></div>
 <button id="atk" class="b"><b>⚔</b>Attack</button><button id="a0" class="b s"></button><button id="a1" class="b s"></button><button id="a2" class="b s"></button><button id="a3" class="b s ult"></button><button id="a4" class="b s off"><b>—</b></button><button id="a5" class="b s off"><b>—</b></button><div id="cancel">Cancel</div>
 <script src="fight_app.js"></script></body></html>
