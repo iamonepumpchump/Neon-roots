@@ -24,8 +24,9 @@ def make(n,w,a,h,d,dirs=5,front=None):
     im,t=assemble([('walk',w),('atk',a),('hit',[x[:5] for x in h]),('die',d)],idle,n,PALE.get(n,1),dirs)
     b=im.crop((0,0,96,96)).getbbox(); save(im,O+'m_'+n+'.png'); im.save(f'raw/s_{n}.png')
     T[n]=dict(rows=im.height//96,foot=86,tall=86-b[1],walk=t['walk'],atk=t['atk'],hit=t['hit'],die=t['die'],stride=stride(im,t),up=4 if t['atk'][1]>8 else 3)
-for n in'scavenger riot diver cultist stalker bearer seller sawchief maiden monk footman guard_s rifle twin lord captain sniper handler van giant priest oni shogun vendor warden knight mech'.split():
+for n in'scavenger riot diver cultist stalker bearer seller maiden monk footman guard_s rifle twin lord captain sniper handler van giant priest oni shogun vendor warden knight mech'.split():
     r=load(f'raw/m_{n}.png',80 if n=='knight' else 96); make(n,*[r[i*5:i*5+5] for i in range(4)])
+r,q=load('raw/m_sawchief.png',96),load('raw/m_sawchief2.png',96); make('sawchief',*[r[i*5:i*5+5]+q[i*3:i*3+3] for i in range(4)],8)
 a,b=load('raw/m_titan1.png',96),load('raw/m_titan2.png',128); make('titan',a[:5],a[5:],b[:5],b[5:])
 a,b=load('raw/m_liquidator1.png',112),load('raw/m_liquidator2.png',96); make('liquidator',a[:5],a[5:],b[:5],b[5:])
 a,b=load('raw/m_kogane1.png',96),load('raw/m_kogane2.png',96); make('kogane',a[:8],a[8:],b[:8],b[8:],8)
