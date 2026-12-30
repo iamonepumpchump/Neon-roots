@@ -16,9 +16,23 @@ for _f in(R[2][0],R[2][1]): # a scrap of the far hand under his fist
     for _y in range(43,50):
         for _x in range(54,64):
             if _a[_x,_y][3] and 60<_a[_x,_y][0]<150 and _a[_x,_y][0]-_a[_x,_y][2]>12: _a[_x,_y]=(0,0,0,0)
-for _f in R[2]:
-    for _y in range(45,51):
-        for _x in range(55,66): _f.putpixel((_x,_y),(0,0,0,0))
+def crumbs(f):
+    """keep his body, drop every loose dot that isn't joined to it"""
+    a=f.load(); left={(x,y) for y in range(96) for x in range(96) if a[x,y][3]}; big=[]
+    while left:
+        t=[left.pop()]; c=set(t)
+        while t:
+            x,y=t.pop()
+            for i,j in((1,0),(-1,0),(0,1),(0,-1)):
+                p=(x+i,y+j)
+                if p in left: left.remove(p); c.add(p); t.append(p)
+        big.append(c)
+    m=max(big,key=len)
+    for c in big:
+        if c is not m and len(c)<12 and not any(skin(a[p]) for p in c):
+            for p in c: a[p]=(0,0,0,0)
+for _r in R:
+    for _f in _r: crumbs(_f)
 def fist(d,i):
     x,y=FIST[d][:2]; h0,h1=head(R[d][0]),head(R[d][i]); ex,ey=x+h1[0]-h0[0],y+h1[1]-h0[1]
     if d in HID: return ex,ey
