@@ -610,7 +610,7 @@ const NRX=window.NRX={
     // the courier leans into each cut; his picture stays the same eight directions
     me.walk-=dt;if(me.walk>0&&!api.hero.st)api.frame(me.m,9+(clock*11|0)%8,api.hero.dir,me.m.material.map.image.width/88,me.m.material.map.image.height/88);
     me.m.position.set(me.u,0,me.v);me.m.material.emissive.setRGB(hurt>0?.2:0,0,0);
-    if(act){act.t+=flurry?real:isDown()?dt:vis;const moving=api.hero.st&&!flurry;if(moving&&(act.k==='hurt'&&act.t>.12||act.k==='slash'&&act.t>act.w+.12))act=null;else if(isDown()&&act.t>=DOWN){if(act.died){act.died=false;hp=200;rig?.pickUp();say('Back on your feet','#9fe8ff')}}}pose();heroLook(dt);if(turning_>0&&!isDown()&&(turning_-=real)<=0){turning_=.7;api.hero.dir=(api.hero.dir+1)%8}
+    if(act){act.t+=flurry?real:isDown()?dt:vis;const moving=api.hero.st&&!flurry;if(moving&&(act.k==='hurt'&&act.t>.12||act.k==='slash'&&act.t>act.w+.12))act=null;else if(isDown()&&act.t>=DOWN){if(act.died){act.died=false;hp=200;rig?.pickUp();say('Back on your feet','#9fe8ff')}}}pose();wear();heroLook(dt);if(turning_>0&&!isDown()&&(turning_-=real)<=0){turning_=.7;api.hero.dir=(api.hero.dir+1)%8}
     if(hopT>0){hopT-=dt;const y=Math.sin(Math.PI*clamp(1-hopT/hopLen,0,1))*hopUp;if(fm.visible)fm.position.y=y;me.m.position.y=y}
     if(frozen!==null&&act)act.t=frozen;if(still)api.frame(me.m,1+(still[0]-1)*8+still[1],api.hero.dir,17,8);
     holdWeapon(flurry?real:isDown()?dt:vis);

@@ -11,6 +11,14 @@ _a=R[4][0].load()
 for _y in range(44,53):
     for _x in range(57,65):
         if _a[_x,_y][3] and _a[_x,_y][0]>95: _a[_x,_y]=(0,0,0,0) # a stray blob by his elbow
+for _f in(R[2][0],R[2][1]): # a scrap of the far hand under his fist
+    _a=_f.load()
+    for _y in range(43,50):
+        for _x in range(54,64):
+            if _a[_x,_y][3] and 60<_a[_x,_y][0]<150 and _a[_x,_y][0]-_a[_x,_y][2]>12: _a[_x,_y]=(0,0,0,0)
+for _f in R[2]:
+    for _y in range(45,51):
+        for _x in range(55,66): _f.putpixel((_x,_y),(0,0,0,0))
 def fist(d,i):
     x,y=FIST[d][:2]; h0,h1=head(R[d][0]),head(R[d][i]); ex,ey=x+h1[0]-h0[0],y+h1[1]-h0[1]
     if d in HID: return ex,ey
@@ -44,11 +52,17 @@ def edge(f):
             if a[x,y][3] and sum(a[x,y][:3])>60 and any(not a[x+i,y+j][3] for i,j in((1,0),(-1,0),(0,1))): add.append((x,y))
     for p in add: a[p]=(0,1,4,255)
     return f
-def on(up,legs,deep=14):
+def on(up,legs,deep=14,thigh=None):
     (ux,ut),(lx,lt)=head(up),head(legs); dx,dy=lx-ux,lt-ut; cut=50+dy
     L=bare(legs.copy(),cut,deep); a=L.load()
     for y in range(cut+1):
         for x in range(96): a[x,y]=(0,0,0,0)
+    for y in range(cut+1,cut+4): # the hem of the old jacket
+        for x in range(96):
+            if a[x,y][3] and a[x,y][1]>a[x,y][0]+12: a[x,y]=(25,27,42,255)
+    if thigh:
+        for x,y in thigh:
+            if not a[x,y][3] or sum(a[x,y][:3])<40: a[x,y]=(54,61,66,255)
     edge(L); o=Image.new('RGBA',(96,96)); o.paste(L,(0,0),L); u=up.crop((0,0,96,51)); o.paste(u,(dx,dy),u); b=o.load()
     for (x,y),c in hang(up,50).items():
         if 0<=x+dx<96: b[x+dx,y+dy]=c
@@ -58,9 +72,11 @@ def build():
     for d in range(8):
         dx,dy=place(d); row=[]; pt=[]
         def add(f,i,s): x,y=fist(d,i); row.append(f); pt.append([x+s[0],y+s[1],*FIST[d][2:],1])
-        STAND=(3,3,2,2,3,3,3,3)[d]; f,s=on(R[d][STAND],old(d,0)); add(f,STAND,s)
+        STAND=(3,3,2,2,3,3,3,3)[d]; f,s=on(R[d][STAND],old(d,0))
+        if d==6: [f.putpixel((x,y),(0,0,0,0)) for x in range(57,66) for y in range(55,60)]
+        add(f,STAND,s)
         for i in range(8): add(shift(R[d][i],dx,dy),i,(dx,dy))
-        for i in range(8): f,s=on(R[d][i],old(d,9+i),2); add(f,i,s)
+        for i in range(8): f,s=on(R[d][i],old(d,9+i),2,[(x,y) for y in range(57,64) for x in range(35+(y>61)*2,51-(y-57))] if (d,i)==(5,3) else None); add(f,i,s)
         C.append(row); P.append(pt)
     return C,P
 def points(): return json.load(open('raw/carry.json'))

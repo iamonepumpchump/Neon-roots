@@ -25,13 +25,14 @@ def offsets(idle,R):
         if d<5: out.append((a,FOOT-b[3]))
         else: out.append((round(95-(legs(idle[s][0])+a)-legs(R[d][7])),FOOT-R[d][7].getbbox()[3]))
     return out
+STEP={2:[-3,-3,-2,0,0,0,-1,-3],6:[2,1,0,0,0,0,0,3]} # his feet start and end where he stands
 def cells(idle):
     R=frames(); off=offsets(idle,R); C=[]
     for i in range(8):
         row=[]
         for d in range(8):
-            g=Image.new('RGBA',(N,N)); g.paste(R[d][i],off[d],R[d][i]); row.append(g)
+            g=Image.new('RGBA',(N,N)); g.paste(R[d][i],(off[d][0]+STEP.get(d,[0]*8)[i],off[d][1]),R[d][i]); row.append(g)
         C.append(row)
     print('two-handed swing offsets',off); json.dump(off,open('raw/smash_off.json','w')); return C
 def points():
-    off=json.load(open('raw/smash_off.json')); return [[[x+off[d][0],y+off[d][1],a,l,f,1] for x,y,a,l,f in RAW[d]] for d in range(8)]
+    off=json.load(open('raw/smash_off.json')); return [[[x+off[d][0]+STEP.get(d,[0]*8)[i],y+off[d][1],a,l,f,1] for i,(x,y,a,l,f) in enumerate(RAW[d])] for d in range(8)]
