@@ -5,17 +5,19 @@ import * as THREE from 'three';
 import{GRIPS}from'./grips.js';
 const CELL=72,HK=Math.sqrt(2/3),D2=Math.PI/180;
 // reach: from the fist to the tip. snap and damp: heavy ones lag and overshoot, light ones snap
-const KIND={cutter:{reach:15,snap:2600,damp:78},pipe:{reach:26,snap:520,damp:21},pistol:{reach:15,snap:2400,damp:80},bow:{reach:12,snap:1500,damp:60},rod:{reach:24,snap:1100,damp:46},hook:{reach:19,snap:340,damp:13}},LONG=[1,.72,.45];
+const KIND={cutter:{reach:15,snap:2600,damp:78},pipe:{reach:28,snap:520,damp:21},pistol:{reach:15,snap:2400,damp:80},bow:{reach:12,snap:1500,damp:60},rod:{reach:24,snap:1100,damp:46},hook:{reach:19,snap:340,damp:13}},LONG=[1,.72,.45];
+// the pipe has an elbow on the end: it points the way he swings from each facing
+const ELBOW={pipe:[1,0,0,0,1,1,1,1]};
 const wrap=a=>((a+180)%360+360)%360-180;
 export function weaponRig({api,image,hdr,names,trail,dust,open}){
-  const art={},fists=new Map,toCam=new THREE.Vector3();let now=null,color='#58d07a',ang=null,spin=0,hand=1,loose=null,shown=null,kick=0,last=null,turn=0;
+  const art={},fists=new Map,toCam=new THREE.Vector3();let now=null,color='#58d07a',ang=null,spin=0,hand=1,loose=null,shown=null,kick=0,last=null,turn=0,side=0;
   // steel and light are split, so the lit part can take the rarity colour and glow in the dark
   const waiting={},load=key=>waiting[key]||(waiting[key]=make(key).catch(e=>{delete waiting[key];throw e}));
   async function make(key){const img=await image('w_'+key+'.png'),W=img.width,H=img.height,mk=()=>{const c=document.createElement('canvas');c.width=W;c.height=H;return c},a=mk(),b=mk(),q=a.getContext('2d',{willReadFrequently:true});q.drawImage(img,0,0);
     const S=q.getImageData(0,0,W,H),G=new ImageData(W,H);for(let i=0;i<S.data.length;i+=4){const r=S.data[i],g=S.data[i+1],l=S.data[i+2];if(S.data[i+3]&&g===0&&r===l&&r>100){const v=r>200?255:150;G.data.set([v,v,v,255],i);S.data[i+3]=0}}q.putImageData(S,0,0);b.getContext('2d').putImageData(G,0,0);
     const steel=api.stand(a,CELL,CELL,CELL/2),glow=api.stand(b,CELL,CELL,CELL/2),m=glow.material;m.color.set(0);m.emissiveMap=m.map;steel.visible=glow.visible=false;return art[key]={steel,glow}}
   const paint=()=>{for(const k in art)art[k].glow.material.emissive.copy(hdr(color,1.7))};
-  function put(x,y,a,l,front,body,hop){const A=art[now];if(!A)return;const i=((Math.round(a/7.5)%48)+48)%48;for(const o of[A.steel,A.glow]){api.frame(o,i%16,l*3+(i>>4),16,9);o.position.set(body.u+x/2,y*HK+hop,body.v-x/2).addScaledVector(toCam,front?1.6:-1.6);o.visible=true}A.steel.material.emissive.copy(body.glow)}
+  function put(x,y,a,l,front,body,hop){const A=art[now];if(!A)return;const i=((Math.round(a/7.5)%48)+48)%48;for(const o of[A.steel,A.glow]){api.frame(o,i%16,l*3+(i>>4)+(ELBOW[now]?side*9:0),16,ELBOW[now]?18:9);o.position.set(body.u+x/2,y*HK+hop,body.v-x/2).addScaledVector(toCam,front?1.6:-1.6);o.visible=true}A.steel.material.emissive.copy(body.glow)}
   const hide=()=>{const A=art[now];if(A)A.steel.visible=A.glow.visible=false;for(const f of fists.values())f.visible=false};
   // his fingers, cut from the same picture and laid over the handle
   function fingers(sheet,px,py,x,y,body,hop,n=5){const o=n>>1;let f=fists.get(sheet);if(!f){f=api.stand(sheet,n,n,n/2);fists.set(sheet,f)}const t=f.material.map,{width:w,height:h}=sheet;t.repeat.set(n/w,n/h);t.offset.set((px-o)/w,1-(py+o+1)/h);f.position.set(body.u+(x+.5)/2,(y-.5)*HK+hop,body.v-(x+.5)/2).addScaledVector(toCam,2.4);f.material.emissive.copy(body.glow);f.visible=true}
@@ -36,7 +38,7 @@ export function weaponRig({api,image,hdr,names,trail,dust,open}){
     update(dt,s){for(const f of fists.values())f.visible=false;if(!now)return;toCam.copy(api.cam.getWorldDirection(toCam)).negate();
       if(loose){const L=loose;L.vy-=620*dt;L.y+=L.vy*dt;if(open(L.u+L.vu*dt*3,L.v))L.u+=L.vu*dt;else L.vu*=-.4;if(open(L.u,L.v+L.vv*dt*3))L.v+=L.vv*dt;else L.vv*=-.4;L.a+=L.w*dt;if(L.y<2){L.y=2;if(L.vy<-40&&L.n<4){L.n++;L.vy*=-.42;L.vu*=.6;L.vv*=.6;L.w*=-.5;dust(L.u,L.v,L.n)}else{L.vy=0;L.vu*=.8;L.vv*=.8;L.w=0;const flat=Math.abs(wrap(L.a))<90?0:180;L.a+=wrap(flat-L.a)*Math.min(1,dt*14)}}
         const A=art[now];put(0,L.y/HK,L.a,L.y<8?1:0,1,{u:L.u,v:L.v,glow:s.glow},0);return}
-      const g=table(s.who,now,s.kind,s.i,s.dir),st=GRIPS[names[s.who]].stow[now]?.[s.dir]?.[s.kind==='move'?s.i:0];if(!g||!st)return hide();
+      const g=table(s.who,now,s.kind,s.i,s.dir),st=GRIPS[names[s.who]].stow[now]?.[s.dir]?.[s.kind==='move'?s.i:0];if(!g||!st)return hide();side=ELBOW[now]?.[s.dir]||0;
       hand=Math.max(0,Math.min(1,hand+(s.ready?1:-1)*dt/.16));const e=hand*hand*(3-2*hand),K=KIND[now],stowed=hand<.5,t=stowed?st:g;
       let x=st[0]+(g[0]-st[0])*e,y=st[1]+(g[1]-st[1])*e;const goal=t[2];
       if(ang===null){ang=goal;spin=0}

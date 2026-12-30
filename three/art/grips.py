@@ -9,13 +9,18 @@ def inn(x,a,b): return a<=x<b
 def cutter(x,y):
     if inn(x,-5,6) and abs(y)<2.2: return '#ffc27a' if y<-1.1 else '#5a2a14' if (x>4 or inn(x,-1,.2)) else '#c96a26' if y<1 else '#7d3a18'
     if inn(x,6,16) and -1.8<=y<1.6 and x<15+y*1.2: return '#ff00ff' if y>=.6 else '#e8edf6' if y<-.8 else '#9aa3b5' if int(x)%4 else '#6c7488'
-def pipe(x,y): # rusty water pipe, a coupling and a valve stub on the end, tape on the grip, a strip light zip-tied along it
-    if inn(x,22,27) and abs(y)<3.7: return '#a08a78' if y<-2.2 else '#35190f' if inn(x,23.6,24.6) else '#7d3f20' if y<.8 else '#4d2415'
-    if inn(x,18.5,22) and abs(y)<2.7: return '#7f7a7c' if y<-1.2 else '#4c4754' if y<1 else '#2d2935'
-    if inn(x,-8,5) and abs(y)<2.3: return '#8f6c4a' if y<-1.1 else '#2c1a12' if int(x+20)%4==0 else '#64402a' if y<1 else '#43291b'
-    if inn(x,5,18.5) and abs(y)<2.4:
-        if inn(x,7.5,17) and inn(y,-1,1): return '#ff00ff' if inn(x,8.5,16) else '#b000b0'
-        return '#868c9b' if y<-1.2 and not inn(x,11,13) else '#7a3d20' if (int(x*1.3)+int(y+3))%5==0 or inn(x,11,13) else '#565c6c' if y<1 else '#343847'
+def pipe(x,y,up=1,out=-1): # a length of old lead pipe: threaded ends, a joint, and a screwed-on elbow with its mouth open. One glowing band
+    # up: which side of the tube is lit. out: which side of the elbow is lit
+    def tube(t,r): return '#6a7387' if inn(t,-r*.6,-r*.05) else '#434a5b' if t<=-r*.6 else '#2f3543' if t<r*.5 else '#1c202b'
+    dark='#12141d'; Y=y*up
+    if inn(y,6.4,8.8) and inn(x,22.9,29.3): return '#0b090e' if y>=7.6 and inn(x,24.4,27.8) else tube((x-26.1)*-out,3.2) # the mouth
+    if inn(y,1,6.4) and inn(x,23.4,28.8) and (y>=2 or x>25): return tube((x-26.1)*-out,2.7)
+    if inn(x,20.4,28.8) and abs(y)<2.7 and (x-24)**2*(x>24)+(y-3)**2*(x>24)<34: return tube(Y,2.7)
+    if inn(x,18,20.4) and abs(y)<3.5: return tube(Y,3.5) if x>=18.9 else '#1f2430'
+    if inn(x,15.6,18) and abs(y)<1.9: return dark if int(x)%2 else tube(Y,1.9)
+    if inn(x,5.6,8.6) and abs(y)<2.4: return '#ff00ff'
+    if inn(x,-11,-7) and abs(y)<1.9: return dark if int(x+20)%2 else tube(Y,1.9)
+    if inn(x,-7,15.6) and abs(y)<1.9: return '#1f2430' if (int(x),round(y)) in((12,0),(13,1),(3,0),(10,1),(-3,-1)) else tube(Y,1.9)
 def pistol(x,y): # bolted together from scrap: fat barrel, coil on the slide, taped grip
     if inn(x,11.5,15.5) and -5<=y<-.6: return '#35190f' if x<12.4 else '#a08a78' if y<-3.8 else '#7d3f20' if y<-2 else '#4d2415'
     if inn(x,-4,11.5) and -5.2<=y<-.4:
@@ -45,13 +50,14 @@ def hook(x,y):
     if inn(x,14,17) and abs(y)<1.2: return '#dfe5f0'
     if inn(d,2.6,5) and not(x<17.5 and y>-1.5-3 and y<-1 and x<16): return '#ffd27a' if y<-1 else '#c98a35'
 W=dict(cutter=cutter,pipe=pipe,pistol=pistol,bow=bow,rod=rod,hook=hook); LEN=[1,.72,.45]
-def picture(fn,ang,ls):
+def picture(fn,ang,ls,side=0):
     if fn is pistol and ls==LEN[2]: fn,ang,ls=pistol_end,0 if abs(((ang+90)%360)-180)<100 else 0,1
-    im=Image.new('RGBA',(C,C)); p=im.load(); a=math.radians(ang); c,s=math.cos(a),math.sin(a); flip=-1 if c<-.01 else 1
+    im=Image.new('RGBA',(C,C)); p=im.load(); a=math.radians(ang); c,s=math.cos(a),math.sin(a); flip=side or (-1 if c<-.01 else 1); more=()
+    if fn is pipe: more=((1 if s*flip<=0 else -1) if abs(c)<.05 else (1 if c*flip>0 else -1), -1 if s>=0 else 1) # light from above
     for py in range(C):
         for px in range(C):
             dx,dy=px-C/2+.01,py-C/2+.01; x=(dx*c+dy*s)/ls; y=(-dx*s+dy*c)*flip
-            k=fn(x,y)
+            k=fn(x,y,*more)
             if k: p[px,py]=(*rgb(k),255)
     q=im.copy().load()
     for y in range(1,C-1):
@@ -60,9 +66,10 @@ def picture(fn,ang,ls):
     return im
 def sheet():
     for n,fn in W.items():
-        s=Image.new('RGBA',(16*C,9*C))
-        for l in range(3):
-            for a in range(48): s.paste(picture(fn,a*7.5,LEN[l]),((a%16)*C,(l*3+a//16)*C))
+        sides=(1,-1) if n=='pipe' else (0,); s=Image.new('RGBA',(16*C,9*C*len(sides))) # the pipe's elbow points the way he swings
+        for k,side in enumerate(sides):
+            for l in range(3):
+                for a in range(48): s.paste(picture(fn,a*7.5,LEN[l],side),((a%16)*C,(k*9+l*3+a//16)*C))
         s.save(O+f'w_{n}.png',optimize=True)
 P=lambda t:[[(int(q.strip('b').split(',')[0]),int(q.strip('b').split(',')[1]),0 if 'b' in q else 1) for q in r.split()] for r in t.strip().split('|')]
 POS={'man':dict(
