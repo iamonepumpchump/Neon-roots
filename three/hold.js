@@ -18,7 +18,9 @@ export function weaponRig({api,image,hdr,names,trail,dust,open}){
   function put(x,y,a,l,front,body,hop){const A=art[now];if(!A)return;const i=((Math.round(a/7.5)%48)+48)%48;for(const o of[A.steel,A.glow]){api.frame(o,i%16,l*3+(i>>4),16,9);o.position.set(body.u+x/2,y*HK+hop,body.v-x/2).addScaledVector(toCam,front?1.6:-1.6);o.visible=true}A.steel.material.emissive.copy(body.glow)}
   const hide=()=>{const A=art[now];if(A)A.steel.visible=A.glow.visible=false;for(const f of fists.values())f.visible=false};
   // his fingers, cut from the same picture and laid over the handle
-  function fingers(sheet,px,py,x,y,body,hop){let f=fists.get(sheet);if(!f){f=api.stand(sheet,5,5,2.5);fists.set(sheet,f)}const t=f.material.map,{width:w,height:h}=sheet;t.repeat.set(5/w,5/h);t.offset.set((px-2)/w,1-(py+3)/h);f.position.set(body.u+(x+.5)/2,(y-.5)*HK+hop,body.v-(x+.5)/2).addScaledVector(toCam,2.4);f.material.emissive.copy(body.glow);f.visible=true}
+  function fingers(sheet,px,py,x,y,body,hop,n=5){const o=n>>1;let f=fists.get(sheet);if(!f){f=api.stand(sheet,n,n,n/2);fists.set(sheet,f)}const t=f.material.map,{width:w,height:h}=sheet;t.repeat.set(n/w,n/h);t.offset.set((px-o)/w,1-(py+o+1)/h);f.position.set(body.u+(x+.5)/2,(y-.5)*HK+hop,body.v-(x+.5)/2).addScaledVector(toCam,2.4);f.material.emissive.copy(body.glow);f.visible=true}
+  // two hands on the handle: every bit of skin near the grip goes over it
+  const skins=new Map;function skinOf(sheet){let c=skins.get(sheet);if(!c){c=document.createElement('canvas');c.width=sheet.width;c.height=sheet.height;const q=c.getContext('2d',{willReadFrequently:true});q.drawImage(sheet,0,0);const S=q.getImageData(0,0,c.width,c.height),D=S.data;for(let i=0;i<D.length;i+=4)if(!(D[i]>140&&D[i]-D[i+2]>35&&D[i]-D[i+1]>22&&D[i+1]>80))D[i+3]=0;q.putImageData(S,0,0);skins.set(sheet,c)}return c}
   const table=(who,key,kind,i,d)=>{const G=GRIPS[names[who]][kind]?.[key]?.[d];return G&&G[Math.min(i,G.length-1)]};
   return{load,GRIPS,
     rarity(c){color=c;paint()},
@@ -41,7 +43,7 @@ export function weaponRig({api,image,hdr,names,trail,dust,open}){
       if(kick){spin+=kick*(Math.cos(goal*D2)<0?-1:1)*-1;kick=0}
       for(let h=dt;h>1e-5;){const q=Math.min(h,1/240);h-=q;spin+=(wrap(goal-ang)*K.snap*(stowed?1.5:1)-spin*K.damp*(stowed?2:1))*q;ang+=spin*q}
       const l=t[3],front=t[4],X=Math.round(x)-48+s.lean,Y=86-Math.round(y)+s.bob,body={u:s.u,v:s.v,glow:s.glow};put(X,Y,ang,l,front,body,s.hop);
-      if(!stowed&&hand===1&&front)fingers(s.sheet,s.px+Math.round(x),s.py+Math.round(y),X,Y,body,s.hop);
+      if(!stowed&&hand===1&&front)fingers(g[5]?skinOf(s.sheet):s.sheet,s.px+Math.round(x),s.py+Math.round(y),X,Y,body,s.hop,g[5]?11:5);
       shown=[X,Y,ang];shown.u=s.u;shown.v=s.v;
       // the trail comes off the blade itself, filled in between pictures
       const r=ang*D2,R=K.reach*LONG[l],at=q=>({u:s.u+(X+Math.cos(r)*R*q)/2,v:s.v-(X+Math.cos(r)*R*q)/2,y:(Y-Math.sin(r)*R*q)*HK+s.hop}),cut=[at(.62),at(1.08)];

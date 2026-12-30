@@ -24,6 +24,7 @@ sets={
 SH={'tank':.72,'womantank':.8}
 ORDER=['slash','pistol','bow','rod','hook','dash','hurt','down']; TAB={}
 for who,S in sets.items():
+    if 'tank' in who and 'tank' not in sys.argv: TAB[who]=json.load(open('raw/heroes.json'))[who]; continue # armour waits until all the sets are done together
     if 'hurt' in S: S['hurt']=[x[:5] for x in S['hurt']]
     idle=[[x[-1]] for x in S['rod']]
     im,t=assemble([(a,S[a]) for a in ORDER if a in S],idle,who,SH.get(who,1))
@@ -41,6 +42,7 @@ for who,S in sets.items():
                     g=Image.new('RGBA',(96,96)); g.paste(old.crop(((c0+i)*88,d*88,(c0+i+1)*88,d*88+88)),(4,12)); row.append(g)
                 cells.append(row)
         tab[a][1]=n
+    if who=='man': import smash; tab['smash']=[len(cells),8]; cells+=smash.cells(idle)
     rows=(len(cells)+1)//2; out=Image.new('RGBA',(16*96,rows*96))
     for i,row in enumerate(cells):
         for d,c in enumerate(row): out.paste(c,((d+8*(i%2))*96,(i>>1)*96))

@@ -22,11 +22,13 @@ function land(){if(glide){me.u=glide.u+glide.du;me.v=glide.v+glide.dv;api.hero.x
 let PHYS=true,weightX=1,knockX=1,shakeX=1,who=0,phys={skid:0,plant:0,tired:0,jolt:0,recoil:0,rdir:[0,0],fr:0,head:0,headV:0,lvx:0,foot:0,shape:[0,0,0,0]},heroes=[];
 const WHO=['courier','courierF','tank','tank'],heroBody=()=>BODY[WHO[who]];
 // where each move starts on each sheet, and how many pictures it has
-const POSES=[{rows:26,slash:[0,8],pistol:[8,6],bow:[14,8],rod:[22,8],hook:[30,8],dash:[38,4],hurt:[42,3],down:[45,6]},{rows:28,slash:[0,8],pistol:[8,6],bow:[14,8],rod:[22,8],hook:[30,8],dash:[38,6],hurt:[44,5],down:[49,7]},{rows:28,slash:[0,8],pistol:[8,6],bow:[14,8],rod:[22,8],hook:[30,8],dash:[38,6],hurt:[44,5],down:[49,7]},{rows:28,slash:[0,8],pistol:[8,6],bow:[14,8],rod:[22,8],hook:[30,8],dash:[38,6],hurt:[44,5],down:[49,7]}];
+const POSES=[{rows:30,smash:[51,8],slash:[0,8],pistol:[8,6],bow:[14,8],rod:[22,8],hook:[30,8],dash:[38,4],hurt:[42,3],down:[45,6]},{rows:28,slash:[0,8],pistol:[8,6],bow:[14,8],rod:[22,8],hook:[30,8],dash:[38,6],hurt:[44,5],down:[49,7]},{rows:28,slash:[0,8],pistol:[8,6],bow:[14,8],rod:[22,8],hook:[30,8],dash:[38,6],hurt:[44,5],down:[49,7]},{rows:28,slash:[0,8],pistol:[8,6],bow:[14,8],rod:[22,8],hook:[30,8],dash:[38,6],hurt:[44,5],down:[49,7]}];
 const HANDS={cutter:'slash',pipe:'slash',pistol:'pistol',bow:'bow',rod:'rod',hook:'hook'};
+// the pipe takes both hands, where that swing is drawn
+const moveOf=()=>wk==='pipe'&&POSES[who].smash?'smash':HANDS[wk];
 // each move: w wind-up, s the instant it lands, h held after, r recovering
-const MOVES={slash5:{w:[0,1],s:2,h:[3],r:[4]},slash:{w:[0,1,2],s:3,h:[4,5],r:[6,7]},pistol:{w:[0,1],s:2,h:[3],r:[4]},bow:{w:[1,2,3],s:4,h:[4],r:[5,6]},rod:{w:[0,1,2],s:3,h:[4],r:[5,6]},hook:{w:[0,1,2],s:3,h:[4],r:[5,6]}};
-const DOWN=1.85,after=(t,fn)=>pend.push({t,fn}),isDown=()=>act?.k==='down',play=(k,o)=>{act={k,t:0,w:0,a:HANDS[wk],...o};pose()};
+const MOVES={smash:{w:[0,1,2],s:3,h:[4,5],r:[6,7]},slash5:{w:[0,1],s:2,h:[3],r:[4]},slash:{w:[0,1,2],s:3,h:[4,5],r:[6,7]},pistol:{w:[0,1],s:2,h:[3],r:[4]},bow:{w:[1,2,3],s:4,h:[4],r:[5,6]},rod:{w:[0,1,2],s:3,h:[4],r:[5,6]},hook:{w:[0,1,2],s:3,h:[4],r:[5,6]}};
+const DOWN=1.85,after=(t,fn)=>pend.push({t,fn}),isDown=()=>act?.k==='down',play=(k,o)=>{act={k,t:0,w:0,a:moveOf(),...o};pose()};
 const pickOf=(l,q)=>l[Math.max(0,Math.min(l.length-1,q*l.length|0))];
 function col(){const t=act.t,P=POSES[who];
   if(act.k==='slash'){const[a0,n]=P[act.a],M=MOVES[act.a==='slash'&&n===5?'slash5':act.a];if(t<act.w)return a0+pickOf(M.w,t/act.w*1.25);const q=t-act.w,h=act.hold||0;return q>.3+h?-1:q<.05?a0+M.s:q<.18+h?a0+pickOf(M.h,(q-.05)/(.13+h)):a0+pickOf(M.r,(q-.18-h)/.12)}
@@ -39,15 +41,15 @@ let shownPic=-1;
 const RAR=[['Green','#58d07a'],['Blue','#4f9bff'],['Purple','#c07bff'],['Gold','#ffc93c']]; // the game's own rarity colours
 function rearm(){if(rig)rig.equip(bare?null:wk)}
 // where the end of his weapon is at the instant of the blow, on the street and above it
-function grip(){const[x,y]=rig.tip(who,wk,MOVES[HANDS[wk]].s,api.hero.dir);return{u:me.u+x/2,v:me.v-x/2,y:y*HK}}
+function grip(){const[x,y]=rig.tip(who,wk,MOVES[moveOf()].s,api.hero.dir);return{u:me.u+x/2,v:me.v-x/2,y:y*HK}}
 // is anybody after him? If not, the weapon goes away on his back or hip
 const ready=()=>turning_>0&&!act?turnHeld:!!act||flurry||holding||clock-lastBlow<4||foes.some(f=>!f.dead&&f.mad&&dist(f,me)<9);
 // tell the weapon which picture he is showing, so it follows the fist
 function holdWeapon(dt){if(!rig)return;const body=fm?.visible?fm:me.m,t=body.material.map,H=fm?.visible?null:heroes[who].shape,P=POSES[who];if(act)lastBlow=clock;
   let kind='move',i=0,px,py;const d=api.hero.dir;
-  if(fm?.visible){const k=['slash','pistol','bow','rod','hook','dash','hurt','down'].find(k=>shownPic>=P[k][0]&&shownPic<P[k][0]+P[k][1]);i=shownPic-P[k][0];kind=k===HANDS[wk]?'fight':k;if(!['fight','dash','hurt','hook','down'].includes(kind)){kind='move';i=0}px=(d+8*(shownPic%2))*96;py=(shownPic>>1)*96}
+  if(fm?.visible){const k=['smash','slash','pistol','bow','rod','hook','dash','hurt','down'].find(k=>P[k]&&shownPic>=P[k][0]&&shownPic<P[k][0]+P[k][1]);i=shownPic-P[k][0];kind=k===moveOf()?'fight':k;if(!['fight','dash','hurt','hook','down'].includes(kind)){kind='move';i=0}px=(d+8*(shownPic%2))*96;py=(shownPic>>1)*96}
   else{i=Math.round(t.offset.x/t.repeat.x);px=i*88-4;py=d*88-12}
-  const cutting=act&&act.k==='slash'&&act.a==='slash'&&act.t>act.w-.03&&act.t<act.w+.2;
+  const cutting=act&&act.k==='slash'&&(act.a==='slash'||act.a==='smash')&&act.t>act.w-.03&&act.t<act.w+.2;
   rig.update(dt,{who,kind,i,dir:d,u:body.position.x,v:body.position.z,hop:body.position.y,lean:H?Math.round(H[0]/2):0,bob:H?H[1]-H[3]:0,ready:ready(),sheet:t.image,px,py,glow:me.m.material.emissive,cutting})}
 // a slice of light between two places the blade has been
 function bladeTrail(a,b,color){const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(new Float32Array([a[0],a[1],b[0],b[1]].flatMap(p=>[p.u,p.y,p.v])),3));geo.setIndex([0,1,2,2,1,3]);const m=new THREE.Mesh(geo,add({color:hdr(color,.55),side:THREE.DoubleSide}));m.frustumCulled=false;live(m,.13,q=>m.material.opacity=.5*(1-q)*(1-q))}
