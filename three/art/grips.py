@@ -258,7 +258,7 @@ def build8(G):
 if __name__=='__main__':
     if 'art' in sys.argv or 1: sheet()
     G=build8(build())
-    import smash; G['man']['fight']['pipe']=smash.points() # both hands on it, his own eight directions
+    import smash; import carry; G['man']['move']['pipe']=carry.points(); G['man']['fight']['pipe']=smash.points() # both hands on it, his own eight directions
     r=lambda q:[round(v,1) if v%1 else int(v) for v in q]
     G={w:{k:{n:[[r(q) for q in d] for d in v2] for n,v2 in v.items()} for k,v in g.items()} for w,g in G.items()}
     open(O+'grips.js','w').write('// where the weapon sits in the hand, in every picture: [x, y, angle, length (0 long 1 shorter 2 end-on), in front of him].\n// All eight facings. stow = put away on his back or hip. Made by art/grips.py\nexport const GRIPS='+json.dumps(G,separators=(',',':'))+';\n')

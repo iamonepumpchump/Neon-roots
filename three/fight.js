@@ -38,14 +38,18 @@ function col(){const t=act.t,P=POSES[who];
   const[a0,n]=P.down,g=.5;if(t<g)return a0+Math.min(n-1,Math.pow(t/g,1.6)*n|0);if(t<1.25)return a0+n-1;return t<DOWN?a0+Math.max(0,Math.round((n-1)*(1-(t-1.25)/(DOWN-1.25)))):-1}
 function pose(){fm=fms[who];if(!fm)return;shownPic=-1;let c=act?col():-1;if(c<0)act=null;for(const m of fms)if(m)m.visible=!!act&&m===fm;me.m.visible=!act;if(act){shownPic=c;api.frame(fm,api.hero.dir+8*(c%2),c>>1,16,POSES[who].rows);fm.position.set(me.u,0,me.v);fm.material.emissive.copy(me.m.material.emissive)}}
 let shownPic=-1;
+// the pipe rides on his shoulder: the man has his own standing, walking and running for that
+let pipeMan=null;const onShoulder=()=>!!pipeMan&&who===0&&wk==='pipe'&&!bare;
+const look_=()=>onShoulder()&&!(turning_>0&&!act&&!turnHeld)?pipeMan:heroes[who];
+function wear(){const h=look_();if(!h||me.m===h.m)return;const o=me.m;h.m.visible=o.visible;h.m.position.copy(o.position);h.m.material.map.offset.copy(o.material.map.offset);h.m.material.map.repeat.copy(o.material.map.repeat);h.m.material.emissive.copy(o.material.emissive);o.visible=false;me.m=h.m}
 const RAR=[['Green','#58d07a'],['Blue','#4f9bff'],['Purple','#c07bff'],['Gold','#ffc93c']]; // the game's own rarity colours
 function rearm(){if(rig)rig.equip(bare?null:wk)}
 // where the end of his weapon is at the instant of the blow, on the street and above it
 function grip(){const[x,y]=rig.tip(who,wk,MOVES[moveOf()].s,api.hero.dir);return{u:me.u+x/2,v:me.v-x/2,y:y*HK}}
 // is anybody after him? If not, the weapon goes away on his back or hip
-const ready=()=>turning_>0&&!act?turnHeld:!!act||flurry||holding||clock-lastBlow<4||foes.some(f=>!f.dead&&f.mad&&dist(f,me)<9);
+const ready=()=>turning_>0&&!act?turnHeld:onShoulder()||!!act||flurry||holding||clock-lastBlow<4||foes.some(f=>!f.dead&&f.mad&&dist(f,me)<9);
 // tell the weapon which picture he is showing, so it follows the fist
-function holdWeapon(dt){if(!rig)return;const body=fm?.visible?fm:me.m,t=body.material.map,H=fm?.visible?null:heroes[who].shape,P=POSES[who];if(act)lastBlow=clock;
+function holdWeapon(dt){if(!rig)return;const body=fm?.visible?fm:me.m,t=body.material.map,H=fm?.visible?null:look_().shape,P=POSES[who];if(act)lastBlow=clock;
   let kind='move',i=0,px,py;const d=api.hero.dir;
   if(fm?.visible){const k=['smash','slash','pistol','bow','rod','hook','dash','hurt','down'].find(k=>P[k]&&shownPic>=P[k][0]&&shownPic<P[k][0]+P[k][1]);i=shownPic-P[k][0];kind=k===moveOf()?'fight':k;if(!['fight','dash','hurt','hook','down'].includes(kind)){kind='move';i=0}px=(d+8*(shownPic%2))*96;py=(shownPic>>1)*96}
   else{i=Math.round(t.offset.x/t.repeat.x);px=i*88-4;py=d*88-12}
@@ -482,7 +486,7 @@ function nudge(){for(let i=0;i<foes.length;i++){const f=foes[i];if(f.dead||f.z>1
       if(f.mass>g.mass*2&&Math.hypot(f.mvx,f.mvy)>25)g.leanV+=(a-b>0?1:-1)*22;else if(g.mass>f.mass*2&&Math.hypot(g.mvx,g.mvy)>25)f.leanV-=(a-b>0?1:-1)*22}
     if(isDown()||glide||flurry)continue;const x=me.u-f.u,y=me.v-f.v,gap=f.k.radius*.8+7,q=Math.hypot(x,y);if(q<gap&&q>.01&&f.state!=='down'){const over=Math.min(gap-q,2),w=f.mass/(f.mass+heroBody().mass),o={u:me.u,v:me.v};heroSlide(o,x/q*over*w,y/q*over*w);me.u=o.u;me.v=o.v;api.hero.x=o.u-o.v;api.hero.y=(o.u+o.v)/2;slide(f,-x/q*over*(1-w),-y/q*over*(1-w))}}}
 // the courier's own weight: he leans into a run, plants to stop, breathes, tires, and favours a leg when badly hurt
-function heroLook(dt){const H=heroes[who];if(!H)return;if(!PHYS){H.set(0,0,0,0);return}
+function heroLook(dt){const H=look_();if(!H)return;if(!PHYS){H.set(0,0,0,0);return}
   const h=api.hero,vx=h.vx||0,sp=Math.hypot(vx,h.vy||0),run=h.st===2,still=!h.st,weak=hp<70,heavy=who>=2;let tip=0,up=0,dip=0;
   phys.tired=clamp(phys.tired+(run?dt/6:-dt/4),0,1);phys.skid-=dt;phys.plant-=dt;phys.jolt*=Math.exp(-dt*9);phys.recoil*=Math.exp(-vis*11);
   if(!still){tip+=run?clamp(vx/125,-1,1):0;const c=phys.fr/8;up=run&&Math.abs(Math.sin(c*TAU))>.6?1:0;if(weak&&Math.sin(c*TAU)>.1)dip+=2;const foot=Math.floor(c*2);
@@ -496,7 +500,7 @@ function heroLook(dt){const H=heroes[who];if(!H)return;if(!PHYS){H.set(0,0,0,0);
   H.set(tip,up,heavy?0:phys.head,dip);phys.shape=[tip,up,phys.head,dip];
   const body=fm.visible?fm:me.m;body.position.x+=ru*phys.recoil;body.position.z+=rv*phys.recoil;
 }
-function dress(n){who=n;me.m.visible=false;me.m=heroes[n].m;act=null;phys.tired=0;pose()}
+function dress(n){who=n;me.m.visible=false;me.m=look_().m;act=null;phys.tired=0;pose()}
 // ---------- who is in range ----------
 const around=(u,v,r)=>foes.filter(f=>!f.dead&&Math.hypot(f.u-u,f.v-v)-f.k.radius*.6<=(r+.3)*T);
 const nearest=r=>foes.filter(f=>!f.dead&&dist(f,me)<=r).sort((a,b)=>dist(a,me)-dist(b,me))[0];
@@ -584,7 +588,7 @@ const NRX=window.NRX={
     for(const p of a.people)if(p.path){p.m.visible=p.s.visible=false;p.path=null}
     setBarrels();for(const[k,u,v]of SPOTS)foe(k,u,v);for(const f of foes)place(f);quality();{const names=['man','woman','tank','womantank'];
       for(const n of names){const m=a.stand(await image(n+'_fight.png'),96,96,86);m.visible=false;fms.push(m)}fm=fms[0];
-      const alt=[await image('female_sheet.png'),await image('tank_sheet.png'),await image('womantank_sheet.png')];heroes=[me.m,...alt.map(i=>{const m=a.stand(i,88,88,74);m.visible=false;return m})].map(m=>{const h={m,shape:[0,0,0,0]},set=puppet(m,88,88,74,64);h.set=(...v)=>{h.shape=v.map(x=>Math.round(x||0));set(...v)};return h});
+      const alt=[await image('female_sheet.png'),await image('tank_sheet.png'),await image('womantank_sheet.png'),await image('man_pipe.png')];heroes=[me.m,...alt.map(i=>{const m=a.stand(i,88,88,74);m.visible=false;return m})].map(m=>{const h={m,shape:[0,0,0,0]},set=puppet(m,88,88,74,64);h.set=(...v)=>{h.shape=v.map(x=>Math.round(x||0));set(...v)};return h});pipeMan=heroes.pop();
       rig=weaponRig({api:a,image,hdr,names,trail:(a,b)=>bladeTrail(a,b,wk==='pipe'?'#c4cede':'#7ff4ff'),open,dust:(u,v,n)=>{if(n<3){smoke(u,v,2,6);sfx('thud',null,{rate:1.7-n*.2})}}});rig.rarity(RAR[rarity][1]);rearm()}
     initDebris({scene:a.scene,M:a.M}).catch(e=>console.warn('No physics library, so no loose pieces',e));
     startSound(()=>({me,T,loud:isLoud(),blocked:(u,v)=>api.M.buildings.some(k=>u>k.u0&&u<k.u1&&v>k.v0&&v<k.v1)}));setTimeout(()=>equip('pipe'));window.cutterDbg={rig:()=>rig,api:()=>api,showAct:a=>{act=a;frozen=a?a.t:null},freeze:(st,t)=>{still=st?[st,t]:null},turn:(on,h)=>{turning_=on?1e9:0;turnHeld=h},bare:v=>{bare=v;rearm()},foes,barrels,cd,me,act:()=>act,hit:n=>hitHero(n,{u:me.u-20,v:me.v}),hp:()=>hp,strike:(i,n,l,kind)=>strike(foes[i],n,l,{kind}),boom:(u,v)=>boom(u,v,2*T,65),light:i=>light(barrels[i],.05),bomb:()=>bombQuick(),gore:g=>{gore=g;if(!g)wipeGore();quality()},go:(u,v)=>{api.hero.x=u-v;api.hero.y=(u+v)/2;me.u=u;me.v=v},phys,heroes:()=>heroes,kick:()=>kick,equip,dress,spawn,setPhys:v=>{PHYS=v},tune:(a,b,c)=>{weightX=a;knockX=b;shakeX=c},ready:physReady,strike2:(i,n,l,o)=>strike(foes[i],n,l,o),fire,look,attack:v=>holding=v,open,counts:()=>({...physCounts(),marks:marks.length,bits:bits.length,fx:fxs.length,objects:(()=>{let n=0;api.scene.traverse(()=>n++);return n})()})};window.cutterReady=1},
@@ -602,6 +606,7 @@ const NRX=window.NRX={
       const v0=vis,ratio=dt>0?vis/dt:0;stepLeft=Math.min(stepLeft+dt,.1);const H=STEP*Math.min(1,window.cutterSlow||1);while(stepLeft>=H){stepLeft-=H;vis=H*ratio;for(const f of[...foes]){f.pu=f.u;f.pv=f.v;foeTick(f,H)}crowd();for(const f of foes){f.bx=f.o.position.x;f.bz=f.o.position.z}}vis=v0;stepPhysics(vis,H);
       const late=1-stepLeft/H;for(const f of foes)if(!f.dead&&f.bx!==undefined){const x=f.pu-f.u,y=f.pv-f.v;if(Math.abs(x)+Math.abs(y)<16){f.o.position.x=f.bx+x*late;f.o.position.z=f.bz+y*late}}}
     else for(const f of[...foes])foeTick(f,dt);bloodTick();bitsTick();
+    wear();
     // the courier leans into each cut; his picture stays the same eight directions
     me.walk-=dt;if(me.walk>0&&!api.hero.st)api.frame(me.m,9+(clock*11|0)%8,api.hero.dir,me.m.material.map.image.width/88,me.m.material.map.image.height/88);
     me.m.position.set(me.u,0,me.v);me.m.material.emissive.setRGB(hurt>0?.2:0,0,0);
