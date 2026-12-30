@@ -520,7 +520,7 @@ const sweep=(u,v,r)=>{for(const b of barrels)if(!b.gone&&Math.hypot(b.u-u,b.v-v)
 function look(du,dv){const m=Math.hypot(du,dv)||1;aim.u=du/m;aim.v=dv/m;api.hero.dir=face(aim.u,aim.v)}
 const angle=()=>Math.atan2(aim.v,aim.u);
 // where a dash would end, and who it passes through. Clears clutter, never walls, always ends on open ground
-function path(a,range){const u=me.u,v=me.v;let gu=u,gv=v,end={u,v};const seen=new Set(),L=api.M.limit;for(let t=0;t<range*T;t+=5){gu+=Math.cos(a)*5;gv+=Math.sin(a)*5;if(gu<L.u0||gu>L.u1||gv<L.v0||gv>L.v1||api.M.buildings.some(b=>gu>b.u0-7&&gu<b.u1+7&&gv>b.v0-7&&gv<b.v1+7))break;if(!free(gu,gv))continue;end={u:gu,v:gv};for(const f of foes)if(!f.dead&&!seen.has(f)&&dist(end,f)<1)seen.add(f)}
+function path(a,range){const u=me.u,v=me.v;let gu=u,gv=v,end={u,v};const seen=new Set(),L=api.M.limit;for(let t=0;t<range*T;t+=5){gu+=Math.cos(a)*5;gv+=Math.sin(a)*5;if(gu<L.u0||gu>L.u1||gv<L.v0||gv>L.v1||PLAY&&PLAY.shut(gu,gv)||api.M.buildings.some(b=>gu>b.u0-7&&gu<b.u1+7&&gv>b.v0-7&&gv<b.v1+7))break;if(!free(gu,gv))continue;end={u:gu,v:gv};for(const f of foes)if(!f.dead&&!seen.has(f)&&dist(end,f)<1)seen.add(f)}
   return end.u===u&&end.v===v&&!seen.size?null:{...end,seen}}
 function dashTo(a,range){const end=path(a,range);if(!end)return null;root=.24;api.hero.st=0;glide={u:me.u,v:me.v,du:end.u-me.u,dv:end.v-me.v,t:0};play('dash');act.t=.07;pose();act.t=0;for(let j=1;j<=(low?2:4);j++){const q=j/5;ghost(me.u+(end.u-me.u)*q,me.v+(end.v-me.v)*q,'#ffb060',.16+q*.2)}return end}
 function fire(i,du,dv,pw){if(PLAY&&PLAY.peace())return PLAY.no();if(bare)return say('His hands are empty','#d8d2c8');const s=SKILL[i];if(cd[i]>0||flurry||busy>0||!api||isDown())return;land();cd[i]=s.cd;look(du,dv);const a=angle(),u=me.u,v=me.v;
@@ -604,7 +604,7 @@ const NRX=window.NRX={
       rig=weaponRig({api:a,image,hdr,names,trail:(a,b)=>bladeTrail(a,b,wk==='pipe'?'#c4cede':'#7ff4ff'),open,dust:(u,v,n)=>{if(n<3){smoke(u,v,2,6);sfx('thud',null,{rate:1.7-n*.2})}}});rig.rarity(RAR[rarity][1]);rearm()}
     if(PLAY)await PLAY.ready({api:a,me,foes,T,dist,sfx,say,look,unwarn,removeFoe,isDown,rig,free,image,NAMES,
       hp:()=>hp,setHp:n=>{hp=n},root:t=>{root=t},calmDown:f=>{f.mad=false;f.state==='down'||(f.state=null);f.charge=null;f.pull=0;f.goal=[...f.hm];f.goalT=0;f.back=true;f.rest=0;unwarn(f)},
-      rise(){act=null;hp=200;hurt=0;root=0;pk.x=pk.y=0;rig?.pickUp();api.hero.st=0;pose()},halt(){land();holding=false;cast=null;$('cancel').style.display='none';pend=[];tasks=[];hopT=0;if(!isDown())act=null;pk.x=pk.y=0;pose()},
+      rise(){act=null;hp=200;hurt=0;root=0;pk.x=pk.y=0;rig?.pickUp();api.hero.st=0;pose()},halt(){land();holding=false;cast=null;$('cancel').style.display='none';for(const b of bombs){if(b.w)drop(b.w);api.scene.remove(b.o)}bombs.length=0;pend=[];tasks=[];hopT=0;if(!isDown())act=null;pk.x=pk.y=0;pose()},
       async sheet(id){if(!sheetOf[id])sheetOf[id]=await image('m_'+id+'.png')},
       camp(id,u,v){const f=foe(id,0,0);f.extra=true;place(f);Object.assign(f,{u,v,hm:[u,v],z:0,landed:true,dir:Math.random()*8|0,rest:rnd(0,5),goal:null,back:false});f.o.position.set(u,0,v);return f},
       walls:M=>walls(M),wk:()=>wk,who:()=>who,equip,dress,busy:()=>!!flurry||isDown()});
@@ -647,7 +647,7 @@ const NRX=window.NRX={
       if(cast.on&&!spot){const[x0,y0]=at(me.u,me.v),[x1,y1]=at(me.u+cast.du*R,me.v+cast.dv*R);og.lineCap='round';og.strokeStyle=col+(line?'66':'cc');og.lineWidth=line?18*k:3*d;og.beginPath();og.moveTo(x0,y0);og.lineTo(x1,y1);og.stroke()}}
     og.textAlign='center';og.lineJoin='round';const text=(t,x,y,col,size)=>{og.font=`800 ${size*d}px system-ui,sans-serif`;og.lineWidth=4*d;og.strokeStyle='#0b090e';og.strokeText(t,x,y);og.fillStyle=col;og.fillText(t,x,y)};
     for(const p of pops){const[x,y]=at(p.u,p.v,p.z);og.globalAlpha=Math.min(1,p.a*2.5);const b=Math.max(0,1-(.9-p.a)/.12);text(p.t,x,y,p.c,(p.big?21:15)*(1+b*(p.big?1.1:.6)));og.globalAlpha=1}
-    if(note){og.globalAlpha=Math.min(1,note.a*2);text(note.t,w/2,h*.24,note.c,note.t==='FLURRY'?30:16);og.globalAlpha=1}
+    if(note){og.globalAlpha=Math.min(1,note.a*2);text(note.t,w/2,PLAY?Math.max(h*.24,235*d):h*.24,note.c,note.t==='FLURRY'?30:16);og.globalAlpha=1}
     $('hpfill').style.width=Math.max(0,hp/2)+'%';{const e=$('a2'),t=bombCd>0?Math.ceil(bombCd)+'':'Pipe\nBomb';if(e.dataset.t!==t){e.dataset.t=t;e.innerHTML='<i></i><b></b>';e.lastChild.textContent=t}e.firstChild.style.background=bombCd>0?`conic-gradient(#000c ${bombCd/6}turn,#0000 0)`:'none'}if(PLAY)PLAY.frame(og,at,d);else $('name').textContent='Fight test · '+Math.round(window.dbg?.fps()||0)+' fps';
     SKILL.forEach((s,j)=>{const e=$(['a0','a1','a3'][j]),c=cd[j],t=c>0?Math.ceil(c)+'':s.n;if(e.dataset.t!==t){e.dataset.t=t;e.innerHTML='<i></i><b></b>';e.lastChild.textContent=t}e.firstChild.style.background=c>0?`conic-gradient(#000c ${c/s.cd}turn,#0000 0)`:'none'})}};
 const SHARED=new Set([PLANE,CUBE,...BLADES.big,...BLADES.small]);

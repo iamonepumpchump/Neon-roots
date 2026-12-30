@@ -183,8 +183,9 @@ function gate(g){const along=g.out[0]==='v',inn=g.out[1]==='+'?-1:1,at=(along?g.
 const FILES={},file=async f=>{if(FILES[f])return;const i=await picture(f),c=canvas(i.width,i.height);c.getContext('2d').drawImage(i,0,0);FILES[f]=c};
 function sprite(p){const i=FILES[p.file],o=stand(i,i.width,i.height,p.foot<0?i.height+p.foot:p.foot),by=p.big?40:0;o.position.set(p.u+by,0,p.v+by);if(p.big)o.geometry.translate(0,-by*HK,0);else blob(14).position.set(p.u,.5,p.v)}
 // everything that belongs to one map
-async function build(map){M=map;world=new THREE.Group;root=world;
-  if(M.ground_file)IMG.ground=await picture(M.ground_file);await Promise.all([...new Set((M.sprites||[]).map(p=>p.file).concat('s_barrier.png'))].filter(()=>M.gates).map(file));
+// fetch a map's pictures before anything is taken away, so a bad signal never leaves an empty street
+async function prepare(map){if(map.ground_file&&!map.pic)map.pic=await picture(map.ground_file);if(map.gates)await Promise.all([...new Set((map.sprites||[]).map(p=>p.file).concat('s_barrier.png'))].map(file));return map}
+async function build(map){await prepare(map);M=map;world=new THREE.Group;root=world;if(M.pic){IMG.ground=M.pic;delete M.pic}
   ground();M.buildings.forEach(b=>b.plain||building(b));if(M.boxes&&!M.walled){M.walled=1;M.buildings.push(...M.boxes.map(b=>({...b,plain:1})))}if(M.boxes)for(const b of M.boxes)crate(b);posts();
   for(const b of M.buildings)if(b.glow)spots.push([b.u1-46,44,b.v1+30,rgb(b.glow),19000,1]);
   for(const p of M.props){prop(p);if(p.light)spots.push([p.u+8,30,p.v+8,rgb(p.light),7000])}
@@ -197,13 +198,13 @@ let SKINS=null;
 // leaving a zone: take its things away and give the memory back. Pictures shared between zones stay
 function unbuild(){scene.remove(world);const kept=new Set(Object.values(FACES).flatMap(f=>[f[0],f[1]])),mats=new Set([STEEL,DARK,RUST,SHADE,bulbGlow]);world.traverse(o=>{if(!o.isMesh)return;if(o.geometry!==BOXG&&o.geometry!==BLOB)o.geometry.dispose();for(const m of[o.material].flat())if(!mats.has(m)){for(const t of[m.map,m.emissiveMap])if(t&&!kept.has(t))t.dispose();m.dispose()}});
   blocks.length=spots.length=clutter.length=parked.length=0;people.splice(1);for(const l of pool){l.userData={};l.intensity=0}world=null}
-async function travel(map,u,v){unbuild();await build(map);hero.x=u-v;hero.y=(u+v)/2;hero.vx=hero.vy=0;hero.st=0;lamps=0;mood();renderer.shadowMap.needsUpdate=true;return M}
+async function travel(map){await prepare(map);unbuild();await build(map);hero.vx=hero.vy=0;hero.st=0;lamps=0;mood();renderer.shadowMap.needsUpdate=true;return M}
 
 async function start(){const first=window.NRPLAY&&window.NRPLAY.first();
   [M,A]=await Promise.all([first?first.map:load('uptown.json'),load('../look/assets4.json')]);if(first)delete A.ground;
   await Promise.all(Object.keys(A).map(async k=>IMG[k]=await picture(A[k])));
   size();lights();person(IMG.hero,0,0,{hero:1});await build(M);const s=first?first.at:M.start;hero.x=s[0]-s[1];hero.y=(s[0]+s[1])/2;
-  mood();$('wait').remove();if(EXT)EXT.ready({scene,renderer,cam,M,IMG,hero,people,pool,spots,stand,blob,frame,uv,blocked,size,travel,load,zoom:()=>{near=!near;size();return near},scale:()=>K});requestAnimationFrame(tick);window.ready=1;
+  mood();$('wait').remove();if(EXT)EXT.ready({scene,renderer,cam,M,IMG,hero,people,pool,spots,stand,blob,frame,uv,blocked,size,travel,prepare,load,zoom:()=>{near=!near;size();return near},scale:()=>K});requestAnimationFrame(tick);window.ready=1;
   window.dbg={hero,fps:()=>fps,info:()=>renderer.info,go:(u,v)=>{hero.x=u-v;hero.y=(u+v)/2;lamps=0}}}
 
 const c=$('c'),show=(e,x,y)=>{e.style.display='block';e.style.left=x+'px';e.style.top=y+'px'};
