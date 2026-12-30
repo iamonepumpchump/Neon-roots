@@ -7,14 +7,17 @@ export const BODY={
   courier:{mass:1,   accel:1500,brake:1900,turn:40, grip:.8, balance:60, bounce:.15},
   courierF:{mass:.9, accel:1600,brake:2000,turn:40, grip:.8, balance:55, bounce:.15},
   tank:{mass:1.55,   accel:1150,brake:1400,turn:40, grip:.9, balance:110,bounce:.05}, // still answers within a tenth of a second
-  stray:{mass:.85,   accel:420, brake:520, turn:6,  grip:.5, balance:34, bounce:.3, stride:40,loose:1},
+  stray:{mass:.85,   accel:420, brake:520, turn:6,  grip:.5, balance:34, bounce:.3, stride:44,loose:1},
   runner:{mass:.75,  accel:900, brake:380, turn:5,  grip:.25,balance:26, bounce:.35,stride:40,loose:.6},
   punk:{mass:1,      accel:700, brake:800, turn:9,  grip:.6, balance:50, bounce:.25,stride:34},
   guard:{mass:1.7,   accel:520, brake:900, turn:6,  grip:.95,balance:110,bounce:.1, stride:40},
   brute:{mass:2.8,   accel:110, brake:130, turn:2.6,grip:.9, balance:170,bounce:.08,stride:40},
   drone:{mass:.6,    accel:260, brake:120, turn:4,  grip:.15,balance:30, bounce:.6, stride:40,hover:1},
   crusher:{mass:2.6, accel:200, brake:260, turn:3.2,grip:.9, balance:150,bounce:.08,stride:36},
-  junk:{mass:9,      accel:110, brake:170, turn:2,  grip:1,  balance:230,bounce:.04,stride:44}};
+  man:{mass:1,       accel:650, brake:760, turn:8,  grip:.6, balance:48, bounce:.25,stride:38},
+  elite:{mass:1.9,   accel:430, brake:560, turn:6,  grip:.85,balance:130,bounce:.12,stride:38},
+  boss:{mass:5,      accel:170, brake:240, turn:3,  grip:1,  balance:210,bounce:.05,stride:36},
+  junk:{mass:9,      accel:110, brake:170, turn:2,  grip:1,  balance:230,bounce:.04,stride:34}};
 // How each thing shoves. push: speed given to a mass of 1. jolt: how much balance it wears away per point of damage
 export const FORCE={
   cut:{push:150,jolt:1,   lift:0,  name:'blade'},
