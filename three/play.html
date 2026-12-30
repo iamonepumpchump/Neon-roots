@@ -1,0 +1,50 @@
+<!doctype html><html><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Neon Roots</title>
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#14121a;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#c{position:fixed;left:0;top:0;image-rendering:pixelated;touch-action:none}
+#bar button,#bar a{padding:0 6px;font-size:12px;white-space:nowrap}
+#bar{position:fixed;right:calc(10px + env(safe-area-inset-right));top:calc(10px + env(safe-area-inset-top));display:flex;gap:6px}
+button,#bar a{min-height:44px;padding:0 12px;border-radius:8px;border:2px solid #0b090e;background:#2b2833;color:#e9e2d6;font:600 14px system-ui,sans-serif;display:flex;align-items:center;text-decoration:none;touch-action:none}
+#wep{position:fixed;right:calc(10px + env(safe-area-inset-right));top:calc(62px + env(safe-area-inset-top));color:#ffce78}
+#name{position:fixed;left:12px;top:calc(64px + env(safe-area-inset-top));color:#8ff0b0;font:600 14px system-ui,sans-serif;text-shadow:0 1px 3px #000;pointer-events:none}
+#wait{position:fixed;left:0;right:0;top:45%;text-align:center;color:#e9e2d6;font:600 16px system-ui,sans-serif}
+#stick,#knob{position:fixed;display:none;border-radius:50%;pointer-events:none;transform:translate(-50%,-50%)}#stick{width:120px;height:120px;border:2px solid #fff4}#knob{width:52px;height:52px;background:#fff5}
+.b{position:fixed;border-radius:50%;background:#2b2833e0;border:2px solid #8d86a0;color:#fff;font:600 12px system-ui,sans-serif;touch-action:none;display:flex;align-items:center;justify-content:center;flex-direction:column;overflow:hidden;padding:0;box-sizing:border-box}
+.b i{position:absolute;inset:0;border-radius:50%;pointer-events:none}.b b{position:relative;white-space:pre-line;font-size:16px;line-height:1.05;text-align:center}
+/* LOCKED Wild Rift layout from the main game: keep these positions and sizes */
+#atk{right:14px;bottom:24px;width:86px;height:86px;border-color:#ff6a5a}
+#a0{right:139px;bottom:29px}#a1{right:128px;bottom:87px}#a2{right:89px;bottom:131px}#a3{right:22px;bottom:146px}
+#a4{right:200px;bottom:24px;border-color:#60ecec}#a5{right:188px;bottom:86px;border-color:#60ecec}
+.s{width:56px;height:56px}#a4,#a5{width:52px;height:52px}.s b{font-size:12px!important}.s.ult{border-color:#ffce78;border-width:3px;width:66px;height:66px}
+#cancel{position:fixed;right:14px;top:146px;width:76px;height:44px;border:2px dashed #ff6a6a;border-radius:10px;display:none;align-items:center;justify-content:center;font:600 12px system-ui,sans-serif;color:#fff;pointer-events:none}
+#ov{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+#mini{position:fixed;left:calc(10px + env(safe-area-inset-left));top:calc(10px + env(safe-area-inset-top));width:108px;height:108px;box-sizing:border-box;border:3px solid #59b7ff;border-radius:10px;background:#17141d;image-rendering:pixelated;touch-action:none;z-index:4}
+#hud{display:none}#side{position:fixed;left:calc(128px + env(safe-area-inset-left));top:calc(62px + env(safe-area-inset-top));width:min(150px,calc(100vw - 150px));pointer-events:none;font:700 14px system-ui,sans-serif;color:#f4f0fa;text-shadow:0 1px 3px #000,0 0 4px #000}
+#zrule{font-size:12px}#hp{position:relative;height:16px;margin-top:3px;background:#0b090e;border:2px solid #0b090e;border-radius:4px;overflow:hidden;text-shadow:none}#hpfill{height:100%;background:#c8453a;width:100%}#hpn{position:absolute;inset:0;font:700 11px/16px system-ui,sans-serif;text-align:center;color:#fff}
+#gate{display:none;position:fixed;left:50%;transform:translateX(-50%);top:calc(130px + env(safe-area-inset-top));width:max-content;max-width:calc(100vw - 40px);box-sizing:border-box;background:#14121ae8;border:2px solid;border-radius:10px;padding:7px 12px;color:#f4f0fa;font:600 12px/1.35 system-ui,sans-serif;text-align:center;pointer-events:none}#gn{font-size:14px;font-weight:700}#gd{font-weight:700}
+#fade{position:fixed;inset:0;background:#0b090e;opacity:0;transition:opacity .22s;pointer-events:none;z-index:9;display:flex;align-items:center;justify-content:center;color:#e9e2d6;font:700 20px system-ui,sans-serif}
+#fell{display:none;position:fixed;inset:0;background:#0b090ecc;z-index:8;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:#f4f0fa;font:600 15px system-ui,sans-serif;text-align:center;padding:20px}#fell b{font-size:24px;color:#ff7a6a}
+#map{display:none;position:fixed;inset:0;background:#0b090ef2;z-index:3;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:#f4f0fa;font:600 13px system-ui,sans-serif;padding:calc(118px + env(safe-area-inset-top)) 12px calc(12px + env(safe-area-inset-bottom));box-sizing:border-box}
+#mapt{font-size:18px;font-weight:700;position:fixed;left:calc(130px + env(safe-area-inset-left));top:calc(22px + env(safe-area-inset-top))}#mapb{position:fixed;left:calc(128px + env(safe-area-inset-left));top:calc(62px + env(safe-area-inset-top));display:flex;gap:8px}#maps{border-radius:10px;touch-action:none}#maph{min-height:18px;text-align:center}
+#world{position:relative}#world svg{position:absolute;inset:0}.wz{position:absolute;transform:translate(-50%,-50%);flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:7px 6px!important;border-width:3px!important;font-size:14px!important;text-align:center}.wz span{font-size:11px}.wz span:first-child{font-size:14px;font-weight:700}.wz.here{background:#4a4260}
+#menu{display:none;position:fixed;right:calc(10px + env(safe-area-inset-right));top:calc(62px + env(safe-area-inset-top));width:184px;background:#14121af4;border:2px solid #0b090e;border-radius:10px;padding:8px;z-index:5}#menu button{width:100%;margin:0 0 6px;font-size:13px;justify-content:center}
+.off{opacity:.35}
+/* the test panel sits on the left, clear of the combat buttons */
+#panel{display:none;position:fixed;left:calc(8px + env(safe-area-inset-left));top:calc(112px + env(safe-area-inset-top));width:176px;max-height:calc(100% - 330px);min-height:180px;overflow-y:auto;background:#14121af0;border:2px solid #0b090e;border-radius:10px;padding:8px;z-index:3;touch-action:pan-y;box-sizing:border-box}
+#panel button{width:100%;min-height:44px;margin:0 0 6px;font-size:13px;justify-content:center;touch-action:pan-y}#panel select{width:100%;min-height:44px;margin:0 0 6px;border-radius:8px;border:2px solid #0b090e;background:#2b2833;color:#e9e2d6;font:600 14px system-ui,sans-serif;padding:0 6px;touch-action:auto}#panel div{color:#e9e2d6;font:600 12px system-ui,sans-serif;margin:4px 0 2px}#panel input{width:100%;height:32px;margin:0 0 4px;touch-action:none}</style></head>
+<body><canvas id="c"></canvas><canvas id="ov"></canvas>
+<div id="bar"><button id="zoom3">Zoom in</button><button id="men">Menu</button></div>
+<div style="display:none"><button id="test"></button><button id="sound">Sound off</button><button id="again"></button><div id="name"></div><div id="panel"><button id="pphys">New physics: on</button><button id="pslow">Slow motion: off</button><button id="pweapon">Weapon: Street Pipe</button><button id="prare">Rarity: Green</button><button id="pturn">Turn in place: off</button><button id="pwho">Courier: man</button><button id="pgear">Gear: street clothes</button>
+<button id="gore">Gore: full</button><button id="quality">Effects: high</button>
+<div>Add an enemy</div><button data-spawn="stray,1">Stray</button><button data-spawn="stray,20">20 Strays</button><button data-spawn="brute,1">Dock brute</button><button data-spawn="junk,1">Junk King</button><button data-spawn="punk,1">Horned punk</button><button data-spawn="crusher,1">Crusher loader</button><div>Everyone else</div><select id="pmob"></select><button id="padd">Add this one</button><button id="pclear">Clear enemies</button>
+<div id="sweightt"></div><input id="sweight" type="range" min="0.4" max="2.5" step="0.1"><div id="sknockt"></div><input id="sknock" type="range" min="0" max="3" step="0.1"><div id="sshaket"></div><input id="sshake" type="range" min="0" max="1.5" step="0.1"></div>
+</div>
+<div id="hud"><canvas id="mini" width="324" height="324"></canvas><div id="side"><div id="zname"></div><div id="zrule"></div><div id="hp"><div id="hpfill"></div><div id="hpn"></div></div></div></div>
+<div id="gate"><div id="gn"></div><div id="gd"></div><div id="gr"></div></div>
+<div id="menu"><button id="mweapon"></button><button id="mrare"></button><button id="mwho"></button><button id="msound"></button><button id="mgore"></button><button id="mfx"></button><button id="mnew">Start over</button></div>
+<div id="map"><div id="mapt"></div><div id="mapb"><button id="mapw">World map</button><button id="mapx">Close</button></div><canvas id="maps"></canvas><div id="world"></div><div id="maph"></div></div>
+<div id="fell"><b>You went down</b><div id="fellby"></div><div id="fellat"></div><button id="wake">Wake up in Uptown</button></div><div id="fade"><span id="fadet"></span></div>
+<div id="wait">Opening the city…</div><div id="stick"></div><div id="knob"></div>
+<button id="atk" class="b"><b>⚔</b>Attack</button><button id="a0" class="b s"></button><button id="a1" class="b s"></button><button id="a2" class="b s"></button><button id="a3" class="b s ult"></button><button id="a4" class="b s off"><b>—</b></button><button id="a5" class="b s off"><b>—</b></button><div id="cancel">Cancel</div>
+<script src="play_app.js"></script></body></html>

@@ -7,3 +7,4 @@ cd /tmp/t3
 npx esbuild main.js --bundle --minify --format=iife --legal-comments=eof --outfile="$here/app.js"
 npx esbuild cutter_entry.js --bundle --minify --format=iife --legal-comments=eof --outfile="$here/cutter_app.js"
 npx esbuild fight_entry.js --bundle --minify --format=iife --legal-comments=eof --outfile="$here/fight_app.js"
+npx esbuild play_entry.js --bundle --minify --format=iife --legal-comments=eof --outfile="$here/play_app.js"

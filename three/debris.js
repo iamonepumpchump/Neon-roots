@@ -7,7 +7,11 @@ export async function initDebris(api){scene=api.scene;
   await new Promise((ok,no)=>{if(window.RAPIER)return ok();const s=document.createElement('script');s.src='rapier.js';s.onload=ok;s.onerror=no;document.head.appendChild(s)});
   const RP=window.RAPIER;await RP.init();R=RP;
   debrisWorld=new R.World({x:0,y:-22,z:0});debrisWorld.timestep=1/60;
-  const fixed=(x,y,z,hx,hy,hz)=>debrisWorld.createCollider(R.ColliderDesc.cuboid(hx*S,hy*S,hz*S).setTranslation(x*S,y*S,z*S).setFriction(.8).setRestitution(.2));
+  walls(api.M)}
+// the walls loose pieces bounce off. Called again for each new zone
+let built=[];
+export function walls(M){if(!R)return;const api={M};clearPhysics();for(const c of built)debrisWorld.removeCollider(c,false);built=[];
+  const fixed=(x,y,z,hx,hy,hz)=>built[built.length]=debrisWorld.createCollider(R.ColliderDesc.cuboid(hx*S,hy*S,hz*S).setTranslation(x*S,y*S,z*S).setFriction(.8).setRestitution(.2));
   const L=api.M.limit;fixed((L.u0+L.u1)/2,-20,(L.v0+L.v1)/2,(L.u1-L.u0),20,(L.v1-L.v0));
   for(const b of api.M.buildings)fixed((b.u0+b.u1)/2,60,(b.v0+b.v1)/2,(b.u1-b.u0)/2,60,(b.v1-b.v0)/2);
   for(const{box:b}of api.M.cars)fixed((b[0]+b[2])/2,10,(b[1]+b[3])/2,(b[2]-b[0])/2,10,(b[3]-b[1])/2)}

@@ -25,7 +25,9 @@ let night=true,near=false,K=3,vw=1,vh=1,M,A,IMG={};
 function size(){const d=devicePixelRatio||1,w=innerWidth*d,h=innerHeight*d,n=Math.max(1,Math.round(Math.min(w,h)/390));K=near?n+1:n; // the same two locked views as the game
   vw=Math.ceil(w/K);vh=Math.ceil(h/K);renderer.setSize(vw,vh,false);effects.size(vw,vh);const c=$('c');c.style.width=vw*K/d+'px';c.style.height=vh*K/d+'px';
   cam.left=-vw/2/R2;cam.right=vw/2/R2;cam.top=vh/2/R2;cam.bottom=-vh/2/R2;cam.updateProjectionMatrix()}
-const mesh=(geo,mat,x,y,z,shadow=1)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=m.receiveShadow=!!shadow;scene.add(m);return m};
+// a zone's own things go into one group, so leaving the zone takes all of them away at once
+let root=scene,world=null;
+const mesh=(geo,mat,x,y,z,shadow=1)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=m.receiveShadow=!!shadow;root.add(m);return m};
 // a flat four-cornered face. Corners go top left, top right, bottom left, bottom right
 function quad(p,uv=[0,1,1,1,0,0,1,0]){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p.flat(),3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex([0,2,1,2,3,1]);g.computeVertexNormals();return g}
 
@@ -83,7 +85,7 @@ function atFeet(shader){shader.vertexShader=shader.vertexShader.replace('#includ
 function stand(sheet,fw,fh,foot,shine){let base=BASE.get(sheet);if(!base)BASE.set(sheet,base=tex(sheet));const t=base.clone(),w=fw/R2,h=fh*HK,g=new THREE.PlaneGeometry(w,h);g.translate(0,h/2-(fh-foot)*HK,0);
   for(let i=0,n=g.attributes.normal;i<n.count;i++)n.setXYZ(i,0,1,0);
   const m=new THREE.MeshLambertMaterial({map:t,alphaTest:.5});if(shine){const e=glows(sheet).clone();e.repeat=t.repeat;e.offset=t.offset;m.emissiveMap=e;m.emissive.setScalar(1)}
-  m.onBeforeCompile=atFeet;m.customProgramCacheKey=()=>'feet';const o=new THREE.Mesh(g,m);o.rotation.y=Math.PI/4;scene.add(o);return o}
+  m.onBeforeCompile=atFeet;m.customProgramCacheKey=()=>'feet';const o=new THREE.Mesh(g,m);o.rotation.y=Math.PI/4;root.add(o);return o}
 const BLOB=new THREE.CircleGeometry(1,16),SHADE=new THREE.MeshBasicMaterial({color:0,transparent:true,opacity:.42,depthWrite:false});
 const blob=r=>{const o=mesh(BLOB,SHADE,0,.6,0,0);o.rotation.x=-Math.PI/2;o.scale.set(r,r,1);return o};
 const frame=(o,col,row,cols,rows)=>{const t=o.material.map;t.repeat.set(1/cols,1/rows);t.offset.set(col/cols,1-(row+1)/rows)};
@@ -95,9 +97,10 @@ function cut(p){const bike=p.cell===13,i=bike?R(p.u,p.v,6)*8|0:p.cell,s=Math.rou
 function ground_(c,foot){const a=c.getContext("2d",{willReadFrequently:true}).getImageData(0,0,c.width,c.height).data;let y=c.height-1;for(;y>0;y--){let hit=0;for(let x=0;x<c.width&&!hit;x++)hit=a[(y*c.width+x)*4+3]>127;if(hit)break}return{row:y+1,by:Math.max(0,y+1-foot)}}
 // parked hover cars, painted the same colours as the game
 const PAINT=[null,[1.9,.72,.68],[.6,1.2,1.6],[1.75,1.7,1.6],[1.7,1.4,.6]];
-function car(p){const d=p.dir??(p.al?[2,5]:[0,3])[R(p.u,p.v,4)*2|0],T=PAINT[R(p.u,p.v,5)*5|0],c=canvas(128,128),q=c.getContext('2d',{willReadFrequently:true});q.drawImage(IMG.cars,d*128,p.model*128,128,128,0,0,128,128);
-  if(T){const im=q.getImageData(0,0,128,128),a=im.data;for(let j=0;j<a.length;j+=4){if(!a[j+3])continue;const r=a[j],g=a[j+1],b=a[j+2];if((g>150&&b>150&&r<190)||(r>215&&g>200)||(r>190&&g<110&&b<110))continue;a[j]=Math.min(255,r*T[0]);a[j+1]=Math.min(255,g*T[1]);a[j+2]=Math.min(255,b*T[2])}q.putImageData(im,0,0)}
-  const{row,by}=ground_(c,74),o=stand(c,128,128,row-(row<74?74-row:0),1);o.position.set(p.u+by,0,p.v+by);blob(44).position.set(p.u,.5,p.v);parked.push(o)}
+const CARS={};
+function carPic(d,model,paint){const id=[d,model,paint].join();if(CARS[id])return CARS[id];const T=PAINT[paint],c=CARS[id]=canvas(128,128),q=c.getContext('2d',{willReadFrequently:true});q.drawImage(IMG.cars,d*128,model*128,128,128,0,0,128,128);
+  if(T){const im=q.getImageData(0,0,128,128),a=im.data;for(let j=0;j<a.length;j+=4){if(!a[j+3])continue;const r=a[j],g=a[j+1],b=a[j+2];if((g>150&&b>150&&r<190)||(r>215&&g>200)||(r>190&&g<110&&b<110))continue;a[j]=Math.min(255,r*T[0]);a[j+1]=Math.min(255,g*T[1]);a[j+2]=Math.min(255,b*T[2])}q.putImageData(im,0,0)}return c}
+function car(p){const c=carPic(p.dir??(p.al?[2,5]:[0,3])[R(p.u,p.v,4)*2|0],p.model,R(p.u,p.v,5)*5|0),{row,by}=ground_(c,74),o=stand(c,128,128,row-(row<74?74-row:0),1);o.position.set(p.u+by,0,p.v+by);blob(44).position.set(p.u,.5,p.v);parked.push(o)}
 // townspeople: four designs, each in three colour versions, as in the game
 const SWAP=[[(r,g,b)=>r>g*1.7&&r>b*1.25&&r<175,[[.5,.62,.42],[.62,.5,.3]]],[(r,g,b)=>r>150&&r>g*1.5&&g<150&&b<90,[[.8,.74,.28],[.36,.56,.78]]],[(r,g,b)=>b>r+18&&b>g&&b<150,[[.98,.78,.62],[.76,.78,.76]]],[(r,g,b)=>g>90&&b>110&&r<110&&g>r*1.6,[[1.1,.42,.78],[1.05,.86,.36]]]];
 function looks(){return SWAP.flatMap(([is,cols],k)=>[IMG['p'+k],...cols.map(t=>{const i=IMG['p'+k],c=canvas(i.width,i.height),q=c.getContext('2d',{willReadFrequently:true});q.drawImage(i,0,0);const im=q.getImageData(0,0,c.width,c.height),a=im.data;
@@ -110,7 +113,7 @@ function person(sheet,u,v,o={}){const m=stand(sheet,88,88,74),s=blob(9),p={m,s,u
 const spots=[],pool=[];
 const poles=[],feet=[],bulbs=[],bulbGlow=new THREE.MeshBasicMaterial({color:'#ffe6a6'});
 function lamp([u,v]){poles.push(shape(BOXG,u,43,v,4,86,4),shape(BOXG,u+6,86,v-3,16,3,3));feet.push(shape(BOXG,u,3,v,9,6,9),shape(BOXG,u+13,86,v-6,12,4,11));bulbs.push(shape(BOXG,u+13,83,v-6,8,3,7));spots.push([u+30,92,v-18,'#ffc978',14000,1])}
-function posts(){M.lamps.forEach(lamp);mesh(mergeGeometries(poles),new THREE.MeshLambertMaterial({color:'#6a6674'}),0,0,0);mesh(mergeGeometries(feet),new THREE.MeshLambertMaterial({color:'#3a3742'}),0,0,0);mesh(mergeGeometries(bulbs),bulbGlow,0,0,0,0)}
+function posts(){poles.length=feet.length=bulbs.length=0;M.lamps.forEach(lamp);if(!M.lamps.length)return;mesh(mergeGeometries(poles),new THREE.MeshLambertMaterial({color:'#6a6674'}),0,0,0);mesh(mergeGeometries(feet),new THREE.MeshLambertMaterial({color:'#3a3742'}),0,0,0);mesh(mergeGeometries(bulbs),bulbGlow,0,0,0,0)}
 const rgb=s=>new THREE.Color(`rgb(${s})`);
 let you,pick=[];
 function lights(){for(let i=0;i<18;i++){const l=new THREE.PointLight(0xffffff,0,260,1.7);scene.add(l);pool.push(l)}you=new THREE.PointLight('#ffd9a0',0,190,1.6);scene.add(you)}
@@ -119,7 +122,12 @@ function mood(){for(const c of clutter)if(c.o.material.emissiveMap)c.o.material.
 
 // PLAY: the game's joystick, speeds and walls
 const keys={};let st=null;const hero={x:0,y:0,dir:0,st:0,t:0},uv=(x,y)=>[y+x/2,y-x/2];
+const SQ=64;let solid=null;
+function solids(){solid=new Map;const put=(a,b,c,d)=>{for(let i=Math.floor(a/SQ);i<=Math.floor(c/SQ);i++)for(let j=Math.floor(b/SQ);j<=Math.floor(d/SQ);j++){const k=i*4096+j;(solid.get(k)||solid.set(k,[]).get(k)).push([a,b,c,d])}};
+  for(const b of M.buildings)put(b.u0-9,b.v0-9,b.u1+9,b.v1+9);for(const l of M.lamps)put(l[0]-8,l[1]-8,l[0]+8,l[1]+8);for(const p of M.props)put(p.u-p.r-5,p.v-p.r-5,p.u+p.r+5,p.v+p.r+5);for(const{box:b}of M.cars)put(b[0]-5,b[1]-5,b[2]+5,b[3]+5);
+  for(const p of M.sprites||[])put(p.u-p.r-5,p.v-p.r-5,p.u+p.r+5,p.v+p.r+5);for(const g of M.gates||[])for(const[a,b,c,d]of g.solid||[])put(a-5,b-5,c+5,d+5)}
 function blocked(x,y){const[u,v]=uv(x,y),L=M.limit;if(u<L.u0||u>L.u1||v<L.v0||v>L.v1)return true;
+  if(solid){const l=solid.get(Math.floor(u/SQ)*4096+Math.floor(v/SQ));if(l)for(const b of l)if(u>b[0]&&u<b[2]&&v>b[1]&&v<b[3])return true;return false}
   return M.buildings.some(b=>u>b.u0-9&&u<b.u1+9&&v>b.v0-9&&v<b.v1+9)||M.lamps.some(l=>Math.abs(u-l[0])<8&&Math.abs(v-l[1])<8)||M.props.some(p=>Math.abs(u-p.u)<p.r+5&&Math.abs(v-p.v)<p.r+5)||M.cars.some(({box:b})=>u>b[0]-5&&u<b[2]+5&&v>b[1]-5&&v<b[3]+5)}
 function step(dt){let x=0,y=0,m=0;if(st){x=st.dx;y=st.dy;m=Math.hypot(x,y)}
   const k=keys,kx=(k.d||k.arrowright?1:0)-(k.a||k.arrowleft?1:0),ky=(k.s||k.arrowdown?1:0)-(k.w||k.arrowup?1:0);if(kx||ky){x=kx;y=ky;m=k.shift?1:.5}
@@ -152,23 +160,51 @@ function tick(now){let dt=Math.min(.05,(now-last)/1000||0);const real=dt;last=no
     moon.position.set(u-260,620,v+420);moon.target.position.set(u,0,v);renderer.shadowMap.needsUpdate=true}
   for(const l of pool){const d=l.userData,to=d.s&&!d.leaving&&night?d.s[4]*dim:0;l.intensity+=(to-l.intensity)*Math.min(1,dt*7);if(d.leaving&&l.intensity<200){l.userData={};l.intensity=0}}
   // a building in front of the player turns see-through
-  for(const k of blocks){const b=k.b,hx=u-v,hy=(u+v)/2,x0=b.u0-b.v1,x1=b.u1-b.v0,y0=(b.u0+b.v0)/2-k.h/HK,y1=(b.u1+b.v1)/2,cover=u<b.u1&&v<b.v1&&hx>x0-8&&hx<x1+8&&hy>y0+4&&hy-60<y1,want=cover?.28:1;
+  for(const k of blocks){const b=k.b,hx=u-v,hy=(u+v)/2,x0=b.u0-b.v1,x1=b.u1-b.v0,y0=(b.u0+b.v0)/2-k.h/HK,y1=(b.u1+b.v1)/2,cover=u<b.u1&&v<b.v1&&hx>x0-8&&hx<x1+8&&hy>y0+4&&hy-60<y1,want=cover?(window.NRPLAY?.13:.28):1;
     if(Math.abs(k.fade-want)>.005){k.fade+=(want-k.fade)*.18;const clear=k.fade<.98;for(const m of k.mats){if(m.transparent!==clear){m.transparent=clear;m.depthWrite=!clear;m.needsUpdate=true}m.opacity=clear?k.fade:1}}}
   if(EXT?!EXT.low:fx)effects.render(scene,cam,night);else{renderer.setRenderTarget(null);renderer.render(scene,cam)}if(EXT)EXT.draw(cam);fps+=((dt?1/dt:60)-fps)*.05;requestAnimationFrame(tick)}
 
-async function start(){
-  [M,A]=await Promise.all([load('uptown.json'),load('../look/assets4.json')]);
-  await Promise.all(Object.keys(A).map(async k=>IMG[k]=await picture(A[k])));
-  size();ground();M.buildings.forEach(building);lights();posts();
+// containers and booths, drawn in code
+const CORR={};function corr(c){const k=c.join();if(CORR[k])return CORR[k];const o=canvas(64,27),q=o.getContext('2d'),r=(f,x,w)=>{q.fillStyle=`rgb(${c.map(z=>Math.min(255,z*f|0))})`;q.fillRect(x,0,w,27)};for(let x=0;x<64;x+=4){r(1,x,2);r(.72,x+2,1);r(.86,x+3,1)}q.fillStyle='#0b090e';q.fillRect(0,0,64,1);q.fillRect(0,26,64,1);q.fillRect(0,0,1,27);q.fillRect(63,0,1,27);
+  for(let i=0;i<14;i++){q.fillStyle='#5a3a26aa';q.fillRect(Math.random()*62|0,18+Math.random()*7|0,1+Math.random()*3|0,1+Math.random()*3|0)}const t=tex(o);t.wrapS=t.wrapT=THREE.RepeatWrapping;return CORR[k]=t}
+function crate(b){const w=b.u1-b.u0,d=b.v1-b.v0,h=b.h*HK,n=Math.round(b.h/54)||1,mats=[],mk=o=>{const m=new THREE.MeshLambertMaterial(o);mats.push(m);return m};
+  const side=L=>{if(!b.cor)return mk({color:`rgb(${b.c})`});const t=corr(b.c).clone();t.repeat.set(Math.max(.5,L/130),n);t.needsUpdate=true;return mk({map:t})},top=mk({color:`rgb(${b.c.map(z=>z*.62+18|0)})`}),e=side(d),s=side(w);
+  mesh(BOXG,[e,e,top,top,s,s],(b.u0+b.u1)/2,h/2,(b.v0+b.v1)/2).scale.set(w,h,d);
+  if(b.lit){const g=new THREE.MeshBasicMaterial({color:'#9fe0ff'});mats.push(g);mesh(BOXG,g,(b.u0+b.u1)/2,h*.62,b.v1+.6,0).scale.set(w*.6,h*.26,1);mesh(BOXG,g,b.u1+.6,h*.62,(b.v0+b.v1)/2,0).scale.set(1,h*.26,d*.6);spots.push([b.u1+18,h*.7,b.v1+18,new THREE.Color('#8fc8ff'),9000])}
+  blocks.push({b,h,mats,fade:1})}
+// A GATE: two posts, a beam and its name in lights. A closed one has a barrier across the road
+const DANGER={safe:'#59b7ff',carry:'#ffc93c',all:'#ff5a4a'};
+function sign(text,color){const o=canvas(128,24),q=o.getContext('2d');q.fillStyle='#0b090e';q.fillRect(0,0,128,24);q.fillStyle='#1d1a26';q.fillRect(2,2,124,20);q.font='bold 13px system-ui,sans-serif';q.textAlign='center';q.textBaseline='middle';q.fillStyle=color;q.fillText(text.toUpperCase(),64,13,116);const t=tex(o);t.magFilter=THREE.LinearFilter;return t}
+function gate(g){const along=g.out[0]==='v',inn=g.out[1]==='+'?-1:1,at=(along?g.v:g.u)+inn*34,mid=along?g.u:g.v,half=g.w/2+8,col=g.open?DANGER[g.danger]||'#8ff0b0':'#8d86a0',H=92,box=(m,a,h,b,x,y,z,s)=>mesh(BOXG,m,...(along?[x,y,z]:[z,y,x]),s).scale.set(...(along?[a,h,b]:[b,h,a]));
+  g.solid=[];for(const k of[-1,1]){const p=mid+k*half;box(DARK,12,H,12,p,H/2,at);box(STEEL,16,8,16,p,4,at);box(new THREE.MeshBasicMaterial({color:col}),2.5,H*.6,2.5,p-k*7,H*.5,at+7,0);g.solid.push(along?[p-6,at-6,p+6,at+6]:[at-6,p-6,at+6,p+6])}
+  box(DARK,half*2+12,16,14,mid,H,at);const S=new THREE.MeshBasicMaterial({map:sign(g.label||g.to,col)}),face=mesh(new THREE.PlaneGeometry(Math.min(g.w+4,112),21),S,0,0,0,0);if(along)face.position.set(mid,H+1,at+7.6);else{face.position.set(at+7.6,H+1,mid);face.rotation.y=Math.PI/2}
+  spots.push([...(along?[mid,54,at+26]:[at+26,54,mid]),new THREE.Color(col),15000,1]);
+  if(!g.open){const n=Math.round(g.w/44);for(let i=0;i<n;i++){const p=mid+(i-(n-1)/2)*g.w/n;sprite({file:'s_barrier.png',u:along?p:at,v:along?at:p,foot:31})}g.solid.push(along?[mid-half,at-7,mid+half,at+7]:[at-7,mid-half,at+7,mid+half])}}
+const FILES={},file=async f=>{if(FILES[f])return;const i=await picture(f),c=canvas(i.width,i.height);c.getContext('2d').drawImage(i,0,0);FILES[f]=c};
+function sprite(p){const i=FILES[p.file],o=stand(i,i.width,i.height,p.foot<0?i.height+p.foot:p.foot),by=p.big?40:0;o.position.set(p.u+by,0,p.v+by);if(p.big)o.geometry.translate(0,-by*HK,0);else blob(14).position.set(p.u,.5,p.v)}
+// everything that belongs to one map
+async function build(map){M=map;world=new THREE.Group;root=world;
+  if(M.ground_file)IMG.ground=await picture(M.ground_file);await Promise.all([...new Set((M.sprites||[]).map(p=>p.file).concat('s_barrier.png'))].filter(()=>M.gates).map(file));
+  ground();M.buildings.forEach(b=>b.plain||building(b));if(M.boxes&&!M.walled){M.walled=1;M.buildings.push(...M.boxes.map(b=>({...b,plain:1})))}if(M.boxes)for(const b of M.boxes)crate(b);posts();
   for(const b of M.buildings)if(b.glow)spots.push([b.u1-46,44,b.v1+30,rgb(b.glow),19000,1]);
   for(const p of M.props){prop(p);if(p.light)spots.push([p.u+8,30,p.v+8,rgb(p.light),7000])}
-  hero.x=M.start[0]-M.start[1];hero.y=(M.start[0]+M.start[1])/2;
-  person(IMG.hero,0,0,{hero:1});let n=0;const skins=looks();
+  (M.sprites||[]).forEach(sprite);(M.gates||[]).forEach(gate);
+  let n=0;const skins=SKINS||(SKINS=looks());
   M.paths.forEach((path,k)=>{for(let j=0;j<M.count[k];j++){n++;const i=R(k,j,1)*path.length|0,a=path[i],b=path[(i+1)%path.length],t=R(k,j,2);person(skins[n*5%skins.length],a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,{path,i:(i+1)%path.length,sp:30+R(k,j,3)*16,rest:0})}});
   M.stand.forEach(([u,v,dir],i)=>person(skins[(i*3+1)%skins.length],u,v,{dir}));
-  M.cars.forEach(car);
-  mood();$('wait').remove();if(EXT)EXT.ready({scene,renderer,cam,M,IMG,hero,people,pool,spots,stand,blob,frame,uv,blocked,size,zoom:()=>{near=!near;size();return near},scale:()=>K});requestAnimationFrame(tick);window.ready=1;
-  window.dbg={hero,fps:()=>fps,info:()=>renderer.info.render,go:(u,v)=>{hero.x=u-v;hero.y=(u+v)/2;lamps=0}}}
+  M.cars.forEach(car);if(M.gates)solids();root=scene;scene.add(world)}
+let SKINS=null;
+// leaving a zone: take its things away and give the memory back. Pictures shared between zones stay
+function unbuild(){scene.remove(world);const kept=new Set(Object.values(FACES).flatMap(f=>[f[0],f[1]])),mats=new Set([STEEL,DARK,RUST,SHADE,bulbGlow]);world.traverse(o=>{if(!o.isMesh)return;if(o.geometry!==BOXG&&o.geometry!==BLOB)o.geometry.dispose();for(const m of[o.material].flat())if(!mats.has(m)){for(const t of[m.map,m.emissiveMap])if(t&&!kept.has(t))t.dispose();m.dispose()}});
+  blocks.length=spots.length=clutter.length=parked.length=0;people.splice(1);for(const l of pool){l.userData={};l.intensity=0}world=null}
+async function travel(map,u,v){unbuild();await build(map);hero.x=u-v;hero.y=(u+v)/2;hero.vx=hero.vy=0;hero.st=0;lamps=0;mood();renderer.shadowMap.needsUpdate=true;return M}
+
+async function start(){const first=window.NRPLAY&&window.NRPLAY.first();
+  [M,A]=await Promise.all([first?first.map:load('uptown.json'),load('../look/assets4.json')]);if(first)delete A.ground;
+  await Promise.all(Object.keys(A).map(async k=>IMG[k]=await picture(A[k])));
+  size();lights();person(IMG.hero,0,0,{hero:1});await build(M);const s=first?first.at:M.start;hero.x=s[0]-s[1];hero.y=(s[0]+s[1])/2;
+  mood();$('wait').remove();if(EXT)EXT.ready({scene,renderer,cam,M,IMG,hero,people,pool,spots,stand,blob,frame,uv,blocked,size,travel,load,zoom:()=>{near=!near;size();return near},scale:()=>K});requestAnimationFrame(tick);window.ready=1;
+  window.dbg={hero,fps:()=>fps,info:()=>renderer.info,go:(u,v)=>{hero.x=u-v;hero.y=(u+v)/2;lamps=0}}}
 
 const c=$('c'),show=(e,x,y)=>{e.style.display='block';e.style.left=x+'px';e.style.top=y+'px'};
 c.addEventListener('pointerdown',e=>{if(st)return;st={id:e.pointerId,x:e.clientX,y:e.clientY,dx:0,dy:0};show($('stick'),st.x,st.y);show($('knob'),st.x,st.y)});

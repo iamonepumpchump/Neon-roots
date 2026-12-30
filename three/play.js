@@ -1,0 +1,137 @@
+// The playable game: separate zones joined by gates, the mini map, and who lives where. The fighting is the approved fight test
+// (fight.js) and the streets are main.js. Zone data: zones.py. Edit this file directly.
+const $=i=>document.getElementById(i),T=28,clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const store=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem(k)||'null');localStorage.setItem(k,JSON.stringify(v))}catch(e){return null}};
+// the approved zone picture (Dec 30). wx, wy: where it sits on the world map
+const ZONES={uptown:{n:'Uptown',danger:'safe',hard:'No fighting',only:'Shops, crafting, storage',file:'zone_uptown.json',wx:.5,wy:.09},
+  home:{n:'Home Block',danger:'carry',hard:'Easiest',only:'Pressed steel',file:'zone_home.json',wx:.25,wy:.33},docks:{n:'Old Docks',danger:'carry',hard:'Easiest',only:'Ship brass',wx:.75,wy:.33},
+  alleys:{n:'The Alleys',danger:'carry',hard:'Harder',only:'Live wire',wx:.25,wy:.6},market:{n:'Night Market',danger:'carry',hard:'Harder',only:'Neon gas',wx:.75,wy:.6},
+  tower:{n:'Tower Core',danger:'all',hard:'Hardest',only:'Core alloy',wx:.25,wy:.87},shrine:{n:'Shrine Gardens',danger:'carry',hard:'Hard',only:'Shrine jade',wx:.75,wy:.87}};
+const LINKS=[['uptown','home'],['uptown','docks'],['home','docks'],['home','alleys'],['docks','market'],['alleys','market'],['alleys','tower'],['market','shrine'],['shrine','tower']];
+const COLOR={safe:'#59b7ff',carry:'#ffc93c',all:'#ff5a4a'},RULE={safe:'Nobody can fight here',carry:'Go down and you drop what you carry',all:'Go down and you drop everything'};
+const RING=130,WAIT={mob:60,elite:240,boss:600};
+const maps={},grounds={};
+const load=id=>maps[id]||(maps[id]=fetch(ZONES[id].file+'?2').then(r=>{if(!r.ok)throw Error(id);return r.json()}).then(m=>{for(const g of m.gates){g.danger=ZONES[g.to].danger;g.label=ZONES[g.to].n;const o=g.out;g.safe=[g.u-(o==='u+'?40:o==='u-'?-40:0),g.v-(o==='v+'?40:o==='v-'?-40:0)]}return m}).catch(e=>{delete maps[id];throw e}));
+const warm=id=>{if(!ZONES[id].file||grounds[id])return;grounds[id]=1;load(id).then(m=>{const i=new Image;i.src=m.ground_file}).catch(()=>{grounds[id]=0})};
+
+const saved=store('nrplay1'),S=saved&&ZONES[saved.zone]?.file?saved:{zone:'uptown',fresh:1},dead=store('nrplay1dead')||{};
+let F=null,Z=null,zid=S.zone,shield=0,since=9,killer='',camps=[],near=null,marker=S.marker||(S.fresh?{zone:'uptown',u:220,v:716}:null),view=null,clock=0,told=0,toldNo=0,mini=null,saveT=2,crossing=false,downT=-1;
+const P=window.NRPLAY={busy:false,
+  first(){return{map:load(zid),get at(){return S.u!==undefined?[S.u,S.v]:zid==='uptown'?[220,120]:maps.last?.start||[850,110]}}},
+  weapon:()=>S.wk||'pipe',
+  calm:()=>!!Z&&Z.danger==='safe',
+  inRing:(u,v)=>!!Z&&Z.gates.some(g=>g.open&&Math.hypot(u-g.safe[0],v-g.safe[1])<RING),
+  peace(){return P.calm()||P.inRing(F.me.u,F.me.v)},
+  safe(){return P.busy||shield>0||P.peace()},
+  no(){if(clock-toldNo>1.6){toldNo=clock;F.say(P.calm()?'No fighting in Uptown':'Safe ground. Step out to fight','#8ff0b0')}},
+  // how far away an enemy notices him, in tiles. Drones leave you alone until you hit them
+  sight:f=>P.safe()||f.k.calm||f.back?0:f.boss||f.k.tier===2?4.6:5.5,
+  asleep:f=>F.dist(f,F.me)>19,
+  hurt(from){since=0;if(from?.k?.n)killer=from.k.n},
+  died(from){killer=from?.k?.n||killer||'the street';downT=0},
+  // ---------- each moment ----------
+  tick(dt){clock+=dt;if(!Z||P.busy)return;shield-=dt;since+=dt;const{me}=F;
+    if(!F.isDown()&&F.hp()<200){if(P.calm())F.setHp(Math.min(200,F.hp()+45*dt));else if(since>6)F.setHp(Math.min(200,F.hp()+7*dt))}
+    if(downT>=0&&(downT+=dt)>1.4&&$('fell').style.display!=='flex'){$('fellby').textContent='Knocked out by '+killer;$('fellat').textContent=Z.name;$('fell').style.display='flex'}
+    for(const c of camps){const f=c.f;
+      if(f){if(f.gone)c.f=null;else if(f.dead&&!c.due){const k=f.k,kind=f.boss||k.tier===2?'boss':k.elite?'elite':'mob';c.due=Date.now()+WAIT[kind]*1000;(dead[zid]||(dead[zid]={}))[c.i]=c.due;store('nrplay1dead',dead)}
+        else if(!f.dead&&f.o.visible){const h=Math.hypot(f.u-f.hm[0],f.v-f.hm[1])/T;
+          // friends join in
+          if(f.mad&&!c.was)for(const o of camps)if(o.f&&o.f!==f&&!o.f.mad&&!o.f.dead&&!o.f.k.calm===!f.k.calm&&o.f.o.visible&&F.dist(o.f,f)<4)o.f.mad=true;c.was=f.mad;
+          // too far from home, or he is on safe ground: they give up and walk back
+          if(f.mad&&(h>(f.boss||f.k.tier===2?13:17)||(P.safe()||F.isDown())&&(c.bored=(c.bored||0)+dt)>1.2)){F.calmDown(f);c.was=false;c.bored=0}else if(!P.safe()&&!F.isDown())c.bored=0;
+          if(!f.mad&&f.hp<f.max)f.hp=Math.min(f.max,f.hp+f.max*.12*dt);
+          for(const g of Z.gates){const x=f.u-g.safe[0],y=f.v-g.safe[1],q=Math.hypot(x,y);if(g.open&&q<RING+6&&q>.1){const s=(RING+6-q)*.5,u=f.u+x/q*s,v=f.v+y/q*s;if(F.free(u,v)){f.u=u;f.v=v}}}}}
+      else if(c.due&&Date.now()>c.due&&Math.hypot(me.u-c.u,me.v-c.v)>15*T)wakeUp(c)}
+    // gates
+    let g=null,best=170;for(const x of Z.gates){const q=Math.hypot(me.u-x.u,me.v-x.v);if(q<best){best=q;g=x}if(q<420&&x.open)warm(x.to)}
+    if(g!==near){near=g;gateCard()}
+    if(g&&g.open&&!F.isDown()){const o=g.out,a=o[0]==='v'?me.v-g.v:me.u-g.u,b=o[0]==='v'?me.u-g.u:me.v-g.v;if((o[1]==='+'?a>-24:a<24)&&Math.abs(b)<g.w/2+6)cross(g)}
+    if(marker&&marker.zone===zid&&Math.hypot(me.u-marker.u,me.v-marker.v)<34){marker=null}
+    if((saveT-=dt)<=0){saveT=2;save()}},
+  // ---------- drawn over the picture: his direction to a marker, and the mini map ----------
+  frame(og,at,d){if(!Z||P.busy)return;const{me}=F;
+    if(marker){const t=way(marker);if(t){const[x,y]=at(t.u,t.v,34+Math.sin(clock*4)*4),w=innerWidth*d,h=innerHeight*d,X=clamp(x,26*d,w-26*d),Y=clamp(y,150*d,h-260*d);og.save();og.translate(X,Y);if(X!==x||Y!==y)og.rotate(Math.atan2(y-Y,x-X)-Math.PI/2);og.fillStyle='#2ff3ff';og.strokeStyle='#0b090e';og.lineWidth=3*d;og.beginPath();og.moveTo(0,9*d);og.lineTo(-8*d,-6*d);og.lineTo(0,-2*d);og.lineTo(8*d,-6*d);og.closePath();og.stroke();og.fill();og.restore()}}
+    $('hpfill').style.width=Math.max(0,F.hp()/2)+'%';$('hpn').textContent=Math.ceil(F.hp())+' / 200';drawMini()},
+  async ready(f){F=f;Z=f.api.M;window.playDbg={F,P,get Z(){return Z},get zid(){return zid},cross,get camps(){return camps},go:(u,v)=>{F.api.hero.x=u-v;F.api.hero.y=(u+v)/2;F.me.u=u;F.me.v=v},travel:goTo,get marker(){return marker},set marker(m){marker=m},dead,shield:n=>{shield=n}};
+    if(S.who)f.dress(S.who);if(S.hp)f.setHp(S.hp);await settle();shield=4;$('hud').style.display='block';if(S.fresh)setTimeout(()=>F.say('Follow the blue arrow to the Checkpoint','#9fe8ff'),900)}};
+
+function save(){if(!Z||P.busy)return;const down=F.isDown(),m=F.me;store('nrplay1',down?{zone:'uptown',u:220,v:120,wk:F.wk(),who:F.who(),hp:200,marker}:{zone:zid,u:Math.round(m.u),v:Math.round(m.v),wk:F.wk(),who:F.who(),hp:Math.round(F.hp()),marker})}
+addEventListener('pagehide',save);document.addEventListener('visibilitychange',()=>{if(document.hidden)save()});
+
+// ---------- who lives here ----------
+function wakeUp(c){c.due=0;if(dead[zid])delete dead[zid][c.i];store('nrplay1dead',dead);c.was=false;c.bored=0;c.f=F.camp(c.id,c.u,c.v)}
+async function settle(){camps=[];for(const id of new Set(Z.camps.map(c=>c[0])))await F.sheet(id);const D=dead[zid]||{};Z.camps.forEach(([id,u,v],i)=>{const c={id,u,v,i,due:0,f:null};if(D[i]>Date.now())c.due=D[i];else wakeUp(c);camps.push(c)});mini=null;near=null;gateCard();title()}
+function title(){const z=ZONES[zid];$('zname').textContent=z.n;$('zrule').textContent=z.hard;$('zrule').style.color=COLOR[z.danger];$('mini').style.borderColor=COLOR[z.danger]}
+
+// ---------- crossing ----------
+const pause=ms=>new Promise(r=>setTimeout(r,ms)),fade=on=>{$('fade').style.opacity=on?1:0};
+async function goTo(id,u,v){if(crossing)return;crossing=true;P.busy=true;F.halt();fade(1);$('fadet').textContent=ZONES[id].n;
+  try{const[map]=await Promise.all([load(id),pause(240)]);for(const f of[...F.foes])F.removeFoe(f);camps=[];const a=F.api;await a.travel(map);
+    a.M=Z=map;zid=id;if(u===undefined)[u,v]=map.start;a.hero.x=u-v;a.hero.y=(u+v)/2;F.me.u=u;F.me.v=v;F.walls(map);await settle();shield=4;await pause(120)}
+  catch(e){console.error(e);F.say('Could not open that zone. Try again','#ff7a6a');const g=near;if(g)F.api.hero.y+=0}
+  P.busy=false;crossing=false;fade(0);save();return zid}
+async function cross(g){const t=ZONES[g.to];if(!t.file||crossing)return;const m=await load(g.to).catch(()=>null);if(!m)return F.say('No signal. Try the gate again','#ff7a6a');if(crossing)return;const e=m.gates.find(x=>x.id===g.at);if(marker&&marker.zone===zid&&Math.hypot(marker.u-g.u,marker.v-g.v)<90)marker=null;F.api.hero.dir={'v+':7,'v-':3,'u+':1,'u-':5}[g.out]??0;await goTo(g.to,...e.arrive)}
+function gateCard(){const c=$('gate');if(!near){c.style.display='none';return}const z=ZONES[near.to];c.style.display='block';c.style.borderColor=near.open?COLOR[z.danger]:'#8d86a0';$('gn').textContent=z.n;$('gd').textContent=near.open?z.hard:'Not open yet';$('gd').style.color=near.open?COLOR[z.danger]:'#b9b1cc';$('gr').textContent=near.open?RULE[z.danger]:near.name}
+$('wake').onclick=async()=>{if(downT<0)return;$('wake').disabled=true;P.busy=true;fade(1);await pause(240);downT=-1;$('fell').style.display='none';F.rise();P.busy=false;await goTo('uptown',220,120);$('wake').disabled=false};
+
+// where to walk for a marker: straight there, or the gate that leads toward its zone
+function way(m){if(m.zone===zid)return m;const seen={[zid]:null},q=[zid];while(q.length){const a=q.shift();if(a===m.zone){let b=a;while(seen[b]!==zid)b=seen[b];return Z.gates.find(g=>g.to===b&&g.open)||null}for(const[x,y]of LINKS)for(const[p,n]of[[x,y],[y,x]])if(p===a&&!(n in seen)&&ZONES[n].file){seen[n]=a;q.push(n)}}return null}
+
+// ---------- the mini map ----------
+// one picture of the zone, drawn once: the painted ground, then the buildings on top. Same slant as the game
+const MS=.2,ROOF={hotel:'#7d6b86',office:'#5f7e8c',flats:'#5f7290',homes:'#8a6a5a',bar:'#8a5f7c',bar2:'#8a5f7c',ramen:'#7a665a',gear:'#5f8a7c',fix:'#94733c'};
+function chart(){const G=Z.ground,c=document.createElement('canvas');c.width=Math.ceil(G.w*MS);c.height=Math.ceil(G.h*MS);const q=c.getContext('2d');q.fillStyle='#17141d';q.fillRect(0,0,c.width,c.height);
+  const X=(u,v)=>(u-v-G.x)*MS,Y=(u,v)=>((u+v)/2-G.y)*MS,poly=(a,b,e,f)=>{q.beginPath();q.moveTo(X(a,b),Y(a,b));q.lineTo(X(e,b),Y(e,b));q.lineTo(X(e,f),Y(e,f));q.lineTo(X(a,f),Y(a,f));q.closePath()},L=Z.limit;
+  q.save();poly(L.u0,L.v0,L.u1,L.v1);q.clip();q.filter='brightness(1.25)';const img=F.api.IMG.ground;q.drawImage(img,0,0,c.width,c.height);q.restore();
+  for(const b of Z.buildings){if(b.u1<L.u0-20||b.u0>L.u1+20||b.v1<L.v0-20||b.v0>L.v1+20)continue;poly(b.u0,b.v0,b.u1,b.v1);q.fillStyle=b.plain?`rgb(${b.c.map(x=>x*1.05+14|0)})`:ROOF[b.art]||'#777';q.fill();q.strokeStyle='#0b090e';q.lineWidth=1.5;q.stroke()}
+  for(const s of Z.sprites||[])if(s.big){q.fillStyle='#b0703c';q.beginPath();q.ellipse(X(s.u,s.v),Y(s.u,s.v),24,13,0,0,7);q.fill();q.strokeStyle='#0b090e';q.stroke()}
+  return{c,X,Y}}
+const DIRS=[[0,1],[.8,.6],[1,0],[.8,-.6],[0,-1],[-.8,-.6],[-1,0],[-.8,.6]]; // south first, then round to the right
+function icon(q,kind,x,y,k=1){q.lineWidth=1.5*k;q.strokeStyle='#0b090e';
+  if(kind==='boss'||kind==='bossdown'){q.fillStyle=kind==='boss'?'#ff5a4a':'#77707f';q.beginPath();q.arc(x,y-k,5*k,0,7);q.fill();q.stroke();q.fillRect(x-3*k,y+2*k,6*k,4*k);q.strokeRect(x-3*k,y+2*k,6*k,4*k);q.fillStyle='#0b090e';q.fillRect(x-3*k,y-2*k,2*k,2*k);q.fillRect(x+k,y-2*k,2*k,2*k)}
+  else if(kind==='elite'||kind==='mob'){q.fillStyle=kind==='elite'?'#ff9a3a':'#ff6a5a';q.beginPath();q.arc(x,y,(kind==='elite'?3.4:2.3)*k,0,7);q.fill();q.stroke()}
+  else if(kind==='marker'){q.fillStyle='#2ff3ff';q.beginPath();q.moveTo(x,y);q.lineTo(x-4.5*k,y-8*k);q.lineTo(x+4.5*k,y-8*k);q.closePath();q.fill();q.stroke()}
+  else if(kind==='spot'){q.fillStyle='#8ff0b0';q.fillRect(x-3*k,y-3*k,6*k,6*k);q.strokeRect(x-3*k,y-3*k,6*k,6*k)}}
+function gateIcon(q,g,x,y,k){q.fillStyle=g.open?COLOR[g.danger]:'#6a6674';q.strokeStyle='#0b090e';q.lineWidth=1.5*k;q.fillRect(x-6*k,y-5*k,12*k,10*k);q.strokeRect(x-6*k,y-5*k,12*k,10*k);q.fillStyle='#0b090e';q.fillRect(x-2.5*k,y-1.5*k,5*k,6.5*k)}
+function meIcon(q,x,y,k){const[a,b]=DIRS[F.api.hero.dir];q.save();q.translate(x,y);q.rotate(Math.atan2(b,a));q.fillStyle='#fff';q.strokeStyle='#0b090e';q.lineWidth=1.8*k;q.beginPath();q.moveTo(7*k,0);q.lineTo(-5*k,-5*k);q.lineTo(-2.5*k,0);q.lineTo(-5*k,5*k);q.closePath();q.stroke();q.fill();q.restore()}
+let miniT=0;
+function drawMini(){const now=performance.now();if(now-miniT<60)return;miniT=now;if(!mini)mini=chart();const c=$('mini'),q=c.getContext('2d'),W=c.width,H=c.height,k=W/108,{me}=F,z=k*.86,cx=mini.X(me.u,me.v),cy=mini.Y(me.u,me.v);
+  q.imageSmoothingEnabled=false;q.fillStyle='#17141d';q.fillRect(0,0,W,H);q.drawImage(mini.c,cx-W/2/z,cy-H/2/z,W/z,H/z,0,0,W,H);
+  const at=(u,v)=>[W/2+(mini.X(u,v)-cx)*z,H/2+(mini.Y(u,v)-cy)*z],inn=(x,y,m)=>x>m&&y>m&&x<W-m&&y<H-m;
+  for(const s of Z.spots||[]){const p=at(s.u,s.v);if(inn(...p,2))icon(q,'spot',...p,k)}
+  for(const s of camps){const f=s.f;if(isBoss(s)){const p=at(f&&!f.dead?f.u:s.u,f&&!f.dead?f.v:s.v);if(inn(...p,3))icon(q,f&&!f.dead?'boss':'bossdown',...p,k)}else if(f&&!f.dead&&f.o.visible&&F.dist(f,me)<13){const p=at(f.u,f.v);if(inn(...p,2))icon(q,f.k.elite?'elite':'mob',...p,k)}}
+  for(const g of Z.gates){const[x,y]=at(g.u,g.v);gateIcon(q,g,clamp(x,8*k,W-8*k),clamp(y,7*k,H-7*k),k)}
+  if(marker){const t=way(marker);if(t){const[x,y]=at(t.u,t.v);icon(q,'marker',clamp(x,7*k,W-7*k),clamp(y,11*k,H-4*k),k)}}
+  meIcon(q,W/2,H/2,k)}
+const isBoss=c=>['junk','warden','titan','leviathan','oni','widow','lantern','vendor','sentinel','shogun','komainu','fox'].includes(c.id);
+const BOSS={junk:'Junk King',warden:'Block Warden'};
+
+// ---------- the zone map and the world map ----------
+function openMap(which){view=which;$('map').style.display=which?'flex':'none';if(!which)return;$('mapt').textContent=which==='zone'?ZONES[zid].n:'The city';$('mapw').textContent=which==='zone'?'World map':'Zone map';$('maps').style.display=which==='zone'?'block':'none';$('world').style.display=which==='world'?'block':'none';$('maph').textContent=which==='zone'?'Tap the map to set your marker. Tap the marker to clear it.':'Tap a zone to set your marker there.';which==='zone'?zoneMap():worldMap()}
+let spot=null;
+function zoneMap(){if(view!=='zone')return;if(!mini)mini=chart();const c=$('maps'),L=Z.limit,size=Math.min(innerWidth-24,innerHeight-190,620),d=devicePixelRatio||1;c.style.width=c.style.height=size+'px';c.width=c.height=Math.round(size*d);const q=c.getContext('2d'),W=c.width,k=d*1.25;
+  // turned so the whole diamond fills a square: as if seen from straight above
+  const x0=mini.X(L.u0,L.v1),x1=mini.X(L.u1,L.v0),y0=mini.Y(L.u0,L.v0),y1=mini.Y(L.u1,L.v1),m=W*.04,sx=(W-2*m)/(x1-x0),sy=(W-2*m)/(y1-y0),at=(u,v)=>[m+(mini.X(u,v)-x0)*sx,m+(mini.Y(u,v)-y0)*sy];
+  spot=(px,py)=>{const X=((px*d-m)/sx+x0)/MS+Z.ground.x,Y=((py*d-m)/sy+y0)/MS+Z.ground.y;return[Y+X/2,Y-X/2]};
+  q.imageSmoothingEnabled=false;q.fillStyle='#17141d';q.fillRect(0,0,W,W);q.drawImage(mini.c,x0-m/sx,y0-m/sy,W/sx,W/sy,0,0,W,W);
+  const text=(t,x,y,col,s=12)=>{q.font=`700 ${s*d}px system-ui,sans-serif`;q.textAlign='center';q.lineWidth=4*d;q.strokeStyle='#0b090e';q.lineJoin='round';const w=q.measureText(t).width/2;x=clamp(x,w+4*d,W-w-4*d);q.strokeText(t,x,y);q.fillStyle=col;q.fillText(t,x,y)};
+  for(const l of Z.labels||[])text(l.n,...at(l.u,l.v),'#e9e2d6');
+  for(const s of Z.spots||[]){const[x,y]=at(s.u,s.v);icon(q,'spot',x,y,k);text(s.n,x,y+18*d,'#8ff0b0')}
+  for(const g of Z.gates){const[x,y]=at(g.u,g.v);gateIcon(q,g,x,y,k*1.2);const up=y>W*.6;text(ZONES[g.to].n,x,y+(up?-12:22)*d,g.open?COLOR[g.danger]:'#b9b1cc');if(!g.open)text('not open yet',x,y+(up?-26:36)*d,'#b9b1cc',10)}
+  for(const c of camps)if(isBoss(c)){const up=c.f&&!c.f.dead,[x,y]=at(up?c.f.u:c.u,up?c.f.v:c.v);icon(q,up?'boss':'bossdown',x,y,k*1.2);const left=Math.max(0,c.due-Date.now())/1000;text(BOSS[c.id]||c.id,x,y+20*d,up?'#ff9a8a':'#b9b1cc');if(!up)text('back in '+(left>60?Math.ceil(left/60)+' min':Math.ceil(left)+' s'),x,y+33*d,'#b9b1cc',10)}
+  if(marker&&marker.zone===zid){const[x,y]=at(marker.u,marker.v);icon(q,'marker',x,y,k*1.5)}
+  meIcon(q,...at(F.me.u,F.me.v),k*1.3)}
+$('maps').addEventListener('pointerdown',e=>{e.preventDefault();const r=e.target.getBoundingClientRect(),[u,v]=spot(e.clientX-r.left,e.clientY-r.top),L=Z.limit;if(marker&&marker.zone===zid&&Math.hypot(u-marker.u,v-marker.v)<70)marker=null;else if(u>L.u0&&u<L.u1&&v>L.v0&&v<L.v1)marker={zone:zid,u,v};save();zoneMap()});
+function worldMap(){const w=Math.min(innerWidth-24,560),h=Math.min(innerHeight-170,640),W=$('world');W.style.width=w+'px';W.style.height=h+'px';W.textContent='';const s=document.createElementNS('http://www.w3.org/2000/svg','svg');s.setAttribute('width',w);s.setAttribute('height',h);
+  for(const[a,b]of LINKS){for(const[c,n]of[['#0b090e',10],['#8d86a0',4]]){const l=document.createElementNS('http://www.w3.org/2000/svg','line');for(const[k,x]of Object.entries({x1:ZONES[a].wx*w,y1:ZONES[a].wy*h,x2:ZONES[b].wx*w,y2:ZONES[b].wy*h,stroke:c,'stroke-width':n}))l.setAttribute(k,x);s.appendChild(l)}}W.appendChild(s);
+  for(const id in ZONES){const z=ZONES[id],b=document.createElement('button');b.className='wz';b.style.left=z.wx*w+'px';b.style.top=z.wy*h+'px';b.style.width=w*.42+'px';b.style.borderColor=z.file?COLOR[z.danger]:'#6a6674';if(id===zid)b.classList.add('here');const add=(t,c)=>{const e=document.createElement('span');e.textContent=t;if(c)e.style.color=c;b.appendChild(e)};add(z.n+(id===zid?' (you)':''));add(z.file?z.hard:'Not open yet',z.file?COLOR[z.danger]:'#b9b1cc');add(id==='uptown'?z.only:'Only here: '+z.only,'#d8d2e6');
+    b.onclick=async()=>{if(!z.file){$('maph').textContent=z.n+' is not open yet.';return}if(id===zid)return;const m=await load(id);marker={zone:id,u:m.start[0],v:m.start[1]};save();$('maph').textContent='Marker set. Follow the blue arrow to '+z.n+'.'};W.appendChild(b)}}
+$('mini').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(!Z||P.busy)return;openMap(view==='zone'?'world':view==='world'?null:'zone')});
+$('mapw').onclick=()=>openMap(view==='zone'?'world':'zone');$('mapx').onclick=()=>openMap(null);addEventListener('resize',()=>view&&openMap(view));setInterval(()=>view==='zone'&&zoneMap(),1000);
+
+// ---------- the menu: small things from the fight test, for trying them out ----------
+const menu=$('menu');$('men').onclick=()=>{const o=menu.style.display!=='block';menu.style.display=o?'block':'none';$('men').textContent=o?'Close':'Menu';if(o)labels()};menu.addEventListener('pointerdown',e=>e.stopPropagation());
+const labels=()=>{$('mweapon').textContent=$('pweapon').textContent;$('mwho').textContent='Courier: '+(F&&F.who()&1?'woman':'man');$('mrare').textContent=$('prare').textContent;$('msound').textContent=$('sound').textContent;$('mgore').textContent=$('gore').textContent;$('mfx').textContent=$('quality').textContent};
+for(const[a,b]of[['mweapon','pweapon'],['mwho','pwho'],['mrare','prare'],['msound','sound'],['mgore','gore'],['mfx','quality']])$(a).onclick=()=>{if(F)$(b).click();labels();save()};
+let sure=0;$('mnew').onclick=()=>{if(Date.now()-sure>3000){sure=Date.now();$('mnew').textContent='Tap again to start over';setTimeout(()=>$('mnew').textContent='Start over',3000);return}Z=null;try{localStorage.removeItem('nrplay1');localStorage.removeItem('nrplay1dead')}catch(e){}location.reload()};
