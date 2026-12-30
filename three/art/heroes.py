@@ -1,6 +1,6 @@
 from cutsheets import *
 O='/home/claude/courier/three/'
-R={k:load(f'raw/in_{k}.png',96) for k in('04','05','06','07','08','09','10','11','12')}
+R={k:load(f'raw/in_{k}.png',96) for k in('13','04','05','06','07','08','09','10','11','12')}
 five=lambda k,i:R[k][i*5:i*5+5]
 def noflash(rows):
     for row in rows:
@@ -19,7 +19,7 @@ def oldset(a,b): # his first poses, already in the game's own layout
 sets={
  'woman':dict(walk=five('04',0),run=five('04',1),hurt=five('04',2),down=five('04',3),slash=five('05',0),pistol=noflash(five('05',1)),bow=five('05',2),rod=five('05',3),hook=five('06',0),dash=five('06',1)),
  'womantank':dict(walk=five('07',0),run=five('07',1),hurt=five('07',2),down=five('07',3),slash=five('08',0),pistol=five('08',1),bow=five('08',2),rod=five('08',3),hook=five('06',2),dash=five('06',3)),
- 'man':dict(pistol=five('09',0),bow=five('09',1),rod=five('09',2),hook=five('09',3)),
+ 'man':dict(slash=five('13',0),pistol=five('09',0),bow=five('09',1),rod=five('09',2),hook=five('09',3)),
  'tank':dict(run=five('10',0),hurt=five('10',1),down=five('10',2),slash=five('10',3),pistol=five('11',0),bow=five('11',1),rod=five('11',2),hook=five('11',3),dash=five('12',0))}
 SH={'tank':.72,'womantank':.8}
 ORDER=['slash','pistol','bow','rod','hook','dash','hurt','down']; TAB={}
