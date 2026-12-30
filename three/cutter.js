@@ -2,7 +2,7 @@
 // It plugs into main.js through window.NRX. Numbers and sounds come from the game (numbers.gen.js).
 import * as THREE from 'three';
 import{T,WEAPONS,MOBS,snd,setLoud,isLoud}from'./numbers.gen.js';
-import weapons from'./weapons.js';
+import weapons from'./weapons_old.js';
 const $=i=>document.getElementById(i),HK=Math.sqrt(2/3),TAU=Math.PI*2,HAND=31*HK,rnd=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 let api,me,clock=0,stop=0,vis=0,dim=1,dimTo=1,push=1,pushTo=1,low=false,hp=200,hurt=0,flurry=null,cast=null,holding=false,swing=0,beat=-9,combo=0,root=0,lunge=0,kick=null,loud=isLoud(),note=null;
 // the courier's fighting poses: courier_fight.png, one row per direction. Columns: slash 0-4, dash 5-8, hurt 9-11, down 12-17
