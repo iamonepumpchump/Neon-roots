@@ -37,9 +37,9 @@ export function makePrecinct({F,me,net,store,zone,map,say,L}){
   const fresh=seed=>({seed:seed||1+Math.random()*2147483000|0,open:[],broken:[],alarm:0,n:0,left:0});
   // what this run holds, all from one number, so friends get the same building
   function pick(M){const r=rand(R.seed);for(let i=0;i<5;i++)r();const mix=a=>{for(let i=a.length-1;i>0;i--){const j=r()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
-    const n=M.camps.length,el=n-M.elites+(r()*M.elites|0),men=new Set([r()<.5?0:1,...mix([...Array(n-M.elites).keys()].slice(2)).slice(0,7)]);
+    const n=M.camps.length,el=n-M.elites+(r()<.5?0:2),men=new Set([r()<.5?0:1,...mix([...Array(n-M.elites).keys()].slice(2)).slice(0,11)]);
     const ids=mix(M.things.filter(t=>t.id&&LOOTS.includes(t.k)).map(t=>t.id)).slice(0,9),extra=mix(M.doors.filter(d=>d.lock===2).map(d=>d.id))[0];
-    return{live:i=>i===el||men.has(i),loot:new Set(ids),extra}}
+    return{live:i=>i===el||i===el+1||men.has(i),loot:new Set(ids),extra}}
   // called when he walks in from the street
   function begin(){if(R&&(!R.left||Date.now()-R.left<AGAIN)&&!R.done){R.left=0;save();return false}R=fresh();save();return true}
   const usable=()=>R||(R=fresh());
@@ -53,7 +53,7 @@ export function makePrecinct({F,me,net,store,zone,map,say,L}){
     F().api.scene.add(g);const sp=F().api.spots;beacons=sp.filter(s=>s[3]==='#ff2a1a');lampsAt=sp.filter(s=>s[3]!=='#ff2a1a').map(s=>[s,s[4]]);callT=6;calls=0;pre=null;F().walls(M);on=true}
   const smashed=p=>{p.l.visible=false;p.o.material=plain('#3a3742');p.o.rotation.z=.16};
   function enter(){leave();if(inside())build()}
-  function leave(){if(!on)return;on=false;F().api.scene.remove(g);g.traverse(o=>o.geometry&&o.geometry.dispose());g=null;for(const[s,p]of lampsAt)s[4]=p;R.left=Date.now();save();if(veil)veil.style.opacity=0}
+  function leave(){if(!on)return;on=false;const M=map();M.buildings=M.buildings.filter(b=>!b.door);M.shut=null;F().api.scene.remove(g);g.traverse(o=>o.geometry&&o.geometry.dispose());g=null;for(const[s,p]of lampsAt)s[4]=p;R.left=Date.now();save();if(veil)veil.style.opacity=0}
   // ---------- doors ----------
   function unlock(id,quiet){const d=doors.find(d=>d.id===id);if(!d||!d.wall)return;const M=map();M.buildings=M.buildings.filter(b=>b!==d.wall);d.wall=null;M.shut=doors.filter(d=>d.wall).map(d=>[d.wall.u0-9,d.wall.v0-9,d.wall.u1+9,d.wall.v1+9]);d.going=true;for(const l of d.lit)l.material=neon('ok','#59c8ff');F().walls(M);if(!quiet)F().sfx('thud',{u:d.u,v:d.v},{rate:.7});L().redraw()}
   function share(){R.n++;save();net.send({p:pack()})}
@@ -69,9 +69,11 @@ export function makePrecinct({F,me,net,store,zone,map,say,L}){
   function quiet(){if(!R.alarm)return;R.alarm=0;say('The alarm stops','#8ff0b0')}
   function trip(){if(R.alarm||R.broken.length>=map().panels.length)return;ring();share()}
   function smash(p){if(R.broken.includes(p.id))return;R.broken.push(p.id);smashed(p);for(let i=0;i<3;i++)F().rip(p.u,p.v+8,false);quiet();if(R.broken.length>=map().panels.length)setTimeout(()=>on&&say('No panels left. No more alarms','#8ff0b0'),1500);share()}
-  // guards keep coming from the far door while it rings: five at a time, twelve in a run
-  function call(){if(calls>=12||F().foes.filter(f=>f.nid&&f.nid[0]==='r'&&!f.dead).length>=5)return;const m=me(),far=[...map().calls].sort((a,b)=>Math.hypot(b[0]-m.u,b[1]-m.v)-Math.hypot(a[0]-m.u,a[1]-m.v))[0];
-    for(let i=0;i<2;i++){const f=F().camp('riot',far[0]+i*24-12,far[1]);f.nid='r'+Math.random().toString(36).slice(2,8);f.mad=true;calls++}}
+  // guards keep coming from the far door while it rings: three every eight seconds, seven at a time, twenty in a run
+  function call(){if(calls>=20||F().foes.filter(f=>f.nid&&f.nid[0]==='r'&&!f.dead).length>=7)return;const m=me(),far=[...map().calls].sort((a,b)=>Math.hypot(b[0]-m.u,b[1]-m.v)-Math.hypot(a[0]-m.u,a[1]-m.v))[0];
+    for(let i=0;i<3;i++){const f=tough(F().camp('riot',far[0]+i*24-24,far[1]));f.nid='r'+Math.random().toString(36).slice(2,8);f.mad=true;calls++}}
+  // in here they are tougher than in the street: half again the health, hit a third harder, a little quicker
+  function tough(f){f.k={...f.k,dmg:f.k.gun?f.k.dmg:Math.round(f.k.dmg*1.35),sp:f.k.sp*1.12};f.hp=f.max=Math.round(f.max*1.5);return f}
   // ---------- each moment ----------
   function tick(dt){if(!on||!inside())return;const m=me(),M=map();flash+=dt;
     for(const d of doors)if(d.going&&d.leaf){d.y+=dt*70;d.leaf.position.y=d.y0-d.y;if(d.y>60){g.remove(d.leaf);d.leaf=null;d.going=false}}
@@ -79,7 +81,7 @@ export function makePrecinct({F,me,net,store,zone,map,say,L}){
     const[du,dv]=M.detect;if(pre!==null&&Math.abs(m.u-du)<34&&(pre-dv)*(m.v-dv)<0)trip();pre=m.v;
     const k=R.alarm?.5+.5*Math.sin(flash*7):0;for(const b of beacons)b[4]=R.alarm?3000+30000*k:0;for(const[s,p]of lampsAt)s[4]=R.alarm?p*.45:p;
     if(!veil){veil=document.createElement('div');veil.style.cssText='position:fixed;inset:0;pointer-events:none;opacity:0;box-shadow:inset 0 0 70px 12px #ff2a1a;z-index:1';document.body.appendChild(veil)}veil.style.opacity=R.alarm?+.08+.2*k:0;
-    if(net.runs()){if(R.alarm&&(callT-=dt)<=0){callT=11;call()}if((syncT-=dt)<=0){syncT=1;if(net.here().length)net.send({p:pack()})}}}
+    if(net.runs()){if(R.alarm&&(callT-=dt)<=0){callT=8;call()}if((syncT-=dt)<=0){syncT=1;if(net.here().length)net.send({p:pack()})}}}
   // ---------- things to hold the button at ----------
   function spots(ready){if(!on)return[];const A=[],M=map(),act=(id,n,verb,u,v,r,t,ok,done)=>A.push({kind:'act',id,n,verb,u,v,r,t,ok,done});
     for(const i of items){const s={kind:i.kind,id:i.id,u:i.u,v:i.v,r:i.r};i.ok=()=>ready(s);A.push(s)}
@@ -98,5 +100,5 @@ export function makePrecinct({F,me,net,store,zone,map,say,L}){
     if(!(b in from))return{u:f.u,v:f.v};let r=b;while(from[r]){d=from[r][1];if(from[r][0]===a)break;r=from[r][0]}
     const s=d.al==='v'?Math.sign(d.u-f.u)||1:Math.sign(d.v-f.v)||1,off=d.al==='v'?Math.abs(f.v-d.v):Math.abs(f.u-d.u),gap=d.al==='v'?Math.abs(f.u-d.u):Math.abs(f.v-d.v);
     const k=off<20&&gap<44?34:-24;return{u:d.u+(d.al==='v'?s*k:0),v:d.v+(d.al==='u'?s*k:0)}}
-  return{begin,enter,leave,tick,spots,merge,wall,route,NEVER,inside,skip:i=>{usable();return!pick(map()).live(i)},alarm:()=>on&&!!R.alarm,get run(){return R},trip,doors:()=>doors,
+  return{tough,begin,enter,leave,tick,spots,merge,wall,route,NEVER,inside,skip:i=>{usable();return!pick(map()).live(i)},alarm:()=>on&&!!R.alarm,get run(){return R},trip,doors:()=>doors,
     status:()=>R&&R.alarm?['ALARM','#ff5a4a']:R&&R.broken.length>=2?['Alarms broken','#8ff0b0']:['Quiet','#9fb4d8']}}

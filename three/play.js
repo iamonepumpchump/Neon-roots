@@ -17,7 +17,7 @@ const COLOR={safe:'#59b7ff',carry:'#ffc93c',all:'#ff5a4a'},RULE={safe:'Nobody ca
 const MIN=60000,DAY=26*MIN;const sky=(now=Date.now())=>{const t=(now+(window.skyShift||0))%DAY/MIN;const ease=x=>x*x*(3-2*x),g=t<8?0:t<13?ease((t-8)/5):t<21?1:1-ease((t-21)/5),night=t>=10.5&&t<23.5;return{night,g,dawn:t>=21,sun:Math.min(1,((t+5)%26)/18),left:(t<8?8:t<13?13:t<21?21:26)-t,name:t>=21?'Dawn':t>=8&&t<13?'Sunset':night?'Night':'Day'}};
 const RING=130,WAIT={mob:60,elite:240,boss:600};
 const maps={},grounds={};let L3=null,net=null;
-const load=id=>maps[id]||(maps[id]=fetch(ZONES[id].file+'?7').then(r=>{if(!r.ok)throw Error(id);return r.json()}).then(m=>{for(const g of m.gates){g.danger=ZONES[g.to].danger;g.label=g.sign||ZONES[g.to].n;const o=g.out;g.safe=[g.u-(o==='u+'?40:o==='u-'?-40:0),g.v-(o==='v+'?40:o==='v-'?-40:0)]}return m}).catch(e=>{delete maps[id];throw e}));
+const load=id=>maps[id]||(maps[id]=fetch(ZONES[id].file+'?8').then(r=>{if(!r.ok)throw Error(id);return r.json()}).then(m=>{for(const g of m.gates){g.danger=ZONES[g.to].danger;g.label=g.sign||ZONES[g.to].n;const o=g.out;g.safe=[g.u-(o==='u+'?40:o==='u-'?-40:0),g.v-(o==='v+'?40:o==='v-'?-40:0)]}return m}).catch(e=>{delete maps[id];throw e}));
 const warm=id=>{if(!ZONES[id].file||grounds[id])return;grounds[id]=1;load(id).then(m=>{const i=new Image;i.src=m.ground_file}).catch(()=>{grounds[id]=0})};
 
 const saved=store('nrplay1'),S=saved&&ZONES[saved.zone]?.file?saved:{zone:'uptown',fresh:1},dead=store('nrplay1dead')||{};
@@ -32,7 +32,7 @@ const P=window.NRPLAY={busy:false,
   safe(){return P.busy||shield>0||P.peace()},
   no(){if(clock-toldNo>1.6){toldNo=clock;F.say(P.calm()?'No fighting in Uptown':'Safe ground. Step out to fight','#8ff0b0')}},
   // how far away an enemy notices him, in tiles. Drones leave you alone until you hit them
-  route:(f,t)=>inn()?P9.route(f,t):null,wall:(a,b)=>inn()&&P9.wall(a,b),
+  route:(f,t)=>inn()?P9.route(f,t):null,gang:()=>inn()?2:0,wall:(a,b)=>inn()&&P9.wall(a,b),
   sight:(f,p)=>(p?p.safe:P.safe())||f.k.calm||f.back?0:inn()&&P9.alarm()?13:inn()&&P9.wall(f,p||F.me)?0:f.boss||f.k.tier===2?4.6:5.5,
   asleep:f=>!inn()&&F.dist(f,F.me)>19&&(f.far||!net||!net.here().some(p=>F.dist(f,p)<19)),
   // the closest one it may go for. A friend counts when he is standing and not on safe ground. Null means the player himself
@@ -53,7 +53,7 @@ const P=window.NRPLAY={busy:false,
         else if(!f.dead&&f.far){}
         else if(!f.dead&&(f.o.visible||net)){const h=Math.hypot(f.u-f.hm[0],f.v-f.hm[1])/T;
           // friends join in
-          if(f.mad&&!c.was)for(const o of camps)if(o.f&&o.f!==f&&!o.f.mad&&!o.f.dead&&!o.f.k.calm===!f.k.calm&&o.f.o.visible&&F.dist(o.f,f)<4&&!P.wall(o.f,f))o.f.mad=true;c.was=f.mad;
+          if(f.mad&&!c.was)for(const o of camps)if(o.f&&o.f!==f&&!o.f.mad&&!o.f.dead&&!o.f.k.calm===!f.k.calm&&o.f.o.visible&&F.dist(o.f,f)<(inn()?8:4)&&!P.wall(o.f,f))o.f.mad=true;c.was=f.mad;
           // too far from home, or he is on safe ground: they give up and walk back
           if(f.mad&&(h>(f.boss||f.k.tier===2?13:17)||P.quiet()&&(c.bored=(c.bored||0)+dt)>1.2)){F.calmDown(f);c.was=false;c.bored=0}else if(!P.quiet())c.bored=0;
           if(!f.mad&&f.hp<f.max)f.hp=Math.min(f.max,f.hp+f.max*.12*dt);
@@ -92,7 +92,7 @@ function skies(dt){if(!F||(skyT-=dt)>0)return;skyT=.25;const s=sky();if(inn()){F
   if(!net||net.runs())for(const c of camps)if(c.late){const far=Math.hypot(F.me.u-c.u,F.me.v-c.v)>16*T&&!(net&&net.here().some(p=>Math.hypot(p.u-c.u,p.v-c.v)<16*T));if(wasNight&&!c.f&&!c.due&&far)wakeUp(c);else if(!wasNight&&c.f&&!c.f.dead&&!c.f.mad&&far){F.removeFoe(c.f);c.f=null}}}
 
 // ---------- who lives here ----------
-function wakeUp(c){c.due=0;if(dead[zid])delete dead[zid][c.i];store('nrplay1dead',dead);c.was=false;c.bored=0;c.f=F.camp(c.id,c.u,c.v);c.f.nid='c'+c.i}
+function wakeUp(c){c.due=0;if(dead[zid])delete dead[zid][c.i];store('nrplay1dead',dead);c.was=false;c.bored=0;c.f=F.camp(c.id,c.u,c.v);if(inn())P9.tough(c.f);c.f.nid='c'+c.i}
 async function settle(){camps=[];for(const id of new Set(Z.camps.map(c=>c[0])))await F.sheet(id);const D=dead[zid]||{};const S=sky();wasNight=S.night;const L=[...Z.camps.map(c=>[...c,false]),...Z.camps.filter(c=>!inn()&&NIGHT.includes(c[0])).map(([id,u,v])=>[id,...beside(u,v),true])];
   L.forEach(([id,u,v,late],i)=>{const c={id,u,v,i,late,due:0,f:null};if(inn()&&P9.skip(i))c.due=P9.NEVER;else if(D[i]>Date.now())c.due=D[i];else if((!net||net.runs())&&(!late||wasNight))wakeUp(c);camps.push(c)});mini=null;near=null;gateCard();title()}
 function title(){const z=ZONES[zid];$('zname').textContent=z.n;$('zrule').textContent=z.hard;$('zrule').style.color=COLOR[z.danger];$('mini').style.borderColor=COLOR[z.danger]}

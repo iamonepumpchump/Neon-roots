@@ -35,7 +35,7 @@ f('cabinet',.4,.35,id='k4');f('cabinet',5.3,.35,id='k5')
 f('bench',9.6,.4);f('barricade',7.7,1.9,'v');f('barricade',10.2,4.5)
 f('lockers',13.1,.3,id='l0');f('lockers',14.8,.3,id='l1');f('bench',14,4.7);f('gear',15.35,5.4,id='l2');f('gear',12.65,5.4,id='l3')
 f('steps',18.5,1.35)
-f('counter',9.7,8.7);f('cabinet',7.6,6.35,id='k6');f('cabinet',8.4,6.35,id='k7')
+f('counter',9.7,8.7);f('cabinet',7.42,6.35,id='k6');f('cabinet',8.1,6.35,id='k7')
 f('van',14.3,7.15,c=0);f('van',18.9,8.9,'v',c=1);f('tools',13.4,10.45,id='g0');f('gear',19.4,6.5,id='g1');f('gear',12.55,6.55,id='g2')
 SIZE=dict(rail=(0,8),detector=(0,0),bench=(70,18),desk=(66,30),cabinet=(38,18),barricade=(54,12),lockers=(84,18),gear=(30,24),steps=(120,96),counter=(150,24),van=(116,50),tools=(80,26))
 low=[]
@@ -44,10 +44,10 @@ for o in F:
     if o['k']=='detector': low+=[[o['u']-36,o['v']-5,o['u']-29,o['v']+5],[o['u']+29,o['v']-5,o['u']+36,o['v']+5]]; continue
     if o['al']=='v': w,d=d,w
     low.append([r(o['u']-w/2),r(o['v']-d/2),r(o['u']+w/2),r(o['v']+d/2)])
-props=[dict(cell=c,u=r(u*S),v=r(v*S),size=z,light=l,r=q) for c,u,v,z,l,q in((5,6.45,6.6,1.25,'30,96,104',12),(5,11.4,.65,1.25,'30,96,104',12),(6,19.3,10.2,1.1,None,10),(12,17.2,6.5,.7,None,7),(30,5.5,5.45,.9,None,9),(6,19.4,5.4,1,None,10))]
-# where guards may stand. A run picks from these. The last two are the elite's
-SPOT=[('desk',10.8,9.9),('desk',8.4,7.5),('lobby',5.6,7.3),('lobby',1,7.2),('offices',4.9,2.6),('offices',2.5,2.6),('hall',8.4,4.5),('hall',10.8,1.7),('hall',7.2,3.6),('lockers',14,3.6),('stairs',17.1,4.6),('garage',17,8.3),('garage',14.2,8.9),('garage',16.4,7)]
-camps=[['riot',r(u*S),r(v*S)] for _,u,v in SPOT]+[['handler',r(9.4*S),r(3*S)],['handler',r(16.6*S),r(8.6*S)]]
+props=[dict(cell=c,u=r(u*S),v=r(v*S),size=z,light=l,r=q) for c,u,v,z,l,q in((5,6.45,6.6,1.25,'30,96,104',12),(5,11.4,.65,1.25,'30,96,104',12),(6,19.3,10.2,1.1,None,10),(12,16.5,6.5,.7,None,7),(30,5.5,5.45,.9,None,9),(6,19.4,5.4,1,None,10))]
+# where guards may stand. A run picks from these. The last four are for the elites: a handler and a sniper, never in the same room
+SPOT=[('desk',10.8,9.9),('desk',8.4,7.5),('lobby',5.6,7.3),('lobby',1,7.2),('offices',4.9,2.6),('offices',2.5,2.6),('hall',8.4,4.5),('hall',10.8,1.7),('hall',7.2,3.6),('lockers',14,3.6),('stairs',17.1,4.6),('garage',17,8.3),('garage',14.2,8.9),('garage',16.4,7),('lobby',4.6,6.9),('hall',9.6,5),('lockers',13,2.2),('stairs',19.2,4.8),('garage',18,10.3)]
+camps=[['riot',r(u*S),r(v*S)] for _,u,v in SPOT]+[['handler',r(9.4*S),r(3*S)],['sniper',r(17.4*S),r(9.9*S)],['handler',r(16.6*S),r(8.6*S)],['sniper',r(11.1*S),r(4.9*S)]]
 stuck=[c for c in camps if any(a-12<c[1]<x+12 and b-12<c[2]<y+12 for a,b,x,y in low+[[w['u0'],w['v0'],w['u1'],w['v1']] for w in walls])]
 # ---- the painted floor ----
 x0,y0,W,HH=-V1-280,-400,U1+V1+560,(U1+V1)//2+820
@@ -82,7 +82,7 @@ z=json.load(open(H+'/uptown.json'))
 json.dump(dict(name='Precinct 9',id='precinct',danger='carry',inside=1,ground_file='zone_precinct.png',ground=dict(x=x0,y=y0,w=W,h=HH),top=y0,limit=dict(u0=6,u1=U1-6,v0=6,v1=V1+14),start=[r(2.5*S),r(9.5*S)],buildings=[],boxes=walls,low=low,things=F,glows=glows+beacon,
   rooms=[dict(id=i,n=n,u0=a*S,v0=b*S,u1=(a+w)*S,v1=(b+h)*S) for i,n,a,b,w,h in ROOMS],doors=[dict(id=i,u=r(u*S),v=r(v*S),al=al,a=a,b=b,w=r(DW*S),lock=l) for i,u,v,al,a,b,l in DOORS],
   panels=[dict(id='p1',u=r(11.3*S),v=6*S+7),dict(id='p2',u=r(7.2*S),v=7)],buzzer=[r(9.9*S),r(8.7*S)],detect=[r(3.05*S),r(8.3*S)],stairs=[r(18.5*S),r(2.35*S)],calls=[[r(17.2*S),r(3.6*S)],[r(16*S),r(10*S)]],
-  lamps=[],props=props,cars=[],paths=[],count=[],stand=[],camps=camps,elites=2,sprites=[],spots=[],labels=[dict(n=n,u=(a+w/2)*S,v=(b+h/2)*S) for _,n,a,b,w,h in ROOMS],
+  lamps=[],props=props,cars=[],paths=[],count=[],stand=[],camps=camps,elites=4,sprites=[],spots=[],labels=[dict(n=n,u=(a+w/2)*S,v=(b+h/2)*S) for _,n,a,b,w,h in ROOMS],
   gates=[dict(id='front',name='Front door',sign='Way out',h=50,to='home',at='precinct',u=r(2.5*S),v=V1,out='v+',w=84,ring=62,arrive=[r(2.5*S),r(9.1*S)],open=1),dict(id='garage',name='Garage door',sign='Way out',h=50,to='home',at='precgarage',u=16*S,v=V1,out='v+',w=84,ring=62,arrive=[16*S,r(9.1*S)],open=1)],
   art=z['art'],scale=1.65,height=z['height']),open(H+'/zone_precinct.json','w'),separators=(',',':'))
 # ---- the two doors in the police yard ----

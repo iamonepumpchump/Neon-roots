@@ -484,7 +484,7 @@ function foeTick_(f,dt){
         else steer(f,(du+a)/m*s,(dv+b)/m*s);f.moving=true;f.t+=dt*sp*3.2;
         if(!f.heavy){bob=Math.abs(Math.sin(f.t*2))*3;lean=Math.sin(f.t*2)*.09;const step=f.t*2/Math.PI|0;if(step!==f.step){f.step=step;sfx('punk-step',f)}}else{bob=Math.abs(Math.sin(f.t*1.3))*(f.boss?5:3);lean=Math.sin(f.t*1.3)*.05+(f.rage?Math.max(0,Math.sin(f.t*2.1))*.1:0);
           const step=f.t*1.3/Math.PI|0;if(step!==f.step){f.step=step;sfx(f.boss?'junk-step':'crusher-step',f);if(d<7){jab(0,1,f.boss?3.5:1.6);smoke(f.u,f.v,f.boss?3:2,f.boss?14:9)}}}}
-    if(f.cd<=0&&!(!f.heavy&&foes.filter(o=>o!==f&&!o.dead&&o.wind&&!o.heavy).length>(f.id==='stray'?1:0)))attackStart(f,d,du,dv)}
+    if(f.cd<=0&&!(!f.heavy&&foes.filter(o=>o!==f&&!o.dead&&o.wind&&!o.heavy).length>(f.id==='stray'?1:0)+(PLAY&&PLAY.gang?PLAY.gang():0)))attackStart(f,d,du,dv)}
   if(PHYS){if(!f.going&&(f.mvx||f.mvy)){drive(f,0,0,dt);if(!f.state&&!f.wind)slide(f,f.mvx*dt,f.mvy*dt);else f.mvx=f.mvy=0}f.going=false;
     // the walk pictures move with the ground covered, so feet do not slide
     const went=screenDist(f.u-ox,f.v-oy)+(f.shoved||0);f.shoved=0;if(!f.vx&&!f.vy){f.walked+=went;f.moving=went>dt*6;f.stumble=false}
