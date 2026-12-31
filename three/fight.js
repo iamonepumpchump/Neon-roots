@@ -578,6 +578,8 @@ const NRX=window.NRX={
   get low(){return low},get lamps(){return [6,10,14][qual]},get dim(){return dim},
   // the hit freeze and the slow fall of a boss change only the picture, never walking, cooldowns or enemy timers
   time(dt){dt*=window.cutterSlow||1;vis=dt;if(slow>0){slow-=dt;vis=dt*.45}if(stop>0){stop-=dt;vis=dt*.04}return dt},
+  // enemies close enough to matter, nearest first: nothing in the street may hide them
+  watch:(u,v)=>foes.filter(f=>!f.dead&&f.o.visible).map(f=>[Math.hypot(f.u-u,f.v-v),f]).filter(x=>x[0]<240).sort((a,b)=>a[0]-b[0]).map(x=>x[1]),
   rooted:()=>!!flurry||root>0||isDown()||!!(PLAY&&PLAY.busy),
   phys:()=>PHYS,
   // speed under his own weight. It bites on the first frame, so the stick still feels instant

@@ -55,6 +55,25 @@ const BOXG=new THREE.BoxGeometry(1,1,1),CYL=new THREE.CylinderGeometry(1,1,1,10)
 // awnings: which rows of the front wall picture are the awning
 const AWNING={gear:[66,86],bar:[73,92],bar2:[73,92],ramen:[68,83]},TANK={bar:1,bar2:1,homes:1,flats:1,hotel:1};
 const blocks=[];
+// THE CUTAWAY (playable game): round the courier, whatever stands in front of him is cut down to a low wall, so the street shows.
+// HOLE: where he is on the picture and how wide the opening is. Each building opens and closes on its own (on: 0 to 1)
+const rows=[],CUTAWAY=!!window.NRPLAY,STUB=11*HK,HOLE={value:new THREE.Vector3(0,0,150)};
+// FOES: up to four enemies near him who are standing behind something get a small opening of their own
+const FOES={value:[0,1,2,3].map(()=>new THREE.Vector3())},slots=[0,1,2,3].map(()=>({f:null,r:0})),NONE={value:new THREE.Vector4()},shut=()=>({value:0,foe:{value:new THREE.Vector4()}});
+function opens(m,on,stub=STUB){const before=m.onBeforeCompile;m.onBeforeCompile=(s,r)=>{before.call(m,s,r);s.uniforms.hole=HOLE;s.uniforms.holeOn=on;s.uniforms.foes=FOES;s.uniforms.foeOn=on.foe||NONE;s.uniforms.stub={value:stub};
+    s.vertexShader='varying vec3 vWhere;\n'+s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nvWhere=(modelMatrix*vec4(transformed,1.0)).xyz;');
+    s.fragmentShader='varying vec3 vWhere;uniform vec3 hole,foes[4];uniform vec4 foeOn;uniform float holeOn,stub;\n'+s.fragmentShader.replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>
+      if(vWhere.y>stub&&(holeOn>.01||dot(foeOn,foeOn)>.0)){vec2 at=vec2(vWhere.x-vWhere.z,(vWhere.x+vWhere.z)*.5-vWhere.y/${HK.toFixed(6)});float q=9.0;
+        if(holeOn>.01)q=length((at-hole.xy)/vec2(1.0,.94))/(hole.z*holeOn);
+        for(int i=0;i<4;i++)if(foeOn[i]>.5&&foes[i].z>1.0)q=min(q,length((at-foes[i].xy)/vec2(.8,1.0))/foes[i].z);
+        if(q<1.0){vec2 g=mod(floor(at),4.0);float b=mod(g.x*2.0+g.y*3.0+step(2.0,g.x)*step(2.0,g.y)*1.0+g.x*g.y*5.0,16.0)/16.0;if(b>=(q-.88)/.12)discard;}}`)};
+  m.customProgramCacheKey=()=>'cut'+(before===atFeet?'feet':'');return m}
+// the low wall and dark floor that stay when a building is cut open
+// (a dim tiled floor, so it reads as the inside of a building and not a hole)
+const FLOOR=new THREE.MeshLambertMaterial({map:(()=>{const c=canvas(32,32),q=c.getContext('2d');q.fillStyle='#4b4356';q.fillRect(0,0,32,32);q.fillStyle='#443c4f';q.fillRect(0,0,16,16);q.fillRect(16,16,16,16);q.fillStyle='#352e40';q.fillRect(0,0,32,1);q.fillRect(0,16,32,1);q.fillRect(0,0,1,32);q.fillRect(16,0,1,32);for(let i=0;i<9;i++)q.fillRect(Math.random()*30|0,Math.random()*30|0,2,1);const t=tex(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;return t})()}),RIM=new THREE.MeshLambertMaterial({color:'#7d7488'});
+function footprint(b){const w=b.u1-b.u0,d=b.v1-b.v0,x=(b.u0+b.u1)/2,z=(b.v0+b.v1)/2,rim=[[x,b.v0+3,w,4],[x,b.v1-3,w,4],[b.u0+3,z,4,d],[b.u1-3,z,4,d]].map(([a,c,sx,sz])=>shape(BOXG,a,STUB/2,c,sx,STUB,sz));
+  const floor=quad([[b.u0+1,1,b.v0+1],[b.u1-1,1,b.v0+1],[b.u0+1,1,b.v1-1],[b.u1-1,1,b.v1-1]]),t=floor.attributes.uv;for(let i=0;i<t.count;i++)t.setXY(i,t.getX(i)*w/42,t.getY(i)*d/42);mesh(floor,FLOOR,0,0,0);mesh(mergeGeometries(rim),RIM,0,0,0,0)}
+const block=(b,h,mats)=>{const on=shut();if(CUTAWAY){for(const m of mats)opens(m,on);footprint(b)}blocks.push({b,h,mats,fade:1,on})};
 // many small shapes of one colour are joined into one, which keeps phones quick
 const shape=(geo,x,y,z,sx,sy,sz)=>geo.clone().scale(sx,sy,sz).translate(x,y,z);
 function building(b){const w=b.u1-b.u0,d=b.v1-b.v0,art=b.art,H=M.height[art],h=H*M.scale*HK,mats=[],{u0,v0,u1,v1}=b;
@@ -71,7 +90,7 @@ function building(b){const w=b.u1-b.u0,d=b.v1-b.v0,art=b.art,H=M.height[art],h=H
   if(AWNING[art]){const[y0,y1]=AWNING[art],[,,pic,glow]=face(art,b.tint,'s',w,d,H),crop=c=>{const o=canvas(c.width,y1-y0);o.getContext('2d').drawImage(c,0,y0,c.width,y1-y0,0,0,c.width,y1-y0);return tex(o)};
     const out=14,top=(H-y0)*M.scale*HK,low=((H-y1)*M.scale+out/2)*HK,m=own(new THREE.MeshLambertMaterial({map:crop(pic),emissiveMap:crop(glow),emissive:0xffffff,side:THREE.DoubleSide,forceSinglePass:true}));
     mesh(quad([[u0+1,top,v1+.5],[u1-1,top,v1+.5],[u0+1,low,v1+out],[u1-1,low,v1+out]]),m,0,0,0)}
-  blocks.push({b,h,mats,fade:1})}
+  block(b,h,mats)}
 
 // PEOPLE AND CLUTTER: the same pixel art, standing upright and facing the camera
 const BASE=new Map; // one upload of each picture, however many stand on screen
@@ -160,7 +179,20 @@ function tick(now){let dt=Math.min(.05,(now-last)/1000||0);const real=dt;last=no
     moon.position.set(u-260,620,v+420);moon.target.position.set(u,0,v);renderer.shadowMap.needsUpdate=true}
   for(const l of pool){const d=l.userData,to=d.s&&!d.leaving&&night?d.s[4]*dim:0;l.intensity+=(to-l.intensity)*Math.min(1,dt*7);if(d.leaving&&l.intensity<200){l.userData={};l.intensity=0}}
   // a building in front of the player turns see-through
-  for(const k of blocks){const b=k.b,hx=u-v,hy=(u+v)/2,x0=b.u0-b.v1,x1=b.u1-b.v0,y0=(b.u0+b.v0)/2-k.h/HK,y1=(b.u1+b.v1)/2,cover=u<b.u1&&v<b.v1&&hx>x0-8&&hx<x1+8&&hy>y0+4&&hy-60<y1,want=cover?(window.NRPLAY?.13:.28):1;
+  if(CUTAWAY){const hx=u-v,hy=(u+v)/2;let hid=0;
+    for(const k of blocks){const b=k.b,x0=b.u0-b.v1,x1=b.u1-b.v0,y0=(b.u0+b.v0)/2-k.h/HK-70,y1=(b.u1+b.v1)/2,front=u<b.u1+4&&v<b.v1+4&&hx>x0-220&&hx<x1+220&&hy>y0-220&&hy<y1+220;if(front&&hx>x0-14&&hx<x1+14&&hy>y0&&hy-60<y1)hid=1;
+      k.to=front?1:0;
+      // coming up to a free corner on the side he can see: it starts to open before he turns it
+      if(!front&&k.ends)for(const[cu,cv]of k.ends){const q=1-(Math.hypot(u-cu,v-cv)-34)/96;if(q>0){k.row.near=Math.max(k.row.near||0,Math.min(1,q))}}}
+    for(const k of blocks){const o=k.on;if(k.row&&k.row.near&&k.to<1){const b=k.b;if(Math.abs((b.u0+b.u1)/2-u)<240&&Math.abs((b.v0+b.v1)/2-v)<240)k.to=Math.max(k.to,k.row.near)}o.value+=(k.to-o.value)*Math.min(1,real*8);if(o.value<.01&&!k.to)o.value=0}
+    for(const r of rows)r.near=0;
+    const over=(k,U,V)=>{const b=k.b,x=U-V,y=(U+V)/2;return U<b.u1+2&&V<b.v1+2&&x>b.u0-b.v1-10&&x<b.u1-b.v0+10&&y>(b.u0+b.v0)/2-k.h/HK&&y-58<(b.u1+b.v1)/2},lost=f=>blocks.some(k=>over(k,f.u,f.v));
+    const seen=EXT&&EXT.watch?EXT.watch(u,v).filter(lost):[];
+    for(const s of slots){const ok=s.f&&seen.includes(s.f);s.r+=((ok?(s.f.boss?92:50):0)-s.r)*Math.min(1,real*8);if(s.f&&!ok&&s.r<2){s.f=null;s.r=0}}
+    for(const f of seen)if(!slots.some(s=>s.f===f)){const s=slots.find(s=>!s.f);if(!s)break;s.f=f}
+    slots.forEach((s,i)=>{const h=FOES.value[i],f=s.f;h.z=s.r;if(f)h.set(f.u-f.v,(f.u+f.v)/2-(f.boss?52:28),s.r);for(const k of blocks)k.on.foe.value.setComponent(i,f&&over(k,f.u,f.v)?1:0);});
+    HOLE.value.x=hx;HOLE.value.y=hy-24;HOLE.value.z+=((hid?182:128)-HOLE.value.z)*Math.min(1,real*6)}
+  else for(const k of blocks){const b=k.b,hx=u-v,hy=(u+v)/2,x0=b.u0-b.v1,x1=b.u1-b.v0,y0=(b.u0+b.v0)/2-k.h/HK,y1=(b.u1+b.v1)/2,cover=u<b.u1&&v<b.v1&&hx>x0-8&&hx<x1+8&&hy>y0+4&&hy-60<y1,want=cover?.28:1;
     if(Math.abs(k.fade-want)>.005){k.fade+=(want-k.fade)*.18;const clear=k.fade<.98;for(const m of k.mats){if(m.transparent!==clear){m.transparent=clear;m.depthWrite=!clear;m.needsUpdate=true}m.opacity=clear?k.fade:1}}}
   if(EXT?!EXT.low:fx)effects.render(scene,cam,night);else{renderer.setRenderTarget(null);renderer.render(scene,cam)}if(EXT)EXT.draw(cam);fps+=((dt?1/dt:60)-fps)*.05;requestAnimationFrame(tick)}
 
@@ -171,7 +203,7 @@ function crate(b){const w=b.u1-b.u0,d=b.v1-b.v0,h=b.h*HK,n=Math.round(b.h/54)||1
   const side=L=>{if(!b.cor)return mk({color:`rgb(${b.c})`});const t=corr(b.c).clone();t.repeat.set(Math.max(.5,L/130),n);t.needsUpdate=true;return mk({map:t})},top=mk({color:`rgb(${b.c.map(z=>z*.62+18|0)})`}),e=side(d),s=side(w);
   mesh(BOXG,[e,e,top,top,s,s],(b.u0+b.u1)/2,h/2,(b.v0+b.v1)/2).scale.set(w,h,d);
   if(b.lit){const g=new THREE.MeshBasicMaterial({color:'#9fe0ff'});mats.push(g);mesh(BOXG,g,(b.u0+b.u1)/2,h*.62,b.v1+.6,0).scale.set(w*.6,h*.26,1);mesh(BOXG,g,b.u1+.6,h*.62,(b.v0+b.v1)/2,0).scale.set(1,h*.26,d*.6);spots.push([b.u1+18,h*.7,b.v1+18,new THREE.Color('#8fc8ff'),9000])}
-  blocks.push({b,h,mats,fade:1})}
+  block(b,h,mats)}
 // A GATE: two posts, a beam and its name in lights. A closed one has a barrier across the road
 const DANGER={safe:'#59b7ff',carry:'#ffc93c',all:'#ff5a4a'};
 function sign(text,color){const o=canvas(128,24),q=o.getContext('2d');q.fillStyle='#0b090e';q.fillRect(0,0,128,24);q.fillStyle='#1d1a26';q.fillRect(2,2,124,20);q.font='bold 13px system-ui,sans-serif';q.textAlign='center';q.textBaseline='middle';q.fillStyle=color;q.fillText(text.toUpperCase(),64,13,116);const t=tex(o);t.magFilter=THREE.LinearFilter;return t}
@@ -181,7 +213,7 @@ function gate(g){const along=g.out[0]==='v',inn=g.out[1]==='+'?-1:1,at=(along?g.
   spots.push([...(along?[mid,54,at+26]:[at+26,54,mid]),new THREE.Color(col),15000,1]);
   if(!g.open){const n=Math.round(g.w/44);for(let i=0;i<n;i++){const p=mid+(i-(n-1)/2)*g.w/n;sprite({file:'s_barrier.png',u:along?p:at,v:along?at:p,foot:31})}g.solid.push(along?[mid-half,at-7,mid+half,at+7]:[at-7,mid-half,at+7,mid+half])}}
 const FILES={},file=async f=>{if(FILES[f])return;const i=await picture(f),c=canvas(i.width,i.height);c.getContext('2d').drawImage(i,0,0);FILES[f]=c};
-function sprite(p){const i=FILES[p.file],o=stand(i,i.width,i.height,p.foot<0?i.height+p.foot:p.foot),by=p.big?40:0;o.position.set(p.u+by,0,p.v+by);if(p.big)o.geometry.translate(0,-by*HK,0);else blob(14).position.set(p.u,.5,p.v)}
+function sprite(p){const i=FILES[p.file],o=stand(i,i.width,i.height,p.foot<0?i.height+p.foot:p.foot),by=p.big?40:0;o.position.set(p.u+by,0,p.v+by);if(p.big){o.geometry.translate(0,-by*HK,0);if(CUTAWAY){const on=shut();opens(o.material,on,-1e4);blocks.push({b:{u0:p.u-p.r,v0:p.v-p.r,u1:p.u+p.r*.4,v1:p.v+p.r*.4},h:120,mats:[],fade:1,on})}}else blob(14).position.set(p.u,.5,p.v)}
 // everything that belongs to one map
 // fetch a map's pictures before anything is taken away, so a bad signal never leaves an empty street
 async function prepare(map){if(map.ground_file&&!map.pic)map.pic=await picture(map.ground_file);if(map.gates)await Promise.all([...new Set((map.sprites||[]).map(p=>p.file).concat('s_barrier.png'))].map(file));return map}
@@ -193,11 +225,14 @@ async function build(map){await prepare(map);M=map;world=new THREE.Group;root=wo
   let n=0;const skins=SKINS||(SKINS=looks());
   M.paths.forEach((path,k)=>{for(let j=0;j<M.count[k];j++){n++;const i=R(k,j,1)*path.length|0,a=path[i],b=path[(i+1)%path.length],t=R(k,j,2);person(skins[n*5%skins.length],a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,{path,i:(i+1)%path.length,sp:30+R(k,j,3)*16,rest:0})}});
   M.stand.forEach(([u,v,dir],i)=>person(skins[(i*3+1)%skins.length],u,v,{dir}));
-  M.cars.forEach(car);if(M.gates)solids();root=scene;scene.add(world)}
+  M.cars.forEach(car);if(CUTAWAY)joined();if(M.gates)solids();root=scene;scene.add(world)}
+function joined(){const L=blocks.filter(k=>k.b.v1-k.b.v0>1),inside=(u,v,me)=>L.some(k=>k!==me&&u>k.b.u0-3&&u<k.b.u1+3&&v>k.b.v0-3&&v<k.b.v1+3);rows.length=0;
+  for(const k of L){const{b}=k;k.ends=[];if(!inside(b.u1-6,b.v0-10,k)&&!inside(b.u1+10,b.v0+6,k))k.ends.push([b.u1,b.v0]);if(!inside(b.u0-10,b.v1-6,k)&&!inside(b.u0+6,b.v1+10,k))k.ends.push([b.u0,b.v1])}
+  for(const k of L){if(k.row)continue;const r={};rows.push(r);const q=[k];k.row=r;while(q.length){const a=q.pop().b;for(const o of L)if(!o.row&&o.b.u0<a.u1+3&&o.b.u1>a.u0-3&&o.b.v0<a.v1+3&&o.b.v1>a.v0-3){o.row=r;q.push(o)}}}}
 let SKINS=null;
 // leaving a zone: take its things away and give the memory back. Pictures shared between zones stay
-function unbuild(){scene.remove(world);const kept=new Set(Object.values(FACES).flatMap(f=>[f[0],f[1]])),mats=new Set([STEEL,DARK,RUST,SHADE,bulbGlow]);world.traverse(o=>{if(!o.isMesh)return;if(o.geometry!==BOXG&&o.geometry!==BLOB)o.geometry.dispose();for(const m of[o.material].flat())if(!mats.has(m)){for(const t of[m.map,m.emissiveMap])if(t&&!kept.has(t))t.dispose();m.dispose()}});
-  blocks.length=spots.length=clutter.length=parked.length=0;people.splice(1);for(const l of pool){l.userData={};l.intensity=0}world=null}
+function unbuild(){scene.remove(world);const kept=new Set(Object.values(FACES).flatMap(f=>[f[0],f[1]])),mats=new Set([STEEL,DARK,RUST,SHADE,bulbGlow,FLOOR,RIM]);world.traverse(o=>{if(!o.isMesh)return;if(o.geometry!==BOXG&&o.geometry!==BLOB)o.geometry.dispose();for(const m of[o.material].flat())if(!mats.has(m)){for(const t of[m.map,m.emissiveMap])if(t&&!kept.has(t))t.dispose();m.dispose()}});
+  rows.length=blocks.length=spots.length=clutter.length=parked.length=0;for(const s of slots){s.f=null;s.r=0}people.splice(1);for(const l of pool){l.userData={};l.intensity=0}world=null}
 async function travel(map){await prepare(map);unbuild();await build(map);hero.vx=hero.vy=0;hero.st=0;lamps=0;mood();renderer.shadowMap.needsUpdate=true;return M}
 
 async function start(){const first=window.NRPLAY&&window.NRPLAY.first();
