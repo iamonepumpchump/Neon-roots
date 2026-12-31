@@ -167,6 +167,8 @@ def home():
         x,y=at(random.uniform(20,720),random.uniform(1000,1680)); w=random.randint(3,11); d.polygon([(x,y),(x+w,y-w//2),(x+w+3,y+2),(x+3,y+w//2)],fill=random.choice([(112,102,96),(122,82,56),(74,68,70),(92,76,68)]),outline=(26,24,30))
     for u,v in((850,430),(430,850),(1200,850),(850,1200),(369,700),(1331,600),(700,369)): x,y=at(u,v);d.ellipse((x-13,y-7,x+13,y+7),fill=(70,68,76),outline=(26,24,30));[d.line([(x-8,y+k),(x+8,y+k)],fill=(34,32,40)) for k in(-3,0,3)]
     # street clutter hugs the walls and yards, never doors, roads or the places fights happen
+    boxes+=[{'u0': 380, 'v0': 1084, 'u1': 424, 'v1': 1112, 'h': 46, 'c': [96, 84, 80], 'lit': 1, 'hot': 1, 'keep': 1}, {'u0': 424, 'v0': 1084, 'u1': 434, 'v1': 1094, 'h': 88, 'c': [70, 62, 66], 'keep': 1}] # the scrap refiner and its chimney
+    props[:]=[p for p in props if not(366<p['u']<448 and 1070<p['v']<1150)]
     solid=[(b['u0'],b['v0'],b['u1'],b['v1']) for b in B+boxes]+[tuple(c['box']) for c in cars]
     def clear(u,v,r,wall=1):
         if any(u>a-r-2 and u<c+r+2 and v>b-r-2 and v<e+r+2 for a,b,c,e in solid): return False
@@ -187,7 +189,7 @@ def home():
         if clear(u,v,r): props.append(dict(cell=i,u=u,v=v,size=z,light=l,r=r))
     png(g,'zone_home.png')
     json.dump(dict(name='Home Block',id='home',danger='carry',ground_file='zone_home.png',ground=dict(x=x0,y=y0,w=W,h=H),top=-430,limit=dict(u0=6,u1=S-6,v0=6,v1=S-6),start=[850,110],buildings=B,boxes=boxes,lamps=lamps,props=props,cars=cars,paths=[],count=[],stand=[],
-      gates=gates,camps=camps,sprites=sprites,spots=[],labels=[dict(n='Scrap yard',u=370,v=1010),dict(n='Police yard',u=1330,v=1150)],art=json.load(open(HERE+'/uptown.json'))['art'],scale=1.65,height=json.load(open(HERE+'/uptown.json'))['height']),open(HERE+'/zone_home.json','w'),separators=(',',':'))
+      gates=gates,camps=camps,sprites=sprites,spots=[{'kind': 'refiner', 'u': 402, 'v': 1132, 'n': 'Scrap refiner'}],labels=[dict(n='Scrap yard',u=370,v=1010),dict(n='Police yard',u=1330,v=1150)],art=json.load(open(HERE+'/uptown.json'))['art'],scale=1.65,height=json.load(open(HERE+'/uptown.json'))['height']),open(HERE+'/zone_home.json','w'),separators=(',',':'))
     # nothing may start inside something
     bad=[c for c in camps if any(c[1]>a-10 and c[1]<x+10 and c[2]>b-10 and c[2]<y+10 for a,b,x,y in solid)]; print('buildings',len(B),'props',len(props),'camps',len(camps),'stuck',bad)
 print('mountain',mountain()); barrier(); drone(); uptown(); home()

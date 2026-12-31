@@ -10,7 +10,7 @@ Neon Roots is a mobile-first isometric cyberpunk MMO: RaidZone's looting and rai
 ## Pages
 | Page | What it is | Made from |
 | --- | --- | --- |
-| three/play.html | **The new playable game** (Dec 30): separate zones, gates, mini map, approved fighting. Not the live game yet | three/play.js, fight.js, main.js, zones.py (map data); build with three/build.sh |
+| three/play.html | **The new playable game** (Dec 30): separate zones, gates, mini map, approved fighting. Not the live game yet | three/play.js, loot.js (harvest, bag, refine, craft), fight.js, main.js, zones.py (map data); build with three/build.sh |
 | look.html | Uptown, the hub | maps/uptown.js |
 | docks.html | Old Docks: fighting, looting | maps/docks.js |
 | raid.html | Raid scene, plays by itself | maps/raid.js, scene_raid.js |

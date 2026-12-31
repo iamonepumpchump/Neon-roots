@@ -73,7 +73,7 @@ function opens(m,on,stub=STUB){const before=m.onBeforeCompile;m.onBeforeCompile=
 const FLOOR=new THREE.MeshLambertMaterial({map:(()=>{const c=canvas(32,32),q=c.getContext('2d');q.fillStyle='#4b4356';q.fillRect(0,0,32,32);q.fillStyle='#443c4f';q.fillRect(0,0,16,16);q.fillRect(16,16,16,16);q.fillStyle='#352e40';q.fillRect(0,0,32,1);q.fillRect(0,16,32,1);q.fillRect(0,0,1,32);q.fillRect(16,0,1,32);for(let i=0;i<9;i++)q.fillRect(Math.random()*30|0,Math.random()*30|0,2,1);const t=tex(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;return t})()}),RIM=new THREE.MeshLambertMaterial({color:'#7d7488'});
 function footprint(b){const w=b.u1-b.u0,d=b.v1-b.v0,x=(b.u0+b.u1)/2,z=(b.v0+b.v1)/2,rim=[[x,b.v0+3,w,4],[x,b.v1-3,w,4],[b.u0+3,z,4,d],[b.u1-3,z,4,d]].map(([a,c,sx,sz])=>shape(BOXG,a,STUB/2,c,sx,STUB,sz));
   const floor=quad([[b.u0+1,1,b.v0+1],[b.u1-1,1,b.v0+1],[b.u0+1,1,b.v1-1],[b.u1-1,1,b.v1-1]]),t=floor.attributes.uv;for(let i=0;i<t.count;i++)t.setXY(i,t.getX(i)*w/42,t.getY(i)*d/42);mesh(floor,FLOOR,0,0,0);mesh(mergeGeometries(rim),RIM,0,0,0,0)}
-const block=(b,h,mats)=>{const on=shut();if(CUTAWAY){for(const m of mats)opens(m,on);footprint(b)}blocks.push({b,h,mats,fade:1,on})};
+const block=(b,h,mats)=>{if(b.keep)return;const on=shut();if(CUTAWAY){for(const m of mats)opens(m,on);footprint(b)}blocks.push({b,h,mats,fade:1,on})};
 // many small shapes of one colour are joined into one, which keeps phones quick
 const shape=(geo,x,y,z,sx,sy,sz)=>geo.clone().scale(sx,sy,sz).translate(x,y,z);
 function building(b){const w=b.u1-b.u0,d=b.v1-b.v0,art=b.art,H=M.height[art],h=H*M.scale*HK,mats=[],{u0,v0,u1,v1}=b;
@@ -202,7 +202,7 @@ const CORR={};function corr(c){const k=c.join();if(CORR[k])return CORR[k];const 
 function crate(b){const w=b.u1-b.u0,d=b.v1-b.v0,h=b.h*HK,n=Math.round(b.h/54)||1,mats=[],mk=o=>{const m=new THREE.MeshLambertMaterial(o);mats.push(m);return m};
   const side=L=>{if(!b.cor)return mk({color:`rgb(${b.c})`});const t=corr(b.c).clone();t.repeat.set(Math.max(.5,L/130),n);t.needsUpdate=true;return mk({map:t})},top=mk({color:`rgb(${b.c.map(z=>z*.62+18|0)})`}),e=side(d),s=side(w);
   mesh(BOXG,[e,e,top,top,s,s],(b.u0+b.u1)/2,h/2,(b.v0+b.v1)/2).scale.set(w,h,d);
-  if(b.lit){const g=new THREE.MeshBasicMaterial({color:'#9fe0ff'});mats.push(g);mesh(BOXG,g,(b.u0+b.u1)/2,h*.62,b.v1+.6,0).scale.set(w*.6,h*.26,1);mesh(BOXG,g,b.u1+.6,h*.62,(b.v0+b.v1)/2,0).scale.set(1,h*.26,d*.6);spots.push([b.u1+18,h*.7,b.v1+18,new THREE.Color('#8fc8ff'),9000])}
+  if(b.lit){const g=new THREE.MeshBasicMaterial({color:b.hot?'#ff9a3a':'#9fe0ff'});mats.push(g);mesh(BOXG,g,(b.u0+b.u1)/2,h*.62,b.v1+.6,0).scale.set(w*.6,h*.26,1);mesh(BOXG,g,b.u1+.6,h*.62,(b.v0+b.v1)/2,0).scale.set(1,h*.26,d*.6);spots.push([b.u1+18,h*.7,b.v1+18,new THREE.Color(b.hot?'#ff9a4a':'#8fc8ff'),9000])}
   block(b,h,mats)}
 // A GATE: two posts, a beam and its name in lights. A closed one has a barrier across the road
 const DANGER={safe:'#59b7ff',carry:'#ffc93c',all:'#ff5a4a'};
@@ -239,7 +239,7 @@ async function start(){const first=window.NRPLAY&&window.NRPLAY.first();
   [M,A]=await Promise.all([first?first.map:load('uptown.json'),load('../look/assets4.json')]);if(first)delete A.ground;
   await Promise.all(Object.keys(A).map(async k=>IMG[k]=await picture(A[k])));
   size();lights();person(IMG.hero,0,0,{hero:1});await build(M);const s=first?first.at:M.start;hero.x=s[0]-s[1];hero.y=(s[0]+s[1])/2;
-  mood();$('wait').remove();if(EXT)EXT.ready({scene,renderer,cam,M,IMG,hero,people,pool,spots,stand,blob,frame,uv,blocked,size,travel,prepare,load,zoom:()=>{near=!near;size();return near},scale:()=>K});requestAnimationFrame(tick);window.ready=1;
+  mood();$('wait').remove();if(EXT)EXT.ready({scene,renderer,cam,M,IMG,hero,people,pool,spots,clutter,parked,stand,blob,frame,uv,blocked,size,travel,prepare,load,zoom:()=>{near=!near;size();return near},scale:()=>K});requestAnimationFrame(tick);window.ready=1;
   window.dbg={hero,fps:()=>fps,info:()=>renderer.info,go:(u,v)=>{hero.x=u-v;hero.y=(u+v)/2;lamps=0}}}
 
 const c=$('c'),show=(e,x,y)=>{e.style.display='block';e.style.left=x+'px';e.style.top=y+'px'};
