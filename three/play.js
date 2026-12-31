@@ -53,12 +53,15 @@ const P=window.NRPLAY={busy:false,
     if(marker&&marker.zone===zid&&Math.hypot(me.u-marker.u,me.v-marker.v)<34){marker=null}
     if((saveT-=dt)<=0){saveT=2;save()}},
   // ---------- drawn over the picture: his direction to a marker, and the mini map ----------
-  frame(og,at,d){if(!Z||P.busy)return;const{me}=F;
+  frame(og,at,d){smooth();if(!Z||P.busy)return;const{me}=F;
     if(marker){const t=way(marker);if(t){const[x,y]=at(t.u,t.v,34+Math.sin(clock*4)*4),w=innerWidth*d,h=innerHeight*d,X=clamp(x,26*d,w-26*d),Y=clamp(y,150*d,h-260*d);og.save();og.translate(X,Y);if(X!==x||Y!==y)og.rotate(Math.atan2(y-Y,x-X)-Math.PI/2);og.fillStyle='#2ff3ff';og.strokeStyle='#0b090e';og.lineWidth=3*d;og.beginPath();og.moveTo(0,9*d);og.lineTo(-8*d,-6*d);og.lineTo(0,-2*d);og.lineTo(8*d,-6*d);og.closePath();og.stroke();og.fill();og.restore()}}
     $('hpfill').style.width=Math.max(0,F.hp()/2)+'%';$('hpn').textContent=Math.ceil(F.hp())+' / 200';drawMini()},
   async ready(f){F=f;Z=f.api.M;L3=makeLoot({store,F:()=>F,me:()=>F.me,zone:()=>zid,map:()=>Z,clock:()=>clock,setMarker:m=>{marker=m}});window.playDbg={F,P,get Z(){return Z},get zid(){return zid},cross,get camps(){return camps},go:(u,v)=>{F.api.hero.x=u-v;F.api.hero.y=(u+v)/2;F.me.u=u;F.me.v=v},travel:goTo,L:L3,get marker(){return marker},set marker(m){marker=m},dead,shield:n=>{shield=n}};
     if(S.who)f.dress(S.who);if(S.hp)f.setHp(S.hp);await settle();L3.enter();setTimeout(()=>L3.arm(),60);shield=4;$('hud').style.display='block'}};
 
+// if the phone can't keep up for six seconds, effects go down one step by themselves (two taps of the quality button)
+let slowT=0,slowN=0,slowLast=0;
+function smooth(){const n=performance.now(),dt=n-slowLast;slowLast=n;if(dt>400||P.busy||document.hidden){slowT=slowN=0;return}slowT+=dt;slowN++;if(slowT<6000)return;const ms=slowT/slowN;slowT=slowN=0;if(ms>30&&!window.NRX.low){$('quality').click();$('quality').click();F.say('Effects lowered to keep it smooth','#9fe8ff')}}
 function save(){if(!Z||P.busy)return;const down=F.hp()<=0,m=F.me;store('nrplay1',down?{zone:'uptown',u:220,v:120,wk:F.wk(),who:F.who(),hp:200,marker}:{zone:zid,u:Math.round(m.u),v:Math.round(m.v),wk:F.wk(),who:F.who(),hp:Math.round(F.hp()),marker})}
 addEventListener('pagehide',save);document.addEventListener('visibilitychange',()=>{if(document.hidden)save()});
 

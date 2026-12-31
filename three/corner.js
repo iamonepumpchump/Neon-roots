@@ -4,7 +4,7 @@ import*as THREE from'three';
 import{mergeGeometries}from'three/examples/jsm/utils/BufferGeometryUtils.js';
 const $=i=>document.getElementById(i),HK=Math.sqrt(2/3),Q=new URLSearchParams(location.search);
 let A=null,solid3=Q.get('flat')===null,yaw=0,pitch=0,sway=Q.get('still')===null,clock=0,made=[],ground=null,mirror=null,uni={on:{value:1},refl:{value:null},res:{value:new THREE.Vector2(1,1)},wet:{value:null}};
-window.NRPLAY={first(){return{map:fetch('zone_uptown.json?4').then(r=>r.json()).then(m=>{m.gates=[];m.sprites=[];
+window.NRCORNER=true;window.NRPLAY={first(){return{map:fetch('zone_uptown.json?4').then(r=>r.json()).then(m=>{m.gates=[];m.sprites=[];
   m.props=m.props.filter(p=>!(p.u>200&&p.u<450&&p.v>40&&p.v<330));const add=(cell,u,v,size,light=null)=>m.props.push({cell,u,v,size,light,r:12});
   add(6,268,128,1.2);add(12,306,96,1);add(10,342,140,1.2);add(6,392,70,1.1);add(12,410,112,1);add(7,246,60,1.1,'150,90,30');add(5,438,-62,1.25,'30,96,104');add(30,226,150,1);
   m.cars=m.cars.filter(c=>!(c.u>200&&c.u<520&&c.v<330));m.cars.push({model:2,al:1,dir:2,u:330,v:206,box:[290,188,370,224]},{model:1,al:1,dir:2,u:196,v:206,box:[156,188,236,224]});return m}),at:[300,60]}}};
@@ -45,7 +45,7 @@ function wetGround(){const m=ground.material;uni.wet.value=wetMap();const im=m.m
       .replace('#include <opaque_fragment>',`float w=smoothstep(.42,.6,texture2D(wet,vW.xz/620.0).r)*on;vec2 at=gl_FragCoord.xy/res+vec2(gx,gy)*.02;vec3 rf=texture2D(refl,at).rgb;outgoingLight=mix(outgoingLight,outgoingLight*.42+rf*.8,w);
       #include <opaque_fragment>`)};m.customProgramCacheKey=()=>'wet';m.needsUpdate=true}
 function reflect(cam){const r=A.renderer,s=new THREE.Vector2;r.getDrawingBufferSize(s);if(!mirror||mirror.width!==s.x||mirror.height!==s.y){mirror?.dispose();mirror=new THREE.WebGLRenderTarget(s.x,s.y,{type:THREE.HalfFloatType,magFilter:THREE.NearestFilter,minFilter:THREE.NearestFilter});uni.refl.value=mirror.texture;uni.res.value.copy(s)}
-  const S=A.scene;ground.visible=false;S.scale.y=-1;S.updateMatrixWorld(true);const t=r.toneMapping;r.toneMapping=THREE.NoToneMapping;r.setRenderTarget(mirror);r.clear();r.render(S,cam);r.setRenderTarget(null);r.toneMapping=t;S.scale.y=1;S.updateMatrixWorld(true);ground.visible=true}
+  const S=A.scene;ground.visible=false;const due=r.shadowMap.needsUpdate;r.shadowMap.needsUpdate=false;S.scale.y=-1;S.updateMatrixWorld(true);const t=r.toneMapping;r.toneMapping=THREE.NoToneMapping;r.setRenderTarget(mirror);r.clear();r.render(S,cam);r.setRenderTarget(null);r.toneMapping=t;S.scale.y=1;S.updateMatrixWorld(true);ground.visible=true;r.shadowMap.needsUpdate=due}
 
 function show(){for(const x of made){x.o.visible=!solid3;x.m.visible=x.card.visible=solid3}uni.on.value=solid3?1:0;$('sway').textContent=sway?'Camera: moving':'Camera: still';$('mode').textContent=solid3?'Showing: full 3D':'Showing: game now';A.renderer.shadowMap.needsUpdate=true}
 window.NRX={low:false,lamps:14,dim:1,time:d=>d,rooted:()=>false,view:(x,y)=>[x,y],draw(){},update(dt,real){clock+=real;if(sway){yaw=Math.sin(clock*.7)*.2;pitch=Math.sin(clock*.45)*.07;$('turn').value=yaw*100}for(const p of A.people)p.m.rotation.y=Math.PI/4+yaw},

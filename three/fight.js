@@ -575,7 +575,7 @@ function reset(){rig?.pickUp();stopSounds();clearPhysics();for(const f of[...foe
   for(const b of bombs){if(b.w)drop(b.w);api.scene.remove(b.o)}bombs.length=0;for(const b of bits)api.scene.remove(b.m);bits.length=0;bl.p.length=0;for(const m of marks)m.userData.gone=true;marks.length=0;for(const x of barrels)x.gone=true;setBarrels();if(!foes.length)for(const[k,u,v]of SPOTS)foe(k,u,v);for(const f of foes)place(f)}
 const QNAME=['Effects: low','Effects: medium','Effects: high'],GNAME=['Gore: off','Gore: low','Gore: full'];
 const quality=()=>{low=qual===0;if(api){for(let i=0;i<api.pool.length;i++){const l=api.pool[i];l.visible=i<NRX.lamps;if(!l.visible){l.userData={};l.intensity=0}}lights.forEach((l,i)=>l.o.visible=i<(low?1:3));api.renderer.shadowMap.enabled=!low;api.scene.traverse(o=>{if(o.material)o.material.needsUpdate=true})}$('quality').textContent=QNAME[qual];$('gore').textContent=GNAME[gore]};
-const NRX=window.NRX={
+let swingBy=0;const NRX=window.NRX={
   get low(){return low},get lamps(){return [6,10,14][qual]},get dim(){return dim},
   // the hit freeze and the slow fall of a boss change only the picture, never walking, cooldowns or enemy timers
   time(dt){dt*=window.cutterSlow||1;vis=dt;if(slow>0){slow-=dt;vis=dt*.45}if(stop>0){stop-=dt;vis=dt*.04}return dt},
@@ -583,6 +583,8 @@ const NRX=window.NRX={
   watch:(u,v)=>foes.filter(f=>f.mad&&!f.dead&&f.o.visible).map(f=>[Math.hypot(f.u-u,f.v-v),f]).filter(x=>x[0]<240).sort((a,b)=>a[0]-b[0]).map(x=>x[1]),
   rooted:()=>!!flurry||root>0||isDown()||!!(PLAY&&PLAY.busy),
   phys:()=>PHYS,
+  // the camera swings a little to the side while a boss falls, then comes back. The normal view never changes
+  get turn(){const to=PLAY&&focus&&focus.death==='boss'?.16:0;swingBy+=(to-swingBy)*.045;return Math.abs(swingBy)<.002?0:swingBy},
   // speed under his own weight. It bites on the first frame, so the stick still feels instant
   push(dt,vx,vy,go){const h=api.hero,ox=h.vx||0,oy=h.vy||0;if(!PHYS){const k=Math.min(1,dt*(go?16:22));return[ox+(vx-ox)*k,oy+(vy-oy)*k]}
     const B=heroBody(),sp=Math.hypot(ox,oy);

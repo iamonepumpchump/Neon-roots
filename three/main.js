@@ -4,6 +4,8 @@
 import * as THREE from 'three';
 import{RELIEF,wall}from'./relief.js';
 import{makeEffects}from'./effects.js';
+import{solidProp,solidCar,wetGround,reflect,forget}from'./solid.js';
+const SOLID=!!window.NRPLAY&&!window.NRCORNER; // real 3D street things: the playable game only
 import{mergeGeometries}from'three/examples/jsm/utils/BufferGeometryUtils.js';
 const $=i=>document.getElementById(i),R2=Math.SQRT2,HK=Math.sqrt(2/3); // HK: screen pixels of height to world height
 const load=u=>fetch(u).then(r=>{if(!r.ok)throw Error(u);return r.json()});
@@ -34,7 +36,7 @@ function quad(p,uv=[0,1,1,1,0,0,1,0]){const g=new THREE.BufferGeometry();g.setAt
 // GROUND: the painted street, laid flat. Picture pixel (px,py) is screen (px+x, py+y), and u = sy + sx/2, v = sy - sx/2
 function ground(){const G=M.ground,at=(px,py)=>{const x=px+G.x,y=py+G.y;return[y+x/2,0,y-x/2]};
   const t=tex(IMG.ground),m=new THREE.MeshLambertMaterial({map:t,side:THREE.DoubleSide});
-  mesh(quad([at(0,0),at(G.w,0),at(0,G.h),at(G.w,G.h)]),m,0,0,0).castShadow=false}
+  const g=mesh(quad([at(0,0),at(G.w,0),at(0,G.h),at(G.w,G.h)]),m,0,0,0);g.castShadow=false;if(SOLID)wetGround(g)}
 
 // BUILDINGS: a 3D box for each one. Its three visible faces are unfolded from the building's own picture, so the art is unchanged
 const FACES={};
@@ -119,13 +121,13 @@ const PAINT=[null,[1.9,.72,.68],[.6,1.2,1.6],[1.75,1.7,1.6],[1.7,1.4,.6]];
 const CARS={};
 function carPic(d,model,paint){const id=[d,model,paint].join();if(CARS[id])return CARS[id];const T=PAINT[paint],c=CARS[id]=canvas(128,128),q=c.getContext('2d',{willReadFrequently:true});q.drawImage(IMG.cars,d*128,model*128,128,128,0,0,128,128);
   if(T){const im=q.getImageData(0,0,128,128),a=im.data;for(let j=0;j<a.length;j+=4){if(!a[j+3])continue;const r=a[j],g=a[j+1],b=a[j+2];if((g>150&&b>150&&r<190)||(r>215&&g>200)||(r>190&&g<110&&b<110))continue;a[j]=Math.min(255,r*T[0]);a[j+1]=Math.min(255,g*T[1]);a[j+2]=Math.min(255,b*T[2])}q.putImageData(im,0,0)}return c}
-function car(p){const c=carPic(p.dir??(p.al?[2,5]:[0,3])[R(p.u,p.v,4)*2|0],p.model,R(p.u,p.v,5)*5|0),{row,by}=ground_(c,74),o=stand(c,128,128,row-(row<74?74-row:0),1);o.position.set(p.u+by,0,p.v+by);blob(44).position.set(p.u,.5,p.v);parked.push(o)}
+function car(p){const dir=p.dir??(p.al?[2,5]:[0,3])[R(p.u,p.v,4)*2|0],c=carPic(dir,p.model,R(p.u,p.v,5)*5|0),{row,by}=ground_(c,74),o=stand(c,128,128,row-(row<74?74-row:0),1);o.position.set(p.u+by,0,p.v+by);blob(44).position.set(p.u,.5,p.v);parked.push(o);if(SOLID)solidCar(o,dir)}
 // townspeople: four designs, each in three colour versions, as in the game
 const SWAP=[[(r,g,b)=>r>g*1.7&&r>b*1.25&&r<175,[[.5,.62,.42],[.62,.5,.3]]],[(r,g,b)=>r>150&&r>g*1.5&&g<150&&b<90,[[.8,.74,.28],[.36,.56,.78]]],[(r,g,b)=>b>r+18&&b>g&&b<150,[[.98,.78,.62],[.76,.78,.76]]],[(r,g,b)=>g>90&&b>110&&r<110&&g>r*1.6,[[1.1,.42,.78],[1.05,.86,.36]]]];
 function looks(){return SWAP.flatMap(([is,cols],k)=>[IMG['p'+k],...cols.map(t=>{const i=IMG['p'+k],c=canvas(i.width,i.height),q=c.getContext('2d',{willReadFrequently:true});q.drawImage(i,0,0);const im=q.getImageData(0,0,c.width,c.height),a=im.data;
   for(let j=0;j<a.length;j+=4)if(a[j+3]&&is(a[j],a[j+1],a[j+2])){const m=Math.max(a[j],a[j+1],a[j+2]);for(let n=0;n<3;n++)a[j+n]=Math.min(255,m*t[n])}q.putImageData(im,0,0);return c})])}
 function prop(p){const c=cut(p),s=c.width;
-  const{row,by}=ground_(c,s-p.r),o=stand(c,s,s,by?row:s-p.r,1);o.position.set(p.u+by,0,p.v+by);blob(s*.24).position.set(p.u,.5,p.v);clutter.push({o,p})}
+  const{row,by}=ground_(c,s-p.r),o=stand(c,s,s,by?row:s-p.r,1);o.position.set(p.u+by,0,p.v+by);blob(s*.24).position.set(p.u,.5,p.v);clutter.push({o,p});if(SOLID)solidProp(o,p)}
 function person(sheet,u,v,o={}){const m=stand(sheet,88,88,74),s=blob(9),p={m,s,u,v,dir:0,t:0,...o};people.push(p);return p}
 
 // LIGHT: lamp posts are real poles with real lamps. Only the closest few shine at once, so phones keep up
@@ -170,7 +172,7 @@ function tick(now){let dt=Math.min(.05,(now-last)/1000||0);const real=dt;last=no
   for(const p of people){const c=p.hero?(hero.st?1+(hero.st-1)*8+Math.floor(hero.t)%8:0):p.go?1+Math.floor(p.t)%8:0;frame(p.m,c,p.hero?hero.dir:p.dir,p.m.material.map.image.width/88,p.m.material.map.image.height/88);p.m.position.set(p.u,0,p.v);p.s.position.set(p.u,.7,p.v)}
   if(EXT)EXT.update(dt,real,now);
   // look at the player, snapped to whole game pixels so the art does not shimmer
-  const G=M.ground;let sx=Math.round(Math.max(G.x+vw/2,Math.min(G.x+G.w-vw/2,hero.x))),sy=Math.round(Math.max(M.top+vh/2,Math.min(G.y+G.h-vh/2,hero.y-34)));if(EXT)[sx,sy]=EXT.view(sx,sy,hero,cam);const[cu,cv]=uv(sx,sy);cam.position.set(cu,0,cv).addScaledVector(DIR,3000);cam.lookAt(cu,0,cv);
+  const G=M.ground;let sx=Math.round(Math.max(G.x+vw/2,Math.min(G.x+G.w-vw/2,hero.x))),sy=Math.round(Math.max(M.top+vh/2,Math.min(G.y+G.h-vh/2,hero.y-34)));if(EXT)[sx,sy]=EXT.view(sx,sy,hero,cam);const[cu,cv]=uv(sx,sy);const tn=EXT&&EXT.turn||0;if(tn){const a=Math.PI/4+tn;cam.position.set(cu+Math.sin(a)*2598,1500,cv+Math.cos(a)*2598)}else cam.position.set(cu,0,cv).addScaledVector(DIR,3000);cam.lookAt(cu,0,cv);
   if((lamps-=dt)<=0){lamps=.2;
     const rank=s=>Math.max(Math.abs(s[0]-s[2]-sx)/(vw/2+180),Math.abs((s[0]+s[2])/2-s[1]-sy)/(vh/2+180))*(s[5]?1:1.8),want=new Set(spots.map(s=>[rank(s),s]).sort((a,b)=>a[0]-b[0]).slice(0,EXT?EXT.lamps:pool.length).map(x=>x[1]));
     for(const l of pool)if(l.userData.s&&!want.has(l.userData.s))l.userData.leaving=true;else l.userData.leaving=false;
@@ -194,6 +196,7 @@ function tick(now){let dt=Math.min(.05,(now-last)/1000||0);const real=dt;last=no
     HOLE.value.x=hx;HOLE.value.y=hy-24;HOLE.value.z+=((hid?128:90)-HOLE.value.z)*Math.min(1,real*6)}
   else for(const k of blocks){const b=k.b,hx=u-v,hy=(u+v)/2,x0=b.u0-b.v1,x1=b.u1-b.v0,y0=(b.u0+b.v0)/2-k.h/HK,y1=(b.u1+b.v1)/2,cover=u<b.u1&&v<b.v1&&hx>x0-8&&hx<x1+8&&hy>y0+4&&hy-60<y1,want=cover?.28:1;
     if(Math.abs(k.fade-want)>.005){k.fade+=(want-k.fade)*.18;const clear=k.fade<.98;for(const m of k.mats){if(m.transparent!==clear){m.transparent=clear;m.depthWrite=!clear;m.needsUpdate=true}m.opacity=clear?k.fade:1}}}
+  if(SOLID)reflect(renderer,scene,cam,vw,vh,EXT.low?0:EXT.lamps<14?1:2);
   if(EXT?!EXT.low:fx)effects.render(scene,cam,night);else{renderer.setRenderTarget(null);renderer.render(scene,cam)}if(EXT)EXT.draw(cam);fps+=((dt?1/dt:60)-fps)*.05;requestAnimationFrame(tick)}
 
 // containers and booths, drawn in code
@@ -231,7 +234,7 @@ function joined(){const L=blocks.filter(k=>k.b.v1-k.b.v0>1),inside=(u,v,me)=>L.s
   for(const k of L){if(k.row)continue;const r={};rows.push(r);const q=[k];k.row=r;while(q.length){const a=q.pop().b;for(const o of L)if(!o.row&&o.b.u0<a.u1+3&&o.b.u1>a.u0-3&&o.b.v0<a.v1+3&&o.b.v1>a.v0-3){o.row=r;q.push(o)}}}}
 let SKINS=null;
 // leaving a zone: take its things away and give the memory back. Pictures shared between zones stay
-function unbuild(){scene.remove(world);const kept=new Set(Object.values(FACES).flatMap(f=>[f[0],f[1]])),mats=new Set([STEEL,DARK,RUST,SHADE,bulbGlow,FLOOR,RIM]);world.traverse(o=>{if(!o.isMesh)return;if(o.geometry!==BOXG&&o.geometry!==BLOB)o.geometry.dispose();for(const m of[o.material].flat())if(!mats.has(m)){for(const t of[m.map,m.emissiveMap])if(t&&!kept.has(t))t.dispose();m.dispose()}});
+function unbuild(){scene.remove(world);forget();const kept=new Set(Object.values(FACES).flatMap(f=>[f[0],f[1]])),mats=new Set([STEEL,DARK,RUST,SHADE,bulbGlow,FLOOR,RIM]);world.traverse(o=>{if(!o.isMesh)return;if(o.geometry!==BOXG&&o.geometry!==BLOB)o.geometry.dispose();for(const m of[o.material].flat())if(!mats.has(m)){for(const t of[m.map,m.emissiveMap])if(t&&!kept.has(t))t.dispose();m.dispose()}});
   rows.length=blocks.length=spots.length=clutter.length=parked.length=0;for(const s of slots){s.f=null;s.r=0}people.splice(1);for(const l of pool){l.userData={};l.intensity=0}world=null}
 async function travel(map){await prepare(map);unbuild();await build(map);hero.vx=hero.vy=0;hero.st=0;lamps=0;mood();renderer.shadowMap.needsUpdate=true;return M}
 
