@@ -2,9 +2,10 @@
 // The shapes wear the same pixel pictures, thrown onto them from the game's own camera, so straight on the art is unchanged.
 import*as THREE from'three';
 import{smoothCorner}from'./smooth.js';
+import{mixLights}from'./mixlights.js';
 import{mergeGeometries}from'three/examples/jsm/utils/BufferGeometryUtils.js';
 const $=i=>document.getElementById(i),HK=Math.sqrt(2/3),Q=new URLSearchParams(location.search);
-let A=null,mode=Q.get('look')||'smooth',solid3=mode!=='flat',clean=null,oldThings=[],yaw=0,pitch=0,sway=Q.get('still')===null,clock=0,made=[],ground=null,mirror=null,uni={on:{value:1},refl:{value:null},res:{value:new THREE.Vector2(1,1)},wet:{value:null}};
+let A=null,mode=Q.get('look')||'mix',mix=null,solid3=mode!=='flat',clean=null,oldThings=[],yaw=0,pitch=0,sway=Q.get('still')===null,clock=0,made=[],ground=null,mirror=null,uni={soft:{value:0},on:{value:1},refl:{value:null},res:{value:new THREE.Vector2(1,1)},wet:{value:null}};
 window.NRCORNER=true;window.NRPLAY={first(){return{map:fetch('zone_uptown.json?4').then(r=>r.json()).then(m=>{m.gates=[];m.sprites=[];
   m.props=m.props.filter(p=>!(p.u>200&&p.u<450&&p.v>40&&p.v<330));const add=(cell,u,v,size,light=null)=>m.props.push({cell,u,v,size,light,r:12});
   add(6,268,128,1.2);add(12,306,96,1);add(10,342,140,1.2);add(6,392,70,1.1);add(12,410,112,1);add(7,246,60,1.1,'150,90,30');add(5,438,-62,1.25,'30,96,104');add(30,226,150,1);
@@ -39,18 +40,19 @@ function solidify(o,parts,s){const map=o.material.map,img=map.image;o.geometry.c
 function wetMap(){const n=256,c=document.createElement('canvas');c.width=c.height=n;const q=c.getContext('2d');q.fillStyle='#000';q.fillRect(0,0,n,n);let seed=7;const r=()=>(seed=seed*16807%2147483647)/2147483647;
   for(let i=0;i<13;i++){const x=r()*n,y=r()*n,a=9+r()*17;for(let j=0;j<7;j++){const u=x+(r()-.5)*a*1.7,v=y+(r()-.5)*a*1.7,b=a*(.35+r()*.5);for(const X of[-n,0,n])for(const Y of[-n,0,n]){const g=q.createRadialGradient(u+X,v+Y,0,u+X,v+Y,b);g.addColorStop(0,'rgba(255,255,255,.75)');g.addColorStop(1,'rgba(255,255,255,0)');q.fillStyle=g;q.fillRect(u+X-b,v+Y-b,b*2,b*2)}}}
   const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;return t}
-function wetGround(){const m=ground.material;uni.wet.value=wetMap();const im=m.map.image;m.onBeforeCompile=s=>{Object.assign(s.uniforms,{on:uni.on,refl:uni.refl,res:uni.res,wet:uni.wet,px:{value:new THREE.Vector2(1/im.width,1/im.height)}});
+function wetGround(){const m=ground.material;uni.wet.value=wetMap();const im=m.map.image;m.onBeforeCompile=s=>{Object.assign(s.uniforms,{soft:uni.soft,on:uni.on,refl:uni.refl,res:uni.res,wet:uni.wet,px:{value:new THREE.Vector2(1/im.width,1/im.height)}});
     s.vertexShader='varying vec3 vW;\n'+s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nvW=(modelMatrix*vec4(transformed,1.0)).xyz;');
-    s.fragmentShader='varying vec3 vW;uniform float on;uniform sampler2D refl,wet;uniform vec2 res,px;\n'+s.fragmentShader.replace('#include <map_pars_fragment>','#include <map_pars_fragment>\nfloat lum(vec2 d){return dot(texture2D(map,vMapUv+d*px).rgb,vec3(.33));}').replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+    s.fragmentShader='varying vec3 vW;uniform float on,soft;uniform sampler2D refl,wet;uniform vec2 res,px;\n'+s.fragmentShader.replace('#include <map_pars_fragment>','#include <map_pars_fragment>\nfloat lum(vec2 d){return dot(texture2D(map,vMapUv+d*px).rgb,vec3(.33));}').replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
       float gx=lum(vec2(1.0,0.0))-lum(vec2(-1.0,0.0)),gy=-(lum(vec2(0.0,1.0))-lum(vec2(0.0,-1.0)));vec3 wn=normalize(vec3(-(gx+gy*.5)*7.0*on,1.0,-(-gx+gy*.5)*7.0*on));normal=normalize((viewMatrix*vec4(wn,0.0)).xyz);`)
-      .replace('#include <opaque_fragment>',`float w=smoothstep(.42,.6,texture2D(wet,vW.xz/620.0).r)*on;vec2 at=gl_FragCoord.xy/res+vec2(gx,gy)*.02;vec3 rf=texture2D(refl,at).rgb;outgoingLight=mix(outgoingLight,outgoingLight*.42+rf*.8,w);
+      .replace('#include <opaque_fragment>',`float w=smoothstep(.42,.6,texture2D(wet,vW.xz/620.0).r)*on;vec2 at=gl_FragCoord.xy/res+vec2(gx,gy)*.02;vec3 rf=texture2D(refl,at).rgb;if(soft>.5){w=smoothstep(.36,.62,texture2D(wet,vW.xz/620.0).r)*on*.9;at=gl_FragCoord.xy/res;rf=vec3(0.0);for(int i=-2;i<3;i++)rf+=texture2D(refl,at+vec2(0.0,float(i)*.0016)).rgb*.2;rf*=1.15;}outgoingLight=mix(outgoingLight,outgoingLight*.42+rf*.8,w);
       #include <opaque_fragment>`)};m.customProgramCacheKey=()=>'wet';m.needsUpdate=true}
 function reflect(cam){const r=A.renderer,s=new THREE.Vector2;r.getDrawingBufferSize(s);if(!mirror||mirror.width!==s.x||mirror.height!==s.y){mirror?.dispose();mirror=new THREE.WebGLRenderTarget(s.x,s.y,{type:THREE.HalfFloatType,magFilter:THREE.NearestFilter,minFilter:THREE.NearestFilter});uni.refl.value=mirror.texture;uni.res.value.copy(s)}
   const S=A.scene,G=mode==='smooth'?clean.ground:ground;G.visible=false;const due=r.shadowMap.needsUpdate;r.shadowMap.needsUpdate=false;S.scale.y=-1;S.updateMatrixWorld(true);const t=r.toneMapping;r.toneMapping=THREE.NoToneMapping;r.setRenderTarget(mirror);r.clear();r.render(S,cam);r.setRenderTarget(null);r.toneMapping=t;S.scale.y=1;S.updateMatrixWorld(true);G.visible=true;r.shadowMap.needsUpdate=due}
 
-const NAME={smooth:'Look: smooth 3D',pixel:'Look: pixel 3D',flat:'Look: before 3D'},NEXT={smooth:'pixel',pixel:'flat',flat:'smooth'};
-function show(){solid3=mode!=='flat';const S=mode==='smooth';if(!clean){const world=ground.parent,keep=new Set(A.people.flatMap(p=>[p.m,p.s]));oldThings=world.children.filter(o=>!keep.has(o)&&o!==ground);clean=smoothCorner(A,uni);A.scene.add(clean.group)}
-  clean.group.visible=S;for(const o of oldThings)o.visible=!S;ground.visible=!S;window.NRX.sharp=S;A.size();const r=A.renderer,t=S?THREE.PCFSoftShadowMap:THREE.BasicShadowMap;if(r.shadowMap.type!==t){A.scene.traverse(o=>{if(o.isDirectionalLight&&o.shadow.map){o.shadow.map.dispose();o.shadow.map=null}});r.shadowMap.type=t;A.scene.traverse(o=>{if(o.material)o.material.needsUpdate=true})}
+const NAME={mix:'Look: pixel + lights',smooth:'Look: smooth 3D',pixel:'Look: pixel 3D',flat:'Look: before 3D'},NEXT={mix:'pixel',pixel:'smooth',smooth:'flat',flat:'mix'};
+function show(){solid3=mode!=='flat';const S=mode==='smooth';if(!clean){const world=ground.parent,keep=new Set(A.people.flatMap(p=>[p.m,p.s]));oldThings=world.children.filter(o=>!keep.has(o)&&o!==ground);clean=smoothCorner(A,uni);A.scene.add(clean.group);mix=mixLights(A);A.scene.add(mix.group)}
+  const X=mode==='mix',HI=S||X;mix.group.visible=X;uni.soft.value=X?1:0;
+  clean.group.visible=S;for(const o of oldThings)o.visible=!S;ground.visible=!S;window.NRX.sharp=HI;A.size();const r=A.renderer,t=HI?THREE.PCFShadowMap:THREE.BasicShadowMap;if(r.shadowMap.type!==t){A.scene.traverse(o=>{if(o.isDirectionalLight&&o.shadow.map){o.shadow.map.dispose();o.shadow.map=null}});r.shadowMap.type=t;A.scene.traverse(o=>{if(o.material)o.material.needsUpdate=true})}
   if(!S)for(const x of made){x.o.visible=!solid3;x.m.visible=x.card.visible=solid3}uni.on.value=solid3?1:0;$('sway').textContent=sway?'Camera: moving':'Camera: still';$('mode').textContent=NAME[mode];A.renderer.shadowMap.needsUpdate=true}
 window.NRX={low:false,lamps:14,dim:1,time:d=>d,rooted:()=>false,view:(x,y)=>[x,y],draw(){},update(dt,real){clock+=real;if(sway){yaw=Math.sin(clock*.7)*.2;pitch=Math.sin(clock*.45)*.07;$('turn').value=yaw*100}for(const p of A.people)p.m.rotation.y=Math.PI/4+yaw},
   ready(a){A=a;const{cam,scene}=a;
@@ -58,6 +60,6 @@ window.NRX={low:false,lamps:14,dim:1,time:d=>d,rooted:()=>false,view:(x,y)=>[x,y
     a.parked.forEach((o,i)=>{const c=a.M.cars[i];if(c.dir!==2)return;solidify(o,[pull(66+[0,0,2,0][c.model]+22,o.userData.f||0,82,31,CARP,'u')].map(p=>({...p,fy:carFoot(o)-3})),128)});
     scene.traverse(o=>{if(o.isMesh&&o.material.map&&o.material.map.image===a.IMG.ground)ground=o});wetGround();
     const look=cam.lookAt.bind(cam);cam.lookAt=(x,y,z)=>{const t=Math.PI/4+yaw,p=Math.PI/6+pitch;cam.position.set(x+Math.sin(t)*Math.cos(p)*3000,y+Math.sin(p)*3000,z+Math.cos(t)*Math.cos(p)*3000);look(x,y,z);cam.updateMatrixWorld();if(solid3)reflect(cam)};
-    const want=mode;if(want==='smooth'){mode='pixel';setTimeout(()=>{if(mode==='pixel'){mode=want;show()}},700)}show();window.cornerDbg={set:(on,y,p)=>{mode=on;yaw=y;pitch=p;sway=false;show()},made,A}}};
+    const want=mode;if(want==='smooth'||want==='mix'){mode='pixel';setTimeout(()=>{if(mode==='pixel'){mode=want;show()}},700)}show();window.cornerDbg={set:(on,y,p)=>{mode=on;yaw=y;pitch=p;sway=false;show()},made,A}}};
 const carFoot=o=>{o.geometry.computeBoundingBox();return 128+o.geometry.boundingBox.min.y/HK};
 $('mode').onclick=()=>{mode=NEXT[mode];show()};$('sway').onclick=()=>{sway=!sway;$('sway').textContent=sway?'Camera: moving':'Camera: still';if(!sway){yaw=pitch=0;$('turn').value=0}};$('turn').oninput=e=>{sway=false;$('sway').textContent='Camera: still';yaw=e.target.value/100;pitch=0};$('turn').addEventListener('pointerdown',e=>e.stopPropagation());
