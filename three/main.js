@@ -142,9 +142,9 @@ function lights(){for(let i=0;i<18;i++){const l=new THREE.PointLight(0xffffff,0,
 // gloom: 1 is the full night (the approved look), 0 is midday, in between is dusk and dawn
 let gloom=1;const lerp=(a,b)=>a+(b-a)*gloom,tint=(o,a,b)=>o.color.set(a).lerp(TINT.set(b),gloom),TINT=new THREE.Color();
 function mood(){if(!EXT)gloom=night?1:0;const g=(o,a,b)=>{if(o.emissiveMap)o.emissiveIntensity=lerp(a,b)};for(const c of clutter)g(c.o.material,.05,.7);for(const c of parked)g(c.material,.05,.8);if($('day'))$('day').textContent=night?'Day':'Night';
-  tint(amb,'#f2eee6','#8f8cc4');tint(moon,EXT?'#ffe0ac':'#fff0d8','#9db4ff');if(EXT){const s=1-Math.abs(gloom*2-1);moon.color.lerp(TINT.set('#ff8a4a'),s*.75);amb.color.lerp(TINT.set('#ffb08a'),s*.4)}if(!EXT){amb.intensity=lerp(2.2,1.6);moon.intensity=lerp(1.7,.9)}
+  tint(amb,'#f2eee6','#8f8cc4');tint(moon,EXT?'#ffe0ac':'#fff0d8','#9db4ff');if(EXT){const s=1-Math.abs(gloom*2-1);moon.color.lerp(TINT.set(dawn?'#ff9d8c':'#ff8240'),s*.8);amb.color.lerp(TINT.set(dawn?'#e8b0c4':'#ffa878'),s*.42)}if(!EXT){amb.intensity=lerp(2.2,1.6);moon.intensity=lerp(1.7,.9)}
   for(const b of blocks)for(const m of b.mats)g(m,.12,.85);bulbGlow.color.setRGB(lerp(1,1.25),lerp(.79,1),lerp(.38,.5));if(SOLID){shine(lerp(.07,1));mixed?.shine(gloom)}}
-function setGloom(x){x=Math.round(Math.max(0,Math.min(1,x))*100)/100;if(x===gloom)return;gloom=x;mood()}
+let dawn=false,sunAt=.5;function setGloom(x,early,at){dawn=!!early;sunAt=at??.5;x=Math.round(Math.max(0,Math.min(1,x))*500)/500;if(x===gloom)return;gloom=x;mood()}
 
 // PLAY: the game's joystick, speeds and walls
 const keys={};let st=null;const hero={x:0,y:0,dir:0,st:0,t:0},uv=(x,y)=>[y+x/2,y-x/2];
@@ -183,7 +183,7 @@ function tick(now){let dt=Math.min(.05,(now-last)/1000||0);const real=dt;last=no
     for(const l of pool)if(l.userData.s&&!want.has(l.userData.s))l.userData.leaving=true;else l.userData.leaving=false;
     const held=new Set(pool.map(l=>l.userData.s));
     for(const s of want)if(!held.has(s)){const l=pool.slice(0,EXT?EXT.lamps:pool.length).find(l=>!l.userData.s);if(!l)break;l.userData={s};l.position.set(s[0],s[1],s[2]);l.color.set(s[3])}
-    moon.position.set(u-260,620,v+420);moon.target.position.set(u,0,v);renderer.shadowMap.needsUpdate=true}
+    if(EXT){const a=sunAt*2-1,h=Math.sin(sunAt*Math.PI);moon.position.set(u+lerp(-a*470,-260),lerp(230+430*h,620),v+lerp(330+90*h,420))}else moon.position.set(u-260,620,v+420);moon.target.position.set(u,0,v);renderer.shadowMap.needsUpdate=true}
   for(const l of pool){const d=l.userData,to=d.s&&!d.leaving&&night?d.s[4]*dim*(EXT?gloom:1):0;l.intensity+=(to-l.intensity)*Math.min(1,dt*7);if(d.leaving&&l.intensity<200){l.userData={};l.intensity=0}}
   // a building in front of the player turns see-through
   if(CUTAWAY){const hx=u-v,hy=(u+v)/2;let hid=0;

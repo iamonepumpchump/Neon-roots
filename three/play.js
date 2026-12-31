@@ -11,8 +11,8 @@ const ZONES={uptown:{n:'Uptown',danger:'safe',hard:'No fighting',only:'Shops, cr
   tower:{n:'Tower Core',danger:'all',hard:'Hardest',only:'Core alloy',wx:.25,wy:.87},shrine:{n:'Shrine Gardens',danger:'carry',hard:'Hard',only:'Shrine jade',wx:.75,wy:.87}};
 const LINKS=[['uptown','home'],['uptown','docks'],['home','docks'],['home','alleys'],['docks','market'],['alleys','market'],['alleys','tower'],['market','shrine'],['shrine','tower']];
 const COLOR={safe:'#59b7ff',carry:'#ffc93c',all:'#ff5a4a'},RULE={safe:'Nobody can fight here',carry:'Go down and you drop what you carry',all:'Go down and you drop everything'};
-// day and night, by the clock, so friends always share the same sky: 12 minutes of day, 12 of night, 1 of dusk and 1 of dawn
-const MIN=60000,DAY=26*MIN;const sky=(now=Date.now())=>{const t=(now+(window.skyShift||0))%DAY/MIN;return t<12?{night:false,g:0,left:12-t}:t<13?{night:true,g:t-12,left:25-t}:t<25?{night:true,g:1,left:25-t}:{night:false,g:26-t,left:38-t}};
+// day and night, by the clock, so friends always share the same sky: 26 minutes in all. 8 of full day, a 5 minute sunset, 8 of full night, a 5 minute dawn
+const MIN=60000,DAY=26*MIN;const sky=(now=Date.now())=>{const t=(now+(window.skyShift||0))%DAY/MIN;const ease=x=>x*x*(3-2*x),g=t<8?0:t<13?ease((t-8)/5):t<21?1:1-ease((t-21)/5),night=t>=10.5&&t<23.5;return{night,g,dawn:t>=21,sun:Math.min(1,((t+5)%26)/18),left:(t<8?8:t<13?13:t<21?21:26)-t,name:t>=21?'Dawn':t>=8&&t<13?'Sunset':night?'Night':'Day'}};
 const RING=130,WAIT={mob:60,elite:240,boss:600};
 const maps={},grounds={};let L3=null,net=null;
 const load=id=>maps[id]||(maps[id]=fetch(ZONES[id].file+'?5').then(r=>{if(!r.ok)throw Error(id);return r.json()}).then(m=>{for(const g of m.gates){g.danger=ZONES[g.to].danger;g.label=ZONES[g.to].n;const o=g.out;g.safe=[g.u-(o==='u+'?40:o==='u-'?-40:0),g.v-(o==='v+'?40:o==='v-'?-40:0)]}return m}).catch(e=>{delete maps[id];throw e}));
@@ -81,7 +81,7 @@ addEventListener('pagehide',save);document.addEventListener('visibilitychange',(
 // after dark the patrols double and more Strays come out. They arrive and leave out of his sight
 const NIGHT=['riot','stray','runner'];let wasNight=true,skyT=0,skyIn=0;
 const beside=(u,v)=>{for(let r=48;r<130;r+=14)for(let k=0;k<8;k++){const a=k*.785+u,x=u+Math.cos(a)*r,y=v+Math.sin(a)*r;if(F.free(x,y)&&!Z.gates.some(g=>Math.hypot(x-g.safe[0],y-g.safe[1])<RING+30))return[Math.round(x),Math.round(y)]}return[u,v]};
-function skies(dt){if(!F||(skyT-=dt)>0)return;skyT=.5;const s=sky();F.api.setGloom(s.g);if(!Z||P.busy)return;const m=Math.max(1,Math.ceil(s.left));$('zsky').textContent=(s.night?'☾ Night ':'☀ Day ')+m+' min';$('zsky').style.color=s.night?'#b9b8ff':'#ffd98a';
+function skies(dt){if(!F||(skyT-=dt)>0)return;skyT=.25;const s=sky();F.api.setGloom(s.g,s.dawn,s.sun);if(!Z||P.busy)return;const m=Math.max(1,Math.ceil(s.left));$('zsky').textContent=(s.night?'☾ ':'☀ ')+s.name+' · '+m+' min';$('zsky').style.color=s.night?'#b9b8ff':'#ffd98a';
   if(s.night!==wasNight&&++skyIn>1){skyIn=0;wasNight=s.night;if(Z.danger!=='safe')F.say(s.night?'Night falls. Patrols double':'The sun is up. The night crowd leaves',s.night?'#b9b8ff':'#ffd98a')}
   if(!net||net.runs())for(const c of camps)if(c.late){const far=Math.hypot(F.me.u-c.u,F.me.v-c.v)>16*T&&!(net&&net.here().some(p=>Math.hypot(p.u-c.u,p.v-c.v)<16*T));if(wasNight&&!c.f&&!c.due&&far)wakeUp(c);else if(!wasNight&&c.f&&!c.f.dead&&!c.f.mad&&far){F.removeFoe(c.f);c.f=null}}}
 
