@@ -25,7 +25,7 @@ moon.castShadow=true;moon.shadow.mapSize.set(2048,2048);Object.assign(moon.shado
 const EXT=window.NRX||null; // a test page (the cutter) plugs in here; the plain 3D test has nothing plugged in
 let night=true,near=false,K=3,vw=1,vh=1,M,A,IMG={};
 function size(){const d=devicePixelRatio||1,w=innerWidth*d,h=innerHeight*d,n=Math.max(1,Math.round(Math.min(w,h)/390));K=near?n+1:n; // the same two locked views as the game
-  vw=Math.ceil(w/K);vh=Math.ceil(h/K);renderer.setSize(vw,vh,false);effects.size(vw,vh);const c=$('c');c.style.width=vw*K/d+'px';c.style.height=vh*K/d+'px';
+  vw=Math.ceil(w/K);vh=Math.ceil(h/K);const X=EXT&&EXT.sharp?K:1;renderer.setSize(vw*X,vh*X,false);effects.size(vw*X,vh*X,X);const c=$('c');c.style.width=vw*K/d+'px';c.style.height=vh*K/d+'px';
   cam.left=-vw/2/R2;cam.right=vw/2/R2;cam.top=vh/2/R2;cam.bottom=-vh/2/R2;cam.updateProjectionMatrix()}
 // a zone's own things go into one group, so leaving the zone takes all of them away at once
 let root=scene,world=null;

@@ -17,7 +17,7 @@ export function makeEffects(renderer){
   const smear=(pair,w,h)=>{blur.uniforms.t.value=pair[0].texture;blur.uniforms.d.value.set(1/w,0);pass(blur,pair[1]);blur.uniforms.t.value=pair[1].texture;blur.uniforms.d.value.set(0,1/h);pass(blur,pair[0])};
   let vw=2,vh=2;
   return{
-    size(w,h){vw=w;vh=h;main.setSize(w,h);for(const[pair,n]of[[half,2],[quarter,4],[eighth,8]])for(const t of pair)t.setSize(Math.ceil(w/n),Math.ceil(h/n))},
+    size(w,h,x=1){vw=w;vh=h;main.samples=x>1?4:0;main.setSize(w,h);for(const[pair,n]of[[half,2],[quarter,4],[eighth,8]])for(const t of pair)t.setSize(Math.ceil(w/n/x),Math.ceil(h/n/x))},
     render(world,view,night){renderer.setRenderTarget(main);renderer.render(world,view);
       copy.uniforms.t.value=main.texture;pass(copy,half[0]);smear(half,half[0].width,half[0].height);
       bright.uniforms.t.value=main.texture;bright.uniforms.px.value.set(1/vw,1/vh);bright.uniforms.cut.value=night?.82:.9;pass(bright,quarter[0]);smear(quarter,quarter[0].width,quarter[0].height);

@@ -1,9 +1,10 @@
 // Side by side test (Dec 30): one Uptown corner with the street things as real 3D shapes. Not part of the game.
 // The shapes wear the same pixel pictures, thrown onto them from the game's own camera, so straight on the art is unchanged.
 import*as THREE from'three';
+import{smoothCorner}from'./smooth.js';
 import{mergeGeometries}from'three/examples/jsm/utils/BufferGeometryUtils.js';
 const $=i=>document.getElementById(i),HK=Math.sqrt(2/3),Q=new URLSearchParams(location.search);
-let A=null,solid3=Q.get('flat')===null,yaw=0,pitch=0,sway=Q.get('still')===null,clock=0,made=[],ground=null,mirror=null,uni={on:{value:1},refl:{value:null},res:{value:new THREE.Vector2(1,1)},wet:{value:null}};
+let A=null,mode=Q.get('look')||'smooth',solid3=mode!=='flat',clean=null,oldThings=[],yaw=0,pitch=0,sway=Q.get('still')===null,clock=0,made=[],ground=null,mirror=null,uni={on:{value:1},refl:{value:null},res:{value:new THREE.Vector2(1,1)},wet:{value:null}};
 window.NRCORNER=true;window.NRPLAY={first(){return{map:fetch('zone_uptown.json?4').then(r=>r.json()).then(m=>{m.gates=[];m.sprites=[];
   m.props=m.props.filter(p=>!(p.u>200&&p.u<450&&p.v>40&&p.v<330));const add=(cell,u,v,size,light=null)=>m.props.push({cell,u,v,size,light,r:12});
   add(6,268,128,1.2);add(12,306,96,1);add(10,342,140,1.2);add(6,392,70,1.1);add(12,410,112,1);add(7,246,60,1.1,'150,90,30');add(5,438,-62,1.25,'30,96,104');add(30,226,150,1);
@@ -45,15 +46,18 @@ function wetGround(){const m=ground.material;uni.wet.value=wetMap();const im=m.m
       .replace('#include <opaque_fragment>',`float w=smoothstep(.42,.6,texture2D(wet,vW.xz/620.0).r)*on;vec2 at=gl_FragCoord.xy/res+vec2(gx,gy)*.02;vec3 rf=texture2D(refl,at).rgb;outgoingLight=mix(outgoingLight,outgoingLight*.42+rf*.8,w);
       #include <opaque_fragment>`)};m.customProgramCacheKey=()=>'wet';m.needsUpdate=true}
 function reflect(cam){const r=A.renderer,s=new THREE.Vector2;r.getDrawingBufferSize(s);if(!mirror||mirror.width!==s.x||mirror.height!==s.y){mirror?.dispose();mirror=new THREE.WebGLRenderTarget(s.x,s.y,{type:THREE.HalfFloatType,magFilter:THREE.NearestFilter,minFilter:THREE.NearestFilter});uni.refl.value=mirror.texture;uni.res.value.copy(s)}
-  const S=A.scene;ground.visible=false;const due=r.shadowMap.needsUpdate;r.shadowMap.needsUpdate=false;S.scale.y=-1;S.updateMatrixWorld(true);const t=r.toneMapping;r.toneMapping=THREE.NoToneMapping;r.setRenderTarget(mirror);r.clear();r.render(S,cam);r.setRenderTarget(null);r.toneMapping=t;S.scale.y=1;S.updateMatrixWorld(true);ground.visible=true;r.shadowMap.needsUpdate=due}
+  const S=A.scene,G=mode==='smooth'?clean.ground:ground;G.visible=false;const due=r.shadowMap.needsUpdate;r.shadowMap.needsUpdate=false;S.scale.y=-1;S.updateMatrixWorld(true);const t=r.toneMapping;r.toneMapping=THREE.NoToneMapping;r.setRenderTarget(mirror);r.clear();r.render(S,cam);r.setRenderTarget(null);r.toneMapping=t;S.scale.y=1;S.updateMatrixWorld(true);G.visible=true;r.shadowMap.needsUpdate=due}
 
-function show(){for(const x of made){x.o.visible=!solid3;x.m.visible=x.card.visible=solid3}uni.on.value=solid3?1:0;$('sway').textContent=sway?'Camera: moving':'Camera: still';$('mode').textContent=solid3?'Showing: full 3D':'Showing: game now';A.renderer.shadowMap.needsUpdate=true}
+const NAME={smooth:'Look: smooth 3D',pixel:'Look: pixel 3D',flat:'Look: before 3D'},NEXT={smooth:'pixel',pixel:'flat',flat:'smooth'};
+function show(){solid3=mode!=='flat';const S=mode==='smooth';if(!clean){const world=ground.parent,keep=new Set(A.people.flatMap(p=>[p.m,p.s]));oldThings=world.children.filter(o=>!keep.has(o)&&o!==ground);clean=smoothCorner(A,uni);A.scene.add(clean.group)}
+  clean.group.visible=S;for(const o of oldThings)o.visible=!S;ground.visible=!S;window.NRX.sharp=S;A.size();const r=A.renderer,t=S?THREE.PCFSoftShadowMap:THREE.BasicShadowMap;if(r.shadowMap.type!==t){A.scene.traverse(o=>{if(o.isDirectionalLight&&o.shadow.map){o.shadow.map.dispose();o.shadow.map=null}});r.shadowMap.type=t;A.scene.traverse(o=>{if(o.material)o.material.needsUpdate=true})}
+  if(!S)for(const x of made){x.o.visible=!solid3;x.m.visible=x.card.visible=solid3}uni.on.value=solid3?1:0;$('sway').textContent=sway?'Camera: moving':'Camera: still';$('mode').textContent=NAME[mode];A.renderer.shadowMap.needsUpdate=true}
 window.NRX={low:false,lamps:14,dim:1,time:d=>d,rooted:()=>false,view:(x,y)=>[x,y],draw(){},update(dt,real){clock+=real;if(sway){yaw=Math.sin(clock*.7)*.2;pitch=Math.sin(clock*.45)*.07;$('turn').value=yaw*100}for(const p of A.people)p.m.rotation.y=Math.PI/4+yaw},
   ready(a){A=a;const{cam,scene}=a;
     a.clutter.forEach(({o,p})=>{const S=SHAPES[p.cell];if(!S||Math.hypot(p.u-300,p.v-80)>420)return;const s=o.material.map.image.width,k=s/64;solidify(o,S.map((x,i)=>{const e=HIGH[p.cell+','+i]||0;return{...x,fx:x.fx*k,fy:x.fy*k,e:e*k,g:()=>x.g().scale(k,k,k)}}),s)});
     a.parked.forEach((o,i)=>{const c=a.M.cars[i];if(c.dir!==2)return;solidify(o,[pull(66+[0,0,2,0][c.model]+22,o.userData.f||0,82,31,CARP,'u')].map(p=>({...p,fy:carFoot(o)-3})),128)});
     scene.traverse(o=>{if(o.isMesh&&o.material.map&&o.material.map.image===a.IMG.ground)ground=o});wetGround();
     const look=cam.lookAt.bind(cam);cam.lookAt=(x,y,z)=>{const t=Math.PI/4+yaw,p=Math.PI/6+pitch;cam.position.set(x+Math.sin(t)*Math.cos(p)*3000,y+Math.sin(p)*3000,z+Math.cos(t)*Math.cos(p)*3000);look(x,y,z);cam.updateMatrixWorld();if(solid3)reflect(cam)};
-    show();window.cornerDbg={set:(on,y,p)=>{solid3=on;yaw=y;pitch=p;sway=false;show()},made,A}}};
+    const want=mode;if(want==='smooth'){mode='pixel';setTimeout(()=>{if(mode==='pixel'){mode=want;show()}},700)}show();window.cornerDbg={set:(on,y,p)=>{mode=on;yaw=y;pitch=p;sway=false;show()},made,A}}};
 const carFoot=o=>{o.geometry.computeBoundingBox();return 128+o.geometry.boundingBox.min.y/HK};
-$('mode').onclick=()=>{solid3=!solid3;show()};$('sway').onclick=()=>{sway=!sway;$('sway').textContent=sway?'Camera: moving':'Camera: still';if(!sway){yaw=pitch=0;$('turn').value=0}};$('turn').oninput=e=>{sway=false;$('sway').textContent='Camera: still';yaw=e.target.value/100;pitch=0};$('turn').addEventListener('pointerdown',e=>e.stopPropagation());
+$('mode').onclick=()=>{mode=NEXT[mode];show()};$('sway').onclick=()=>{sway=!sway;$('sway').textContent=sway?'Camera: moving':'Camera: still';if(!sway){yaw=pitch=0;$('turn').value=0}};$('turn').oninput=e=>{sway=false;$('sway').textContent='Camera: still';yaw=e.target.value/100;pitch=0};$('turn').addEventListener('pointerdown',e=>e.stopPropagation());
