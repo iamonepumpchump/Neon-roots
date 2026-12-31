@@ -20,6 +20,6 @@ export function makeEffects(renderer){
     size(w,h,x=1){vw=w;vh=h;main.samples=x>1?4:0;main.setSize(w,h);for(const[pair,n]of[[half,2],[quarter,4],[eighth,8]])for(const t of pair)t.setSize(Math.ceil(w/n/x),Math.ceil(h/n/x))},
     render(world,view,night){renderer.setRenderTarget(main);renderer.render(world,view);
       copy.uniforms.t.value=main.texture;pass(copy,half[0]);smear(half,half[0].width,half[0].height);
-      bright.uniforms.t.value=main.texture;bright.uniforms.px.value.set(1/vw,1/vh);bright.uniforms.cut.value=night?.82:.9;pass(bright,quarter[0]);smear(quarter,quarter[0].width,quarter[0].height);
+      bright.uniforms.t.value=main.texture;bright.uniforms.px.value.set(1/vw,1/vh);bright.uniforms.cut.value=.9-.08*night;pass(bright,quarter[0]);smear(quarter,quarter[0].width,quarter[0].height);
       copy.uniforms.t.value=quarter[0].texture;pass(copy,eighth[0]);smear(eighth,eighth[0].width,eighth[0].height);
-      out.uniforms.amount.value=night?1:.4;pass(out,null)}}}
+      out.uniforms.amount.value=.4+.6*night;pass(out,null)}}}

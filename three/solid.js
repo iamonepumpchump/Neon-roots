@@ -38,6 +38,7 @@ export function solidProp(o,p){const S=SHAPES[p.cell];if(!S)return;const s=o.mat
 const spans=new WeakMap;function span(c){let r=spans.get(c);if(r)return r;const a=c.getContext('2d',{willReadFrequently:true}).getImageData(0,0,c.width,c.height).data;let x0=c.width,x1=0;for(let y=0;y<c.height;y++)for(let x=0;x<c.width;x++)if(a[(y*c.width+x)*4+3]>127){if(x<x0)x0=x;if(x>x1)x1=x}spans.set(c,r=[x0,x1+1]);return r}
 export function solidCar(o,dir){if(![0,2,3,5].includes(dir))return;const[x0,x1]=span(o.material.map.image),all=x1-x0,W=all*.28,L=all-W,u=dir===2||dir===5;o.geometry.computeBoundingBox();const foot=128+o.geometry.boundingBox.min.y/HK;
   solidify(o,[pull(u?x1-W:x0+W,foot-3,L,W,CARP.map(([a,h])=>[a*L/82,h]),u?'u':'v',dir===2||dir===0?1:-1)],128,.8)}
+export const shine=k=>{for(const K of made.values())K.mat.emissiveIntensity=(K.glow??=K.mat.emissiveIntensity)*k};
 export const forget=()=>{for(const K of made.values()){K.geo.dispose();K.mat.map.dispose();K.mat.emissiveMap?.dispose();K.mat.dispose();if(K.card){K.card[0].dispose();K.card[1].map.dispose();K.card[1].dispose()}}made.clear()};
 
 // ---------- the ground ----------

@@ -11,6 +11,8 @@ const ZONES={uptown:{n:'Uptown',danger:'safe',hard:'No fighting',only:'Shops, cr
   tower:{n:'Tower Core',danger:'all',hard:'Hardest',only:'Core alloy',wx:.25,wy:.87},shrine:{n:'Shrine Gardens',danger:'carry',hard:'Hard',only:'Shrine jade',wx:.75,wy:.87}};
 const LINKS=[['uptown','home'],['uptown','docks'],['home','docks'],['home','alleys'],['docks','market'],['alleys','market'],['alleys','tower'],['market','shrine'],['shrine','tower']];
 const COLOR={safe:'#59b7ff',carry:'#ffc93c',all:'#ff5a4a'},RULE={safe:'Nobody can fight here',carry:'Go down and you drop what you carry',all:'Go down and you drop everything'};
+// day and night, by the clock, so friends always share the same sky: 12 minutes of day, 12 of night, 1 of dusk and 1 of dawn
+const MIN=60000,DAY=26*MIN;const sky=(now=Date.now())=>{const t=(now+(window.skyShift||0))%DAY/MIN;return t<12?{night:false,g:0,left:12-t}:t<13?{night:true,g:t-12,left:25-t}:t<25?{night:true,g:1,left:25-t}:{night:false,g:26-t,left:38-t}};
 const RING=130,WAIT={mob:60,elite:240,boss:600};
 const maps={},grounds={};let L3=null,net=null;
 const load=id=>maps[id]||(maps[id]=fetch(ZONES[id].file+'?5').then(r=>{if(!r.ok)throw Error(id);return r.json()}).then(m=>{for(const g of m.gates){g.danger=ZONES[g.to].danger;g.label=ZONES[g.to].n;const o=g.out;g.safe=[g.u-(o==='u+'?40:o==='u-'?-40:0),g.v-(o==='v+'?40:o==='v-'?-40:0)]}return m}).catch(e=>{delete maps[id];throw e}));
@@ -39,7 +41,7 @@ const P=window.NRPLAY={busy:false,
   // past the barrier of a closed gate there is nothing to stand on
   shut:(u,v)=>!!Z&&Z.gates.some(g=>{if(g.open)return false;const a=g.out[0]==='v'?[u-g.u,v-g.v]:[v-g.v,u-g.u],o=g.out[1]==='+'?a[1]:-a[1];return Math.abs(a[0])<g.w/2+30&&o>-52}),
   // ---------- each moment ----------
-  tick(dt){clock+=dt;if(!Z||P.busy)return;shield-=dt;since+=dt;const{me}=F;L3.tick(dt,F.isDown());if(net&&F.held()){const h=F.held();net.tick(dt,{s:[...h.map(x=>Math.round(x*10)/10),Math.round(F.hp()),P.safe()?1:0,F.rarity()],w:F.wk()})}
+  tick(dt){clock+=dt;skies(dt);if(!Z||P.busy)return;shield-=dt;since+=dt;const{me}=F;L3.tick(dt,F.isDown());if(net&&F.held()){const h=F.held();net.tick(dt,{s:[...h.map(x=>Math.round(x*10)/10),Math.round(F.hp()),P.safe()?1:0,F.rarity()],w:F.wk()})}
     if(!F.isDown()&&F.hp()<200){if(P.calm())F.setHp(Math.min(200,F.hp()+45*dt));else if(since>(L3.fed()?3:6))F.setHp(Math.min(200,F.hp()+(L3.fed()?14:7)*dt))}
     if(downT>=0&&(downT+=dt)>1.4&&$('fell').style.display!=='flex'){$('fellby').textContent='Knocked out by '+killer;$('fellat').textContent=Z.name;$('fell').style.display='flex'}
     for(const c of camps){const f=c.f;
@@ -52,7 +54,7 @@ const P=window.NRPLAY={busy:false,
           if(f.mad&&(h>(f.boss||f.k.tier===2?13:17)||P.quiet()&&(c.bored=(c.bored||0)+dt)>1.2)){F.calmDown(f);c.was=false;c.bored=0}else if(!P.quiet())c.bored=0;
           if(!f.mad&&f.hp<f.max)f.hp=Math.min(f.max,f.hp+f.max*.12*dt);
           for(const g of Z.gates){const x=f.u-g.safe[0],y=f.v-g.safe[1],q=Math.hypot(x,y);if(g.open&&q<RING+6&&q>.1){const s=(RING+6-q)*.5,u=f.u+x/q*s,v=f.v+y/q*s;if(F.free(u,v)){f.u=u;f.v=v}}}}}
-      else if((!net||net.runs())&&c.due&&Date.now()>c.due&&Math.hypot(me.u-c.u,me.v-c.v)>15*T)wakeUp(c)}
+      else if((!net||net.runs())&&c.due&&Date.now()>c.due&&(!c.late||wasNight)&&Math.hypot(me.u-c.u,me.v-c.v)>15*T)wakeUp(c)}
     // gates
     let g=null,best=170;for(const x of Z.gates){const q=Math.hypot(me.u-x.u,me.v-x.v);if(q<best){best=q;g=x}if(q<420&&x.open)warm(x.to)}
     if(g!==near){near=g;gateCard()}
@@ -65,7 +67,7 @@ const P=window.NRPLAY={busy:false,
     if(net)for(const p of net.here()){const[x,y]=at(p.u,p.v,86);og.save();og.font=`700 ${12*d}px system-ui,sans-serif`;og.textAlign='center';og.lineWidth=4*d;og.strokeStyle='#0b090e';og.strokeText('Friend',x,y);og.fillStyle='#59ffb0';og.fillText('Friend',x,y);const w=38*d;og.fillStyle='#0b090e';og.fillRect(x-w/2-d,y+4*d,w+2*d,6*d);og.fillStyle='#59ffb0';og.fillRect(x-w/2,y+5*d,w*clamp(p.s[12]/200,0,1),4*d);og.restore()}
     {const B=L3.work.target;if(B&&B.o.visible){const[x,y]=at(B.u,B.v,B.tall*B.s+20);og.save();og.font=`700 ${13*d}px system-ui,sans-serif`;og.textAlign='center';og.lineWidth=4*d;og.strokeStyle='#0b090e';og.strokeText(B.name,x,y);og.fillStyle='#ff9a6a';og.fillText(B.name,x,y);og.restore()}}
     $('hpfill').style.width=Math.max(0,F.hp()/2)+'%';$('hpn').textContent=Math.ceil(F.hp())+' / 200';drawMini()},
-  async ready(f){F=f;Z=f.api.M;net=makeNet({F:()=>F,zone:()=>zid,zoneName:z=>ZONES[z]?.n||'another area',say:t=>{F.say(t,'#59ffb0')},changed(){pal();if(!Z||P.busy)return;if(net.runs())for(const c of camps)if(!c.f&&!c.due)wakeUp(c)}});window.playNet=net;
+  async ready(f){F=f;Z=f.api.M;net=makeNet({F:()=>F,zone:()=>zid,zoneName:z=>ZONES[z]?.n||'another area',say:t=>{F.say(t,'#59ffb0')},changed(){pal();if(!Z||P.busy)return;if(net.runs())for(const c of camps)if(!c.f&&!c.due&&(!c.late||wasNight))wakeUp(c)}});window.playNet=net;
     L3=makeLoot({net,store,F:()=>F,me:()=>F.me,zone:()=>zid,map:()=>Z,clock:()=>clock,setMarker:m=>{marker=m}});window.playDbg={F,P,get Z(){return Z},get zid(){return zid},cross,get camps(){return camps},go:(u,v)=>{F.api.hero.x=u-v;F.api.hero.y=(u+v)/2;F.me.u=u;F.me.v=v},travel:goTo,L:L3,get marker(){return marker},set marker(m){marker=m},dead,shield:n=>{shield=n}};
     if(S.who)f.dress(S.who);if(S.hp)f.setHp(S.hp);await settle();L3.enter();setTimeout(()=>L3.arm(),60);if(store('nrplay1look'))setTimeout(()=>setLit(true),700);shield=4;$('hud').style.display='block';{const r=new URLSearchParams(location.search).get('with');if(/^[a-z0-9]{8,16}$/.test(r||'')){net.open(r);F.say('Joining your friend','#59ffb0')}}}};
 
@@ -75,9 +77,18 @@ function smooth(){const n=performance.now(),dt=n-slowLast;slowLast=n;if(dt>400||
 function save(){if(!Z||P.busy)return;const down=F.hp()<=0,m=F.me;store('nrplay1',down?{zone:'uptown',u:220,v:120,wk:F.wk(),who:F.who(),hp:200,marker}:{zone:zid,u:Math.round(m.u),v:Math.round(m.v),wk:F.wk(),who:F.who(),hp:Math.round(F.hp()),marker})}
 addEventListener('pagehide',save);document.addEventListener('visibilitychange',()=>{if(document.hidden)save()});
 
+// ---------- the sky ----------
+// after dark the patrols double and more Strays come out. They arrive and leave out of his sight
+const NIGHT=['riot','stray','runner'];let wasNight=true,skyT=0,skyIn=0;
+const beside=(u,v)=>{for(let r=48;r<130;r+=14)for(let k=0;k<8;k++){const a=k*.785+u,x=u+Math.cos(a)*r,y=v+Math.sin(a)*r;if(F.free(x,y)&&!Z.gates.some(g=>Math.hypot(x-g.safe[0],y-g.safe[1])<RING+30))return[Math.round(x),Math.round(y)]}return[u,v]};
+function skies(dt){if(!F||(skyT-=dt)>0)return;skyT=.5;const s=sky();F.api.setGloom(s.g);if(!Z||P.busy)return;const m=Math.max(1,Math.ceil(s.left));$('zsky').textContent=(s.night?'☾ Night ':'☀ Day ')+m+' min';$('zsky').style.color=s.night?'#b9b8ff':'#ffd98a';
+  if(s.night!==wasNight&&++skyIn>1){skyIn=0;wasNight=s.night;if(Z.danger!=='safe')F.say(s.night?'Night falls. Patrols double':'The sun is up. The night crowd leaves',s.night?'#b9b8ff':'#ffd98a')}
+  if(!net||net.runs())for(const c of camps)if(c.late){const far=Math.hypot(F.me.u-c.u,F.me.v-c.v)>16*T&&!(net&&net.here().some(p=>Math.hypot(p.u-c.u,p.v-c.v)<16*T));if(wasNight&&!c.f&&!c.due&&far)wakeUp(c);else if(!wasNight&&c.f&&!c.f.dead&&!c.f.mad&&far){F.removeFoe(c.f);c.f=null}}}
+
 // ---------- who lives here ----------
 function wakeUp(c){c.due=0;if(dead[zid])delete dead[zid][c.i];store('nrplay1dead',dead);c.was=false;c.bored=0;c.f=F.camp(c.id,c.u,c.v);c.f.nid='c'+c.i}
-async function settle(){camps=[];for(const id of new Set(Z.camps.map(c=>c[0])))await F.sheet(id);const D=dead[zid]||{};Z.camps.forEach(([id,u,v],i)=>{const c={id,u,v,i,due:0,f:null};if(D[i]>Date.now())c.due=D[i];else if(!net||net.runs())wakeUp(c);camps.push(c)});mini=null;near=null;gateCard();title()}
+async function settle(){camps=[];for(const id of new Set(Z.camps.map(c=>c[0])))await F.sheet(id);const D=dead[zid]||{};const S=sky();wasNight=S.night;const L=[...Z.camps.map(c=>[...c,false]),...Z.camps.filter(c=>NIGHT.includes(c[0])).map(([id,u,v])=>[id,...beside(u,v),true])];
+  L.forEach(([id,u,v,late],i)=>{const c={id,u,v,i,late,due:0,f:null};if(D[i]>Date.now())c.due=D[i];else if((!net||net.runs())&&(!late||wasNight))wakeUp(c);camps.push(c)});mini=null;near=null;gateCard();title()}
 function title(){const z=ZONES[zid];$('zname').textContent=z.n;$('zrule').textContent=z.hard;$('zrule').style.color=COLOR[z.danger];$('mini').style.borderColor=COLOR[z.danger]}
 
 // ---------- crossing ----------
