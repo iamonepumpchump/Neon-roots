@@ -45,14 +45,14 @@ const pic=(k,s)=>GEAR[k]?`<img src="${WPIC[k]?`w_${k}.png`:''}" hidden>`:icon(k,
 
 // ---------- the record ----------
 const today=()=>new Date().toDateString(),count=b=>Object.values(b).reduce((a,n)=>a+n,0),weigh=b=>Object.entries(b).reduce((a,[k,n])=>a+MAT[k].w*n,0),kg=n=>Math.round(n*10)/10;
-export function makeLoot({store,F,me,zone,map,clock,setMarker,marker,saveAll}){
+export function makeLoot({net,store,F,me,zone,map,clock,setMarker,marker,saveAll}){
   const D=Object.assign({bag:{},stash:{},own:[],on:{},xp:0,credits:0,focus:FOCUS,day:today(),goal:0,drops:[],spots:{}},store('nrplay1bag')||{});
   if(!D.own.some(g=>g.k==='pipe')){D.own.push({id:1,k:'pipe',r:0});if(!D.on.weapon)D.on.weapon=1}
   const save=()=>store('nrplay1bag',D);
   const cap=()=>BAGS[D.cap||0],room=k=>Math.max(0,Math.floor((cap()-weigh(D.bag)+1e-6)/MAT[k].w)),add=(b,k,n)=>{b[k]=(b[k]||0)+n;if(b[k]<=0)delete b[k]},have=k=>(D.bag[k]||0)+(D.stash[k]||0);
   const level=()=>{let l=1,x=D.xp;while(l<15&&x>=l*30){x-=l*30;l++}return[l,x,l*30]},worn=s=>D.own.find(g=>g.id===D.on[s]),toolCut=()=>({cutters:.3,power:.55}[worn('tool')?.k]||0);
   const rar=g=>g.r||0,shields=g=>GEAR[g.k].slot==='tool'?0:SH[rar(g)]+((GEAR[g.k].sh||1.5)-1.5),maxSh=()=>Math.round(5*Object.keys(SLOTS).reduce((a,s)=>a+(worn(s)?shields(worn(s)):0),0));
-  const work=makeWork({D,save,F,me,zone,say:t=>F().say(t,'#ffce78'),setMarker,count});
+  const work=makeWork({net,D,save,F,me,zone,say:t=>F().say(t,'#ffce78'),setMarker,count});
   let sh=D.sh??maxSh(),lastHit=-99;
   const focus=()=>{if(D.day!==today()){D.day=today();D.focus=FOCUS;save()}return D.focus};
   // ---------- gold edge: a second flat picture that paints only the pixels just outside the first ----------
@@ -65,7 +65,7 @@ export function makeLoot({store,F,me,zone,map,clock,setMarker,marker,saveAll}){
   function put(n,s,u,v){const p=CELL[n+','+s]||(CELL[n+','+s]=cell(n,s)),a=p.getContext('2d').getImageData(0,0,s,s).data;let y=s-1;for(;y>0;y--){let h=0;for(let x=0;x<s&&!h;x++)h=a[(y*s+x)*4+3]>127;if(h)break}const o=F().api.stand(p,s,s,y+1);o.position.set(u,0,v);const b=F().api.blob(s*.24);b.position.set(u,.5,v);return{o,b}}
   const drop=x=>{if(x.f){x.f.keep=false;unedge(x.f.o,x.e);if(!x.f.gone)F().removeFoe(x.f)}else{unedge(x.o,x.e);const S=F().api.scene;x.o.parent?.remove(x.o);x.b.parent?.remove(x.b);x.o.geometry.dispose();x.o.material.map.dispose();x.o.material.dispose()}const i=bodies.indexOf(x);if(i>=0)bodies.splice(i,1);if(cur===x)cur=null};
   const roll=g=>{const o={};for(const k in g){const n=int(...g[k]);if(n)o[k]=n}return o};
-  function killed(f,kind,level){const r=ROBOT[f.id];if(f.boss||f.k.tier===2)work.note('boss',f.id);else if(f.k.elite)work.note('elite',f.id);else work.note('kill',f.id);
+  function killed(f,kind,level){const r=ROBOT[f.id];if(f.far&&Math.hypot(f.u-me().u,f.v-me().v)>480)return;if(f.boss||f.k.tier===2)work.note('boss',f.id);else if(f.k.elite)work.note('elite',f.id);else work.note('kill',f.id);
     if(!r){ // people drop a little bag. Walk over it
       const boss=f.boss||f.k.tier===2,el=f.k.elite,g=boss?{core:[1,1],rare:[1,1],scrap:[6,9]}:el?{rare:[0,1],scrap:[3,5],chips:[1,2]}:{scrap:[0,2],chips:[0,1],...(f.bounty?{proof:[1,1]}:{})},c=boss?int(80,120):el?int(20,35):int(3,8),p=put(28,boss||el?40:28,f.u,f.v);const x={kind:'bag',u:f.u,v:f.v,left:60,g:roll(g),credits:c,wait:1.1,from:f,...p};x.e=edge(x.o);bodies.push(x);return}
     const g=roll(r.g),x={kind:'body',n:r.n,u:f.u,v:f.v,left:f.boss?120:50,g,t:r.t,bad:''};
