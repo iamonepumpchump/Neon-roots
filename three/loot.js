@@ -7,7 +7,12 @@ export const MAT={
   scrap:{n:'Scrap',w:.5,z:'robots, cars and trash piles'},steel:{n:'Pressed steel',w:2,z:'the scrap mountain, Home Block'},armor:{n:'Armor plate',w:2,z:'big robots, Home Block'},
   motor:{n:'Motor',w:2,z:'big robots, Home Block'},rotor:{n:'Rotor',w:.5,z:'scrap drones, Home Block'},cell:{n:'Power cell',w:1,z:'the Junk King and Tower Core'},chips:{n:'Chips',w:.2,z:'scrap drones and cars'},wire:{n:'Wiring',w:.3,z:'cars and the van bot'},
   rare:{n:'Elite servo',w:1,z:'elites, Home Block'},core:{n:'Boss core',w:4,z:'Junk King or Block Warden'},
-  plate:{n:'Metal plate',w:.8,z:'refining scrap or armor plates',ref:1},part:{n:'Working component',w:.8,z:'refining rotors, motors or power cells',ref:1},circuit:{n:'Circuit',w:.3,z:'refining chips or wiring',ref:1}};
+  plate:{n:'Metal plate',w:.8,z:'refining scrap or armor plates',ref:1},part:{n:'Working component',w:.8,z:'refining rotors, motors or power cells',ref:1},circuit:{n:'Circuit',w:.3,z:'refining chips or wiring',ref:1},
+  band:{n:'Bandage',w:.3,z:'the Uptown shop'},pack:{n:'Energy pack',w:.3,z:'the Uptown shop'}};
+// ---------- what credits buy (he said yes, Dec 30). Only green gear: blue and up, cores and rare parts must be earned ----------
+const PRICE={band:10,pack:15,ramen:20,shoes:60,gloves:60,hood:60,vest:80,cutter:100,pistol:120,hook:140,bow:150,rod:150},BAGS=[60,80,100],BAGCOST=[0,200,500];
+// the live game's approved numbers: how much, how long to use, how long it works for
+const MED={band:{much:.35,time:3,over:6,c:'#8ff0b0'},pack:{much:.5,time:2.5,over:5,c:'#5ab4ff'}};
 // raw things count for more or less when refined: two points of raw make one refined piece
 const REF={plate:{from:{scrap:1,armor:4},best:'home',n:'Metal plates',where:'Home Block'},part:{from:{rotor:2,motor:5,cell:4},best:'alleys',n:'Working components',where:'the Alleys'},circuit:{from:{chips:1,wire:1},best:'market',n:'Circuits',where:'Night Market'}};
 const RATE=(kind,zone,focus)=>zone===REF[kind].best?(focus?.54:.37):.15;
@@ -23,7 +28,7 @@ export const GEAR={
   riot:{n:'Riot Vest',slot:'chest',sh:2.5,c:{plate:12,part:4,steel:5,rare:1}}};
 const RAR=[['Green','#58d07a'],['Blue','#4f9bff'],['Purple','#c07bff'],['Gold','#ffc93c']],SH=[1.5,2.5,3.5,4.5],UP=[null,{plate:6,circuit:2,part:1},{plate:8,steel:4,part:2,rare:1},{core:1,rare:2,steel:6,circuit:6}];
 const SLOTS={weapon:'Weapon',head:'Head',chest:'Chest',gloves:'Gloves',boots:'Boots',tool:'Tool'};
-const MAXW=60,FOCUS=100;
+const FOCUS=100;
 // ---------- small drawn icons, 16 by 16 ----------
 const ICON={},P=(...r)=>q=>{for(const[c,...b]of r){q.fillStyle=c;for(let i=0;i<b.length;i+=4)q.fillRect(b[i],b[i+1],b[i+2],b[i+3])}},K='#0b090e';
 const DRAW={scrap:P([K,2,6,12,8,5,3,7,5],['#8a6a50',3,7,6,6,6,4,5,4],['#b98a5e',4,8,3,2,7,5,2,2],['#6d7280',9,8,4,5],['#a4acba',10,9,2,2]),steel:P([K,1,5,14,8],['#5f6c80',2,6,12,6],['#a9b8cc',2,6,12,2],['#3d4658',5,8,1,4,10,8,1,4]),
@@ -31,6 +36,7 @@ const DRAW={scrap:P([K,2,6,12,8,5,3,7,5],['#8a6a50',3,7,6,6,6,4,5,4],['#b98a5e',
   cell:P([K,4,1,8,14],['#2b3a4a',5,3,6,11],['#2ff3ff',6,5,4,7],['#c9ffff',6,5,1,7],['#a4acba',6,2,4,1]),chips:P([K,2,2,12,12],['#1f6b52',3,3,10,10],['#8ff0b0',5,5,6,6],['#0e3a2c',6,6,4,4],['#ffce78',3,5,1,1,3,8,1,1,3,11,1,1,12,5,1,1,12,8,1,1,12,11,1,1]),
   wire:P([K,1,3,14,10],['#d0403a',2,4,12,2],['#ffc93c',2,7,12,2],['#4f9bff',2,10,12,2],['#a4acba',2,4,1,8,13,4,1,8]),rare:P([K,3,2,10,12],['#7a4ab0',4,3,8,10],['#c07bff',5,4,3,3,8,9,3,3],['#f0dcff',5,4,1,1]),core:P([K,3,1,10,14,1,3,14,10],['#a03020',4,2,8,12,2,4,12,8],['#ff7a3a',5,4,6,8],['#ffe9b8',7,6,2,4]),
   plate:P([K,2,3,12,4,1,7,12,4,3,11,12,3],['#c4cede',3,4,10,2,2,8,10,2,4,12,10,1],['#7e8a9e',3,5,10,1,2,9,10,1]),part:P([K,5,1,6,14,1,5,14,6,3,3,10,10],['#ff9a3a',6,2,4,12,2,6,12,4,4,4,8,8],['#ffd29a',4,4,3,2],[K,6,6,4,4]),circuit:P([K,1,3,14,10],['#2a5bb0',2,4,12,8],['#9fe0ff',4,6,3,1,7,6,1,3,8,8,4,1,4,10,5,1],['#ffce78',11,5,2,2]),
+  band:P([K,1,4,14,8],['#d8d2c4',2,5,12,6],['#fff',2,5,12,2],['#c8453a',7,5,2,6,5,7,6,2]),pack:P([K,4,1,8,14],['#2a5bb0',5,3,6,11],['#5ab4ff',5,3,2,11],['#fff',8,4,2,4,6,7,4,2,7,9,2,3]),ramen:P([K,1,6,14,5,3,11,10,3],['#c8453a',2,8,12,2,4,10,8,3],['#ffe08a',2,6,12,2],['#fff',4,6,3,1],['#8a5a30',9,1,1,6,11,1,1,6],['#d8d2e6',4,2,1,2,6,3,1,2]),bag:P([K,3,3,10,12,5,1,6,3],['#5d6270',4,4,8,10],['#8d95a8',4,4,8,3],['#c08a2e',6,9,4,3]),
   coin:P([K,4,2,8,12,2,4,12,8],['#ffc93c',5,3,6,10,3,5,10,6],['#fff0b8',5,4,2,3])};
 function icon(k,s=28){if(!ICON[k]){const c=document.createElement('canvas');c.width=c.height=16;(DRAW[k]||DRAW.scrap)(c.getContext('2d'));ICON[k]=c.toDataURL()}return`<img src="${ICON[k]}" style="width:${s}px;height:${s}px;image-rendering:pixelated;vertical-align:middle">`}
 const pic=(k,s)=>GEAR[k]?`<img src="${WPIC[k]?`w_${k}.png`:''}" hidden>`:icon(k,s),WPIC={};
@@ -41,7 +47,7 @@ export function makeLoot({store,F,me,zone,map,clock,setMarker,marker,saveAll}){
   const D=Object.assign({bag:{},stash:{},own:[],on:{},xp:0,credits:0,focus:FOCUS,day:today(),goal:0,drops:[],spots:{}},store('nrplay1bag')||{});
   if(!D.own.some(g=>g.k==='pipe')){D.own.push({id:1,k:'pipe',r:0});if(!D.on.weapon)D.on.weapon=1}
   const save=()=>store('nrplay1bag',D);
-  const cap=()=>MAXW,room=k=>Math.max(0,Math.floor((cap()-weigh(D.bag)+1e-6)/MAT[k].w)),add=(b,k,n)=>{b[k]=(b[k]||0)+n;if(b[k]<=0)delete b[k]},have=k=>(D.bag[k]||0)+(D.stash[k]||0);
+  const cap=()=>BAGS[D.cap||0],room=k=>Math.max(0,Math.floor((cap()-weigh(D.bag)+1e-6)/MAT[k].w)),add=(b,k,n)=>{b[k]=(b[k]||0)+n;if(b[k]<=0)delete b[k]},have=k=>(D.bag[k]||0)+(D.stash[k]||0);
   const level=()=>{let l=1,x=D.xp;while(l<15&&x>=l*30){x-=l*30;l++}return[l,x,l*30]},worn=s=>D.own.find(g=>g.id===D.on[s]),toolCut=()=>({cutters:.3,power:.55}[worn('tool')?.k]||0);
   const rar=g=>g.r||0,shields=g=>GEAR[g.k].slot==='tool'?0:SH[rar(g)]+((GEAR[g.k].sh||1.5)-1.5),maxSh=()=>Math.round(5*Object.keys(SLOTS).reduce((a,s)=>a+(worn(s)?shields(worn(s)):0),0));
   let sh=D.sh??maxSh(),lastHit=-99;
@@ -83,8 +89,18 @@ export function makeLoot({store,F,me,zone,map,clock,setMarker,marker,saveAll}){
     if(SPOT[x.kind]){if(x.e){unedge(x.o,x.e);x.e=null}}else if(!count(g))drop(x);else x.again=true;
     if(x.kind==='body')step(1);else if(D.goal===3&&(D.bag.scrap||0)+(D.bag.armor||0)>=6)guide(true);hold=0;held=false}
   const say=t=>{note=t;noteT=2.4};
+  // ---------- bandages and energy packs: running, fighting or tapping again stops it, and it is only spent when it finishes ----------
+  let use=null;const mend={band:0,pack:0};
+  function useMed(k){if(use){const same=use.k===k;use=null;if(same)return}if(mend[k]>0)return say('Still working');if(!D.bag[k])return say(k==='band'?'No bandages. The Uptown shop sells them':'No energy packs. The Uptown shop sells them');if(k==='band'?F().hp()>=200:!maxSh()||sh>=maxSh())return say(k==='band'?'Health is full':'Shield is full');use={k,t:0}}
+  function medTick(dt,down){if(down){use=null;mend.band=mend.pack=0}
+    for(const k in MED)if(mend[k]>0){const m=MED[k],s=Math.min(dt,mend[k])/m.over*m.much;mend[k]-=dt;if(k==='band')F().setHp(Math.min(200,F().hp()+200*s));else sh=Math.min(maxSh(),sh+maxSh()*s)}
+    if(use){const h=F().api.hero;if(F().striking()||h.st===2||held){use=null;say('Stopped')}else if((use.t+=dt)>=MED[use.k].time){const k=use.k;use=null;if(D.bag[k]){add(D.bag,k,-1);mend[k]=MED[k].over;F().sfx('loot',null);F().pop(me().u,me().v,MAT[k].n,MED[k].c,false,70);save()}}}
+    for(const k in MED){const b=$('med_'+k);b.classList.toggle('none',!D.bag[k]);b.lastChild.textContent=D.bag[k]||0;b.firstChild.style.height=(use?.k===k?100*use.t/MED[k].time:mend[k]>0?100*mend[k]/MED[k].over:0)+'%'}
+    const left=(D.fed||0)-Date.now();$('fed').textContent=left>0?'Ramen '+Math.ceil(left/60000)+' min':''}
+  for(const k in MED){icon(k);$('med_'+k).querySelector('img').src=ICON[k]}
+  for(const k in MED)$('med_'+k).addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();useMed(k)});
   // ---------- each moment ----------
-  function tick(dt,down){const m=me();noteT-=dt;sinceTick(dt);
+  function tick(dt,down){const m=me();noteT-=dt;sinceTick(dt);medTick(dt,down);
     if(down){hold=0;held=false;button(null);return}
     for(const x of[...bodies]){x.left-=dt;if(x.f&&x.f.gone){x.f=null;const i=bodies.indexOf(x);if(i>=0)bodies.splice(i,1);continue}if(x.f){x.u=x.f.u;x.v=x.f.v}if(x.from){if(!x.from.gone){x.u=x.from.u;x.v=x.from.v;x.o.position.set(x.u+5,0,x.v+5);x.b.position.set(x.u+5,.5,x.v+5)}if(x.wait<=0)x.from=null}if(x.wait>0&&(x.wait-=dt)<=0){if(x.late)x.late();else if(x.f&&!x.e)x.e=edge(x.f.o)}if(x.left<=0&&!(cur===x&&held)){drop(x);continue}if(x.left<5){const w=(x.left*6|0)%2===0;if(x.o)x.o.visible=w;if(x.e)x.e.visible=w}
       if(x.kind==='bag'&&!(x.wait>0)&&Math.hypot(m.u-x.u,m.v-x.v)<24){const got=[];if(x.credits){D.credits+=x.credits;got.push('+'+x.credits+' credits');x.credits=0}for(const k in x.g){const n=Math.min(x.g[k],room(k));if(n){add(D.bag,k,n);got.push('+'+n+' '+MAT[k].n);x.g[k]-=n;if(!x.g[k])delete x.g[k]}}got.forEach((t,i)=>F().pop(m.u,m.v,t,'#ffe08a',false,60+i*15));if(got.length){save();F().sfx('loot',null)}if(!count(x.g))drop(x);else if(got.length)say('Bag full')}}
@@ -101,7 +117,7 @@ export function makeLoot({store,F,me,zone,map,clock,setMarker,marker,saveAll}){
   let saveIn=0;const sinceTick=dt=>{const M=maxSh();if(sh>M)sh=M;if(clock()-lastHit>7&&sh<M)sh=Math.min(M,sh+M*.12*dt);if((saveIn-=dt)<0){saveIn=3;D.sh=Math.round(sh)}};
   const absorb=n=>{hurtAt=lastHit=clock();const s=Math.min(sh,n);sh-=s;D.sh=Math.round(sh);return n-s};
   const B=$('use');let shown='';
-  function button(x){B.style.display=x&&!openK?'flex':'none';if(x&&!openK){const s=x.station,t=s?({bench:'Craft',locker:'Stash',refiner:'Refine'}[s.kind]):x.kind==='drop'?'Hold to pick up':'Hold to harvest',sub=s?s.n:x.n,bad=x.bad||'';const key=t+sub+bad;if(key!==shown){shown=key;$('uset').textContent=t;$('uses').textContent=sub;$('useb').textContent=bad}$('usef').style.width=(held&&!s?100*clamp(hold/mine(x),0,1):0)+'%'}
+  function button(x){B.style.display=x&&!openK?'flex':'none';if(x&&!openK){const s=x.station,t=s?({bench:'Craft',locker:'Stash',refiner:'Refine',shop:'Shop',ramen:'Eat'}[s.kind]):x.kind==='drop'?'Hold to pick up':'Hold to harvest',sub=s?s.n:x.n,bad=x.bad||'';const key=t+sub+bad;if(key!==shown){shown=key;$('uset').textContent=t;$('uses').textContent=sub;$('useb').textContent=bad}$('usef').style.width=(held&&!s?100*clamp(hold/mine(x),0,1):0)+'%'}
     $('unote').textContent=noteT>0?note:'';$('sf').style.width=(maxSh()?100*sh/maxSh():0)+'%';$('sbar').style.display=maxSh()?'block':'none';const w='Bag '+kg(weigh(D.bag))+' / '+cap();if($('bagb').textContent!==w){$('bagb').textContent=w;$('bagb').style.color=weigh(D.bag)>cap()*.9?'#ff9a8a':''}}
   B.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(!cur)return;if(cur.station)return open(cur.station.kind);if(F().busy())return;held=true;hold=0;fxT=0;at0=[me().u,me().v];try{B.setPointerCapture(e.pointerId)}catch(_){}});
   for(const n of['pointerup','pointercancel','lostpointercapture'])B.addEventListener(n,()=>{held=false;hold=0});
@@ -118,21 +134,27 @@ export function makeLoot({store,F,me,zone,map,clock,setMarker,marker,saveAll}){
   function refine(kind){const p=plan(kind,foc);if(!p.out)return;for(const k in REF[kind].from){const s=k==='scrap'&&D.goal===2?Math.min(4,D.bag[k]||0):0;if(s)D.bag[k]=s;else delete D.bag[k]}const left=Math.floor(p.pts-p.out*2*(1-p.r)+1e-6),base=Object.entries(REF[kind].from).sort((a,b)=>a[1]-b[1])[0];if(left>=base[1])add(D.bag,base[0],Math.floor(left/base[1]));add(D.bag,kind,p.out);D.focus-=p.cost;save();F().sfx('loot',null);F().pop(me().u,me().v,'+'+p.out+' '+MAT[kind].n,'#9fe8ff',false,70);if(D.goal===3)step(3);draw()}
   function draw(){let h='',t='';const[l,x,n]=level();
     if(openK==='bag'){t='Bag';h+=`<div class="hd">${kg(weigh(D.bag))} of ${cap()} weight · ${icon('coin',16)} ${D.credits} credits</div>`;const B=Object.entries(D.bag);h+=B.length?`<div class="grid">${B.map(([k,n])=>`<div>${icon(k,32)}<b>${n}</b><span>${MAT[k].n}</span></div>`).join('')}</div>`:'<div class="hd">Empty. Harvest robots, cars and scrap piles.</div>';
-      h+=`<h4>Wearing · ${maxSh()} shield</h4>`;for(const s in SLOTS){const L=D.own.filter(g=>GEAR[g.k].slot===s);if(!L.length){h+=row('<i class="sw"></i>',SLOTS[s],'Nothing yet. Make one at the Workbench.','','dim');continue}for(const g of L){const on=D.on[s]===g.id;h+=row(swatch(g.k,g.r),GEAR[g.k].n,(s==='tool'?GEAR[g.k].d:RAR[rar(g)][0]+' · '+Math.round(5*shields(g))+' shield'),on?'<em class="on">On</em>':btn('Put on','on:'+g.id))}}
+      h+=`<h4>Wearing · ${maxSh()} shield</h4>`;for(const s in SLOTS){const L=D.own.filter(g=>GEAR[g.k].slot===s);if(!L.length){h+=row('<i class="sw"></i>',SLOTS[s],'Nothing yet. Make or buy one in Uptown.','','dim');continue}for(const g of L){const on=D.on[s]===g.id;h+=row(swatch(g.k,g.r),GEAR[g.k].n,(s==='tool'?GEAR[g.k].d:RAR[rar(g)][0]+' · '+Math.round(5*shields(g))+' shield'),on?'<em class="on">On</em>':btn('Put on','on:'+g.id))}}
       h+=`<h4>Harvesting level ${l}</h4><div class="hd">${l<15?x+' / '+n+' to the next level. ':''}Each level: faster, and more chance of an extra part.</div>`}
     if(openK==='refiner'){t='Scrap refiner';h+=`<div class="hd">Uses what is in your bag. Focus left today: ${focus()} of ${FOCUS}</div>`+`<div class="hd">${btn(foc?'Focus: on':'Focus: off','focus')}</div>`;
       for(const k in REF){const p=plan(k,foc),f=REF[k],here=f.best===zone();h+=row(icon(k,34),f.n,`${Object.keys(f.from).map(a=>(D.bag[a]||0)+' '+MAT[a].n.toLowerCase()).join(', ')}${k==='plate'&&D.goal===2?' (keeps 4 for your Cutters)':''}<br>${Math.round(p.r*100)}% back${p.on?', uses '+p.cost+' focus':here?' here, the best place':'. Best in '+f.where}`,btn(p.out?'Make '+p.out:'Need more','ref:'+k,!!p.out))}}
     if(openK==='bench'){t='Workbench';h+=`<div class="tabs">${btn('Make','tab:make',filter==='make')}${btn('Improve','tab:up',filter==='up')}</div><div class="hd">Uses your bag and your stash.</div>`;
       if(filter==='make')for(const k in GEAR){const g=GEAR[k],own=D.own.some(o=>o.k===k);h+=`<div class="card">${row(swatch(k,0),g.n+(own?' <em class="on">owned</em>':''),g.slot==='tool'?g.d:SLOTS[g.slot]+' · '+Math.round(5*(g.sh||1.5))+' shield',own?'':btn('Make','make:'+k,can(g.c)))}${own?'':cost(g.c)}</div>`}
       else{let any=0;for(const g of D.own){if(GEAR[g.k].slot==='tool')continue;any=1;const r=rar(g)+1,c=UP[r];h+=`<div class="card">${row(swatch(g.k,g.r),GEAR[g.k].n+` <em style="color:${RAR[rar(g)][1]}">${RAR[rar(g)][0]}</em>`,c?`${Math.round(5*shields(g))} shield now, ${Math.round(5*(shields(g)+1))} as ${RAR[r][0]}`:'As good as it gets',c?btn('Make '+RAR[r][0],'up:'+g.id,can(c)):'')}${c?cost(c):''}</div>`}}}
+    if(openK==='shop'||openK==='ramen'){t=openK==='shop'?'Gear shop':'Ramen stand';h+=`<div class="hd">${icon('coin',18)} You have ${D.credits} credits</div>`;const buy=(k,p,on=true)=>btn(p+' credits','buy:'+k,on&&D.credits>=p);
+      if(openK==='ramen'){const left=(D.fed||0)-Date.now();h+=row(icon('ramen',34),'Ramen',left>0?'Working for '+Math.ceil(left/60000)+' more min. Another bowl starts the 10 minutes again.':'You heal twice as fast, and sooner after a fight, for 10 minutes.',buy('ramen',PRICE.ramen))}
+      else{h+=row(icon('band',34),'Bandage','Heals 35% of your health. You have '+have('band'),buy('band',PRICE.band,room('band')>0))+row(icon('pack',34),'Energy pack','Refills half your shield. You have '+have('pack'),buy('pack',PRICE.pack,room('pack')>0));
+        const c=(D.cap||0)+1;h+=row(icon('bag',34),'Bigger bag',BAGS[c]?`Carry ${BAGS[c]} instead of ${cap()}`:'You have the biggest one',BAGS[c]?buy('bag',BAGCOST[c]):'');
+        h+='<h4>Basic gear</h4><div class="hd">Costs more than making it yourself.</div>';for(const k in GEAR)if(PRICE[k]){const own=D.own.some(o=>o.k===k);h+=row(swatch(k,0),GEAR[k].n,`${SLOTS[GEAR[k].slot]} · Green · ${Math.round(5*(GEAR[k].sh||1.5))} shield`,own?'<em class="on">owned</em>':buy(k,PRICE[k]))}}}
     if(openK==='locker'){t='Stash';h+=`<div class="hd">Safe here if you go down.</div><div class="hd">${btn('Store everything','store',count(D.bag)>0)}</div><h4>In your bag</h4>`;for(const k in D.bag)h+=row(icon(k,28),D.bag[k]+' '+MAT[k].n,'',btn('Store','put:'+k));if(!count(D.bag))h+='<div class="hd">Empty</div>';h+='<h4>In the stash</h4>';for(const k in D.stash)h+=row(icon(k,28),D.stash[k]+' '+MAT[k].n,'',btn('Take','get:'+k,room(k)>0));if(!count(D.stash))h+='<div class="hd">Empty</div>'}
     $('sheett').textContent=t;const y=body.scrollTop;body.innerHTML=h;body.scrollTop=y}
   body.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.classList.contains('no')&&!b.dataset.a.startsWith('tab'))return;const[a,k]=b.dataset.a.split(':');
     if(a==='on'){const g=D.own.find(g=>g.id===+k),s=GEAR[g.k].slot;if(s==='weapon'&&F().fighting())return F().say('Not while they are after you','#ffce78');D.on[s]=g.id;if(s==='weapon')arm()}
     else if(a==='focus')foc=!foc;else if(a==='ref')return refine(k);else if(a==='tab')filter=k;
-    else if(a==='make'){const g=GEAR[k];if(!can(g.c)||D.own.some(o=>o.k===k))return;spend(g.c);const id=1+Math.max(0,...D.own.map(o=>o.id));D.own.push({id,k,r:0});const old=worn(g.slot);if(g.slot!=='weapon'&&(!old||g.slot==='tool'||shields({k,r:0})>shields(old))||g.slot==='weapon')D.on[g.slot]=id;if(g.slot==='weapon')arm();F().sfx('loot',null);F().say(g.n+' made','#8ff0b0');if(k==='cutters')step(2);if(k!=='cutters')step(4)}
+    else if(a==='buy'&&!GEAR[k]){const p=k==='bag'?BAGCOST[(D.cap||0)+1]:PRICE[k];if(!p||D.credits<p||MAT[k]&&!room(k))return;D.credits-=p;if(k==='bag')D.cap=(D.cap||0)+1;else if(k==='ramen')D.fed=Date.now()+600000;else add(D.bag,k,1);F().sfx('loot',null)}
+    else if(a==='make'||a==='buy'){const g=GEAR[k],buying=a==='buy';if(D.own.some(o=>o.k===k)||(buying?!PRICE[k]||D.credits<PRICE[k]:!can(g.c)))return;if(buying)D.credits-=PRICE[k];else spend(g.c);const id=1+Math.max(0,...D.own.map(o=>o.id));D.own.push({id,k,r:0});const old=worn(g.slot);if(g.slot!=='weapon'&&(!old||g.slot==='tool'||shields({k,r:0})>shields(old))||g.slot==='weapon')D.on[g.slot]=id;if(g.slot==='weapon')arm();F().sfx('loot',null);F().say(g.n+(buying?' bought':' made'),'#8ff0b0');if(k==='cutters')step(2);if(k!=='cutters'&&!buying)step(4)}
     else if(a==='up'){const g=D.own.find(g=>g.id===+k),c=UP[rar(g)+1];if(!c||!can(c))return;spend(c);g.r=rar(g)+1;if(D.on.weapon===g.id)arm();F().sfx('loot',null);F().say(GEAR[g.k].n+' is now '+RAR[g.r][0],RAR[g.r][1])}
-    else if(a==='store'){for(const k in D.bag){add(D.stash,k,D.bag[k]);delete D.bag[k]}}else if(a==='put'){add(D.stash,k,D.bag[k]);delete D.bag[k]}else if(a==='get'){const n=Math.min(D.stash[k],room(k));if(n){add(D.bag,k,n);add(D.stash,k,-n)}}
+    else if(a==='store'){for(const k in D.bag)if(!MED[k]){add(D.stash,k,D.bag[k]);delete D.bag[k]}}else if(a==='put'){add(D.stash,k,D.bag[k]);delete D.bag[k]}else if(a==='get'){const n=Math.min(D.stash[k],room(k));if(n){add(D.bag,k,n);add(D.stash,k,-n)}}
     save();draw()});
   Q.addEventListener('pointerdown',e=>e.stopPropagation());$('sheetx').onclick=close;$('bagb').onclick=()=>{if(!F())return;openK==='bag'?close():open('bag')};
   const arm=()=>{const g=worn('weapon')||D.own[0];if(F().wk()!==g.k)F().equip(g.k);F().rare(rar(g))};
@@ -146,4 +168,4 @@ export function makeLoot({store,F,me,zone,map,clock,setMarker,marker,saveAll}){
   // ---------- going down: what he carried stays where he fell for ten minutes ----------
   function fell(){close();held=false;const g=D.bag,n=count(g);D.drops=D.drops.filter(d=>d.until>Date.now());let t='Your bag was empty, so nothing is lost.';if(n&&map().danger!=='safe'){D.drops.push({zone:zone(),u:Math.round(me().u),v:Math.round(me().v),g,until:Date.now()+600000});D.bag={};t='You dropped '+n+' things ('+Object.entries(g).slice(0,3).map(([k,n])=>n+' '+MAT[k].n.toLowerCase()).join(', ')+(Object.keys(g).length>3?' and more':'')+'). They stay there for 10 minutes.';const d=D.drops[D.drops.length-1];setMarker({zone:d.zone,u:d.u,v:d.v})}save();$('fellbag').textContent=t+' You keep what you wear.'}
   document.addEventListener('visibilitychange',()=>document.hidden&&save());addEventListener('pagehide',()=>{D.sh=Math.round(sh);save()});
-  return{D,killed,tick,enter,leave,absorb,fell,arm,close,save,weapon:()=>worn('weapon')?.k||'pipe',spotsNow:()=>[...bodies.filter(b=>b.kind!=='bag'),...spots.filter(ready)],isOpen:()=>openK,open,guide,give:(k,n)=>{add(D.bag,k,n);save()},bodies:()=>bodies,plan,refine}}
+  return{D,useMed,fed:()=>(D.fed||0)>Date.now(),killed,tick,enter,leave,absorb,fell,arm,close,save,weapon:()=>worn('weapon')?.k||'pipe',spotsNow:()=>[...bodies.filter(b=>b.kind!=='bag'),...spots.filter(ready)],isOpen:()=>openK,open,guide,give:(k,n)=>{add(D.bag,k,n);save()},bodies:()=>bodies,plan,refine}}
