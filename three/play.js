@@ -12,7 +12,7 @@ const LINKS=[['uptown','home'],['uptown','docks'],['home','docks'],['home','alle
 const COLOR={safe:'#59b7ff',carry:'#ffc93c',all:'#ff5a4a'},RULE={safe:'Nobody can fight here',carry:'Go down and you drop what you carry',all:'Go down and you drop everything'};
 const RING=130,WAIT={mob:60,elite:240,boss:600};
 const maps={},grounds={};let L3=null;
-const load=id=>maps[id]||(maps[id]=fetch(ZONES[id].file+'?4').then(r=>{if(!r.ok)throw Error(id);return r.json()}).then(m=>{for(const g of m.gates){g.danger=ZONES[g.to].danger;g.label=ZONES[g.to].n;const o=g.out;g.safe=[g.u-(o==='u+'?40:o==='u-'?-40:0),g.v-(o==='v+'?40:o==='v-'?-40:0)]}return m}).catch(e=>{delete maps[id];throw e}));
+const load=id=>maps[id]||(maps[id]=fetch(ZONES[id].file+'?5').then(r=>{if(!r.ok)throw Error(id);return r.json()}).then(m=>{for(const g of m.gates){g.danger=ZONES[g.to].danger;g.label=ZONES[g.to].n;const o=g.out;g.safe=[g.u-(o==='u+'?40:o==='u-'?-40:0),g.v-(o==='v+'?40:o==='v-'?-40:0)]}return m}).catch(e=>{delete maps[id];throw e}));
 const warm=id=>{if(!ZONES[id].file||grounds[id])return;grounds[id]=1;load(id).then(m=>{const i=new Image;i.src=m.ground_file}).catch(()=>{grounds[id]=0})};
 
 const saved=store('nrplay1'),S=saved&&ZONES[saved.zone]?.file?saved:{zone:'uptown',fresh:1},dead=store('nrplay1dead')||{};
@@ -55,6 +55,7 @@ const P=window.NRPLAY={busy:false,
   // ---------- drawn over the picture: his direction to a marker, and the mini map ----------
   frame(og,at,d){smooth();if(!Z||P.busy)return;const{me}=F;
     if(marker){const t=way(marker);if(t){const[x,y]=at(t.u,t.v,34+Math.sin(clock*4)*4),w=innerWidth*d,h=innerHeight*d,X=clamp(x,26*d,w-26*d),Y=clamp(y,150*d,h-260*d);og.save();og.translate(X,Y);if(X!==x||Y!==y)og.rotate(Math.atan2(y-Y,x-X)-Math.PI/2);og.fillStyle='#2ff3ff';og.strokeStyle='#0b090e';og.lineWidth=3*d;og.beginPath();og.moveTo(0,9*d);og.lineTo(-8*d,-6*d);og.lineTo(0,-2*d);og.lineTo(8*d,-6*d);og.closePath();og.stroke();og.fill();og.restore()}}
+    {const B=L3.work.target;if(B&&B.o.visible){const[x,y]=at(B.u,B.v,B.tall*B.s+20);og.save();og.font=`700 ${13*d}px system-ui,sans-serif`;og.textAlign='center';og.lineWidth=4*d;og.strokeStyle='#0b090e';og.strokeText(B.name,x,y);og.fillStyle='#ff9a6a';og.fillText(B.name,x,y);og.restore()}}
     $('hpfill').style.width=Math.max(0,F.hp()/2)+'%';$('hpn').textContent=Math.ceil(F.hp())+' / 200';drawMini()},
   async ready(f){F=f;Z=f.api.M;L3=makeLoot({store,F:()=>F,me:()=>F.me,zone:()=>zid,map:()=>Z,clock:()=>clock,setMarker:m=>{marker=m}});window.playDbg={F,P,get Z(){return Z},get zid(){return zid},cross,get camps(){return camps},go:(u,v)=>{F.api.hero.x=u-v;F.api.hero.y=(u+v)/2;F.me.u=u;F.me.v=v},travel:goTo,L:L3,get marker(){return marker},set marker(m){marker=m},dead,shield:n=>{shield=n}};
     if(S.who)f.dress(S.who);if(S.hp)f.setHp(S.hp);await settle();L3.enter();setTimeout(()=>L3.arm(),60);if(store('nrplay1look'))setTimeout(()=>setLit(true),700);shield=4;$('hud').style.display='block'}};
@@ -116,6 +117,7 @@ function drawMini(){const now=performance.now();if(now-miniT<60)return;miniT=now
   for(const s of camps){const f=s.f;if(isBoss(s)){const p=at(f&&!f.dead?f.u:s.u,f&&!f.dead?f.v:s.v);if(inn(...p,3))icon(q,f&&!f.dead?'boss':'bossdown',...p,k)}else if(f&&!f.dead&&f.o.visible&&F.dist(f,me)<13){const p=at(f.u,f.v);if(inn(...p,2))icon(q,f.k.elite?'elite':'mob',...p,k)}}
   for(const g of Z.gates){const[x,y]=at(g.u,g.v);gateIcon(q,g,clamp(x,8*k,W-8*k),clamp(y,7*k,H-7*k),k)}
   if(marker){const t=way(marker);if(t){const[x,y]=at(t.u,t.v);icon(q,'marker',clamp(x,7*k,W-7*k),clamp(y,11*k,H-4*k),k)}}
+  {const T=L3.work.truck,B=L3.work.target;if(T){const[x,y]=at(T.p.u,T.p.v);q.fillStyle='#ffb04a';q.strokeStyle='#0b090e';q.lineWidth=1.5*k;const X=clamp(x,8*k,W-8*k),Y=clamp(y,8*k,H-8*k);q.fillRect(X-6*k,Y-4*k,12*k,8*k);q.strokeRect(X-6*k,Y-4*k,12*k,8*k);q.fillStyle='#0b090e';q.fillRect(X-1*k,Y-2.5*k,2*k,3*k);q.fillRect(X-1*k,Y+1.2*k,2*k,1.6*k)}if(B){const[x,y]=at(B.u,B.v);q.strokeStyle='#ff5a4a';q.lineWidth=2*k;q.beginPath();q.arc(clamp(x,8*k,W-8*k),clamp(y,8*k,H-8*k),5.5*k,0,7);q.stroke()}}
   meIcon(q,W/2,H/2,k)}
 const isBoss=c=>['junk','warden','titan','leviathan','oni','widow','lantern','vendor','sentinel','shogun','komainu','fox'].includes(c.id);
 const BOSS={junk:'Junk King',warden:'Block Warden'};

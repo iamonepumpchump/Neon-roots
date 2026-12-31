@@ -90,7 +90,7 @@ def uptown():
     d.update(name='Uptown',id='uptown',danger='safe',ground_file='zone_uptown.png',camps=[],boxes=[],
       gates=[dict(id='south',name='Checkpoint',to='home',at='north',u=220,v=744,out='v+',w=126,arrive=[220,640],open=1),
              dict(id='east',name='Harbor road',to='docks',u=884,v=223,out='u+',w=126,arrive=[780,223],open=0)],
-      spots=[dict(kind='bench',u=-64,v=426,n='Workbench'),dict(kind='locker',u=618,v=86,n='Stash'),dict(kind='shop',u=126,v=-26,n='Gear shop'),dict(kind='ramen',u=-5,v=122,n='Ramen stand')],
+      spots=[dict(kind='bench',u=-64,v=426,n='Workbench'),dict(kind='locker',u=618,v=86,n='Stash'),dict(kind='shop',u=126,v=-26,n='Gear shop'),dict(kind='ramen',u=-5,v=122,n='Ramen stand'),dict(kind='bar',u=341,v=-26,n='The bar')],
       sprites=[dict(file='s_barrier.png',u=-418,v=v,foot=31,r=16) for v in(184,223,262)])
     json.dump(d,open(HERE+'/zone_uptown.json','w'),separators=(',',':'))
 
