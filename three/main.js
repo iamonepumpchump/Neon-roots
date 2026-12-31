@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import{RELIEF,wall}from'./relief.js';
 import{makeEffects}from'./effects.js';
+import{mixLights}from'./mixlights.js';
 import{solidProp,solidCar,wetGround,reflect,forget}from'./solid.js';
 const SOLID=!!window.NRPLAY&&!window.NRCORNER; // real 3D street things: the playable game only
 import{mergeGeometries}from'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -23,9 +24,9 @@ const amb=new THREE.AmbientLight(),moon=new THREE.DirectionalLight();scene.add(a
 moon.castShadow=true;moon.shadow.mapSize.set(2048,2048);Object.assign(moon.shadow.camera,{left:-600,right:600,top:600,bottom:-600,near:1,far:3000});moon.shadow.bias=-.0006;moon.shadow.normalBias=.8;
 
 const EXT=window.NRX||null; // a test page (the cutter) plugs in here; the plain 3D test has nothing plugged in
-let night=true,near=false,K=3,vw=1,vh=1,M,A,IMG={};
+let sharp=false,mixed=null,night=true,near=false,K=3,vw=1,vh=1,M,A,IMG={};
 function size(){const d=devicePixelRatio||1,w=innerWidth*d,h=innerHeight*d,n=Math.max(1,Math.round(Math.min(w,h)/390));K=near?n+1:n; // the same two locked views as the game
-  vw=Math.ceil(w/K);vh=Math.ceil(h/K);const X=EXT&&EXT.sharp?K:1;renderer.setSize(vw*X,vh*X,false);effects.size(vw*X,vh*X,X);const c=$('c');c.style.width=vw*K/d+'px';c.style.height=vh*K/d+'px';
+  vw=Math.ceil(w/K);vh=Math.ceil(h/K);const X=EXT&&EXT.sharp||sharp?K:1;renderer.setSize(vw*X,vh*X,false);effects.size(vw*X,vh*X,X);const c=$('c');c.style.width=vw*K/d+'px';c.style.height=vh*K/d+'px';
   cam.left=-vw/2/R2;cam.right=vw/2/R2;cam.top=vh/2/R2;cam.bottom=-vh/2/R2;cam.updateProjectionMatrix()}
 // a zone's own things go into one group, so leaving the zone takes all of them away at once
 let root=scene,world=null;
@@ -196,7 +197,7 @@ function tick(now){let dt=Math.min(.05,(now-last)/1000||0);const real=dt;last=no
     HOLE.value.x=hx;HOLE.value.y=hy-24;HOLE.value.z+=((hid?128:90)-HOLE.value.z)*Math.min(1,real*6)}
   else for(const k of blocks){const b=k.b,hx=u-v,hy=(u+v)/2,x0=b.u0-b.v1,x1=b.u1-b.v0,y0=(b.u0+b.v0)/2-k.h/HK,y1=(b.u1+b.v1)/2,cover=u<b.u1&&v<b.v1&&hx>x0-8&&hx<x1+8&&hy>y0+4&&hy-60<y1,want=cover?.28:1;
     if(Math.abs(k.fade-want)>.005){k.fade+=(want-k.fade)*.18;const clear=k.fade<.98;for(const m of k.mats){if(m.transparent!==clear){m.transparent=clear;m.depthWrite=!clear;m.needsUpdate=true}m.opacity=clear?k.fade:1}}}
-  if(SOLID)reflect(renderer,scene,cam,vw,vh,EXT.low?0:EXT.lamps<14?1:2);
+  if(SOLID)reflect(renderer,scene,cam,vw,vh,EXT.low?0:EXT.lamps<14?1:2,sharp?K:1);
   if(EXT?!EXT.low:fx)effects.render(scene,cam,night);else{renderer.setRenderTarget(null);renderer.render(scene,cam)}if(EXT)EXT.draw(cam);fps+=((dt?1/dt:60)-fps)*.05;requestAnimationFrame(tick)}
 
 // containers and booths, drawn in code
@@ -228,13 +229,15 @@ async function build(map){await prepare(map);M=map;world=new THREE.Group;root=wo
   let n=0;const skins=SKINS||(SKINS=looks());
   M.paths.forEach((path,k)=>{for(let j=0;j<M.count[k];j++){n++;const i=R(k,j,1)*path.length|0,a=path[i],b=path[(i+1)%path.length],t=R(k,j,2);person(skins[n*5%skins.length],a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,{path,i:(i+1)%path.length,sp:30+R(k,j,3)*16,rest:0})}});
   M.stand.forEach(([u,v,dir],i)=>person(skins[(i*3+1)%skins.length],u,v,{dir}));
-  M.cars.forEach(car);if(CUTAWAY)joined();if(M.gates)solids();root=scene;scene.add(world)}
+  M.cars.forEach(car);if(CUTAWAY)joined();if(M.gates)solids();if(SOLID){mixed=mixLights({M,clutter},b=>{const k=blocks.find(k=>k.b===b);return m=>k?opens(m,k.on):m});mixed.group.visible=sharp;world.add(mixed.group)}root=scene;scene.add(world)}
+// his switch in the menu: the pixel world, or the pixel world with the smooth lights at full sharpness
+function smoothLights(on){sharp=on;if(mixed)mixed.group.visible=on;size();const t=on?THREE.PCFShadowMap:THREE.BasicShadowMap;if(renderer.shadowMap.type!==t){renderer.shadowMap.type=t;if(moon.shadow.map){moon.shadow.map.dispose();moon.shadow.map=null}scene.traverse(o=>{for(const m of[o.material].flat())if(m)m.needsUpdate=true});renderer.shadowMap.needsUpdate=true}return K}
 function joined(){const L=blocks.filter(k=>k.b.v1-k.b.v0>1),inside=(u,v,me)=>L.some(k=>k!==me&&u>k.b.u0-3&&u<k.b.u1+3&&v>k.b.v0-3&&v<k.b.v1+3);rows.length=0;
   for(const k of L){const{b}=k;k.ends=[];if(!inside(b.u1-6,b.v0-10,k)&&!inside(b.u1+10,b.v0+6,k))k.ends.push([b.u1,b.v0]);if(!inside(b.u0-10,b.v1-6,k)&&!inside(b.u0+6,b.v1+10,k))k.ends.push([b.u0,b.v1])}
   for(const k of L){if(k.row)continue;const r={};rows.push(r);const q=[k];k.row=r;while(q.length){const a=q.pop().b;for(const o of L)if(!o.row&&o.b.u0<a.u1+3&&o.b.u1>a.u0-3&&o.b.v0<a.v1+3&&o.b.v1>a.v0-3){o.row=r;q.push(o)}}}}
 let SKINS=null;
 // leaving a zone: take its things away and give the memory back. Pictures shared between zones stay
-function unbuild(){scene.remove(world);forget();const kept=new Set(Object.values(FACES).flatMap(f=>[f[0],f[1]])),mats=new Set([STEEL,DARK,RUST,SHADE,bulbGlow,FLOOR,RIM]);world.traverse(o=>{if(!o.isMesh)return;if(o.geometry!==BOXG&&o.geometry!==BLOB)o.geometry.dispose();for(const m of[o.material].flat())if(!mats.has(m)){for(const t of[m.map,m.emissiveMap])if(t&&!kept.has(t))t.dispose();m.dispose()}});
+function unbuild(){scene.remove(world);forget();mixed?.free();mixed=null;const kept=new Set(Object.values(FACES).flatMap(f=>[f[0],f[1]])),mats=new Set([STEEL,DARK,RUST,SHADE,bulbGlow,FLOOR,RIM]);world.traverse(o=>{if(!o.isMesh)return;if(o.geometry!==BOXG&&o.geometry!==BLOB)o.geometry.dispose();for(const m of[o.material].flat())if(!mats.has(m)){for(const t of[m.map,m.emissiveMap])if(t&&!kept.has(t))t.dispose();m.dispose()}});
   rows.length=blocks.length=spots.length=clutter.length=parked.length=0;for(const s of slots){s.f=null;s.r=0}people.splice(1);for(const l of pool){l.userData={};l.intensity=0}world=null}
 async function travel(map){await prepare(map);unbuild();await build(map);hero.vx=hero.vy=0;hero.st=0;lamps=0;mood();renderer.shadowMap.needsUpdate=true;return M}
 
@@ -242,7 +245,7 @@ async function start(){const first=window.NRPLAY&&window.NRPLAY.first();
   [M,A]=await Promise.all([first?first.map:load('uptown.json'),load('../look/assets4.json')]);if(first)delete A.ground;
   await Promise.all(Object.keys(A).map(async k=>IMG[k]=await picture(A[k])));
   size();lights();person(IMG.hero,0,0,{hero:1});await build(M);const s=first?first.at:M.start;hero.x=s[0]-s[1];hero.y=(s[0]+s[1])/2;
-  mood();$('wait').remove();if(EXT)EXT.ready({scene,renderer,cam,M,IMG,hero,people,pool,spots,clutter,parked,stand,blob,frame,uv,blocked,size,travel,prepare,load,zoom:()=>{near=!near;size();return near},scale:()=>K});requestAnimationFrame(tick);window.ready=1;
+  mood();$('wait').remove();if(EXT)EXT.ready({scene,renderer,cam,M,IMG,hero,people,pool,spots,clutter,parked,stand,blob,frame,uv,blocked,size,smoothLights,travel,prepare,load,zoom:()=>{near=!near;size();return near},scale:()=>K});requestAnimationFrame(tick);window.ready=1;
   window.dbg={hero,fps:()=>fps,info:()=>renderer.info,go:(u,v)=>{hero.x=u-v;hero.y=(u+v)/2;lamps=0}}}
 
 const c=$('c'),show=(e,x,y)=>{e.style.display='block';e.style.left=x+'px';e.style.top=y+'px'};

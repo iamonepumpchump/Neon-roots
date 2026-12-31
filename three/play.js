@@ -57,11 +57,11 @@ const P=window.NRPLAY={busy:false,
     if(marker){const t=way(marker);if(t){const[x,y]=at(t.u,t.v,34+Math.sin(clock*4)*4),w=innerWidth*d,h=innerHeight*d,X=clamp(x,26*d,w-26*d),Y=clamp(y,150*d,h-260*d);og.save();og.translate(X,Y);if(X!==x||Y!==y)og.rotate(Math.atan2(y-Y,x-X)-Math.PI/2);og.fillStyle='#2ff3ff';og.strokeStyle='#0b090e';og.lineWidth=3*d;og.beginPath();og.moveTo(0,9*d);og.lineTo(-8*d,-6*d);og.lineTo(0,-2*d);og.lineTo(8*d,-6*d);og.closePath();og.stroke();og.fill();og.restore()}}
     $('hpfill').style.width=Math.max(0,F.hp()/2)+'%';$('hpn').textContent=Math.ceil(F.hp())+' / 200';drawMini()},
   async ready(f){F=f;Z=f.api.M;L3=makeLoot({store,F:()=>F,me:()=>F.me,zone:()=>zid,map:()=>Z,clock:()=>clock,setMarker:m=>{marker=m}});window.playDbg={F,P,get Z(){return Z},get zid(){return zid},cross,get camps(){return camps},go:(u,v)=>{F.api.hero.x=u-v;F.api.hero.y=(u+v)/2;F.me.u=u;F.me.v=v},travel:goTo,L:L3,get marker(){return marker},set marker(m){marker=m},dead,shield:n=>{shield=n}};
-    if(S.who)f.dress(S.who);if(S.hp)f.setHp(S.hp);await settle();L3.enter();setTimeout(()=>L3.arm(),60);shield=4;$('hud').style.display='block'}};
+    if(S.who)f.dress(S.who);if(S.hp)f.setHp(S.hp);await settle();L3.enter();setTimeout(()=>L3.arm(),60);if(store('nrplay1look'))setTimeout(()=>setLit(true),700);shield=4;$('hud').style.display='block'}};
 
 // if the phone can't keep up for six seconds, effects go down one step by themselves (two taps of the quality button)
 let slowT=0,slowN=0,slowLast=0;
-function smooth(){const n=performance.now(),dt=n-slowLast;slowLast=n;if(dt>400||P.busy||document.hidden){slowT=slowN=0;return}slowT+=dt;slowN++;if(slowT<6000)return;const ms=slowT/slowN;slowT=slowN=0;if(ms>30&&!window.NRX.low){$('quality').click();$('quality').click();F.say('Effects lowered to keep it smooth','#9fe8ff')}}
+function smooth(){const n=performance.now(),dt=n-slowLast;slowLast=n;if(dt>400||P.busy||document.hidden){slowT=slowN=0;return}slowT+=dt;slowN++;if(slowT<6000)return;const ms=slowT/slowN;slowT=slowN=0;if(ms>30&&lit&&!insist){insist=1;setLit(false);F.say('Smooth lights off to keep it running well','#9fe8ff')}else if(ms>30&&!window.NRX.low){$('quality').click();$('quality').click();F.say('Effects lowered to keep it smooth','#9fe8ff')}}
 function save(){if(!Z||P.busy)return;const down=F.hp()<=0,m=F.me;store('nrplay1',down?{zone:'uptown',u:220,v:120,wk:F.wk(),who:F.who(),hp:200,marker}:{zone:zid,u:Math.round(m.u),v:Math.round(m.v),wk:F.wk(),who:F.who(),hp:Math.round(F.hp()),marker})}
 addEventListener('pagehide',save);document.addEventListener('visibilitychange',()=>{if(document.hidden)save()});
 
@@ -145,7 +145,8 @@ $('mini').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagatio
 $('mapw').onclick=()=>openMap(view==='zone'?'world':'zone');$('mapx').onclick=()=>openMap(null);addEventListener('resize',()=>view&&openMap(view));setInterval(()=>view==='zone'&&zoneMap(),1000);
 
 // ---------- the menu: small things from the fight test, for trying them out ----------
+let lit=false,insist=0;const setLit=(on,keep)=>{lit=on;F.dots(F.api.smoothLights(on),on);labels();if(keep)store('nrplay1look',on?1:0)};$('mlight').onclick=()=>F&&!P.busy&&setLit(!lit,1);
 const menu=$('menu');$('men').onclick=()=>{const o=menu.classList.toggle('on');$('men').textContent=o?'Close':'Menu';if(o)labels()};menu.addEventListener('pointerdown',e=>e.stopPropagation());
-const labels=()=>{$('mwho').textContent='Courier: '+(F&&F.who()&1?'woman':'man');$('msound').textContent=$('sound').textContent;$('mgore').textContent=$('gore').textContent;$('mfx').textContent=$('quality').textContent};
+const labels=()=>{$('mwho').textContent='Courier: '+(F&&F.who()&1?'woman':'man');$('msound').textContent=$('sound').textContent;$('mgore').textContent=$('gore').textContent;$('mfx').textContent=$('quality').textContent;$('mlight').textContent='World: '+(lit?'pixel + smooth lights':'pixel')};
 for(const[a,b]of[['mwho','pwho'],['msound','sound'],['mgore','gore'],['mfx','quality']])$(a).onclick=()=>{if(!F||P.busy)return;if(a==='mwho'&&F.foes.some(f=>f.mad&&!f.dead&&f.o.visible))return F.say('Not while they are after you','#ffce78');$(b).click();labels();save()};
 let sure=0;$('mnew').onclick=()=>{if(Date.now()-sure>3000){sure=Date.now();$('mnew').textContent='Tap again to start over';setTimeout(()=>$('mnew').textContent='Start over',3000);return}Z=null;try{localStorage.removeItem('nrplay1');localStorage.removeItem('nrplay1dead');localStorage.removeItem('nrplay1bag')}catch(e){}location.reload()};
