@@ -191,13 +191,13 @@ const unwarn=f=>{if(f.sw){f.sw.stop?.();f.sw=null}if(f.wind){drop(f.wind);f.wind
 
 // ---------- the courier getting hit ----------
 let pk={x:0,y:0};
-function hitHero(n,from,knock){if(isDown()||PLAY&&PLAY.safe())return;if(PLAY){PLAY.hurt(from);const s=n-PLAY.absorb(n);n-=s;if(s>0)pop(me.u,me.v,'-'+Math.round(s),'#9fd8ff',false,n>0?84:62)}hp-=n;if(!act||act.k==='hurt')play('hurt');hurt=.28;if(n>0)pop(me.u,me.v,'-'+Math.round(n),'#ff7a6a');const d=Math.hypot(me.u-from.u,me.v-from.v)||1,du=(me.u-from.u)/d,dv=(me.v-from.v)/d;jab(du,dv,n>=25?10:4);sfx('hurt');try{navigator.userActivation?.hasBeenActive&&navigator.vibrate?.(n>=25?30:12)}catch(e){}
+function hitHero(n,from,knock){if(isDown()||PLAY&&PLAY.safe())return;if(PLAY&&PLAY.wall&&PLAY.wall(from,me))return;if(PLAY){PLAY.hurt(from);const s=n-PLAY.absorb(n);n-=s;if(s>0)pop(me.u,me.v,'-'+Math.round(s),'#9fd8ff',false,n>0?84:62)}hp-=n;if(!act||act.k==='hurt')play('hurt');hurt=.28;if(n>0)pop(me.u,me.v,'-'+Math.round(n),'#ff7a6a');const d=Math.hypot(me.u-from.u,me.v-from.v)||1,du=(me.u-from.u)/d,dv=(me.v-from.v)/d;jab(du,dv,n>=25?10:4);sfx('hurt');try{navigator.userActivation?.hasBeenActive&&navigator.vibrate?.(n>=25?30:12)}catch(e){}
   bleed({u:me.u,v:me.v,metal:false},n>=25?16:7,du,dv);const push=(knock??(n>=25?260:90))*(PHYS?knockX/Math.sqrt(heroBody().mass):1);if(PHYS){phys.jolt=(du-dv>0?1:-1)*(n>=25?5:2)}pk.x=du*push;pk.y=dv*push;
   if(hp<=0||knock>=300){const died=hp<=0;if(died)hp=0;pend=[];tasks=[];hopT=0;busy=0;land();api.hero.st=0;cast=null;$('cancel').style.display='none';if(flurry){flurry=null;dimTo=pushTo=1}dimTo=1;root=DOWN;api.hero.dir=face(-du,-dv);play('down');act.died=died;if(died&&PLAY)PLAY.died(from);if(died&&rig)rig.drop(du,dv);sfx('down');if(died)say('You went down','#ff7a6a')}}
 
 // ---------- hitting them ----------
 // level: 0 twitch, 1 stagger, 2 knocked down, 3 launched. kind: cut, blast, slam, bump
-function strike(f,n,level,o={}){if(f.dead||f.gone||landing)return;if(f.far){const from=o.from||me;if(from.k)return;const kind=o.kind||WKIND[wk],L=level===true?1:level||0;PLAY.sendHit(f,n,L,kind,from);const d=Math.hypot(f.u-from.u,f.v-from.v)||1,du=(f.u-from.u)/d,dv=(f.v-from.v)/d;f.flash=.08;f.mad=true;pop(f.u,f.v,''+Math.round(n),L?'#ffce78':'#ffe9b8',L>0,f.boss?84:62);
+function strike(f,n,level,o={}){if(f.dead||f.gone||landing)return;if(PLAY&&PLAY.wall&&PLAY.wall(f,o.from||me))return;if(f.far){const from=o.from||me;if(from.k)return;const kind=o.kind||WKIND[wk],L=level===true?1:level||0;PLAY.sendHit(f,n,L,kind,from);const d=Math.hypot(f.u-from.u,f.v-from.v)||1,du=(f.u-from.u)/d,dv=(f.v-from.v)/d;f.flash=.08;f.mad=true;pop(f.u,f.v,''+Math.round(n),L?'#ffce78':'#ffe9b8',L>0,f.boss?84:62);
     if(!o.quiet){burst(f.u-du*8,f.v-dv*8,L?44:28,L>0);bleed(f,L?14:6,du,dv,f.boss?44:HAND);sfx(kind==='cut'?(L?'cutbig':f.metal?'cutm':'cut'):'thud',f);jab(du,dv,L?11:5);if(!flurry&&!o.still)stop=Math.max(stop,L?.12:.06)}return}if(level===true)level=1;level=level||0;const from=o.from||me,mine=!o.from||o.from===me,kind=o.kind||(mine?WKIND[wk]:'cut');
   if(PHYS)return shoveHit(f,n,level,o,from,kind);n=Math.max(1,Math.round(n*rnd(.92,1.08)));f.hp-=n;const d=Math.hypot(f.u-from.u,f.v-from.v)||1,du=(f.u-from.u)/d,dv=(f.v-from.v)/d,big=level>0;
   f.prone=f.state==='down'?clamp(Math.min((f.stMax-f.st)/.45,f.st/.45),0,1):0;
@@ -436,11 +436,11 @@ function drive(f,wx_,wy_,dt){const B=f.body,sp=Math.hypot(f.mvx,f.mvy),want=Math
 // between fights they drift about near home, and walk back there after a chase
 function roam(f,dt){const h=f.hm;if(!h)return;if(f.rest>0){f.rest-=dt;f.mvx=f.mvy=0;return}
   if(!f.goal){const a=rnd(0,TAU),r=rnd(10,f.boss?46:58),g=[h[0]+Math.cos(a)*r,h[1]+Math.sin(a)*r];if(!free(...g)){f.rest=.3;return}f.goal=g;f.goalT=0}
-  const x=f.goal[0]-f.u,y=f.goal[1]-f.v,q=Math.hypot(x,y);f.goalT+=dt;if(q<7||f.goalT>(f.back?14:5)){f.goal=null;f.back=false;f.rest=rnd(1.5,6);return}
+  const way=PLAY.route&&PLAY.route(f,{u:f.goal[0],v:f.goal[1]}),x=(way?way.u:f.goal[0])-f.u,y=(way?way.v:f.goal[1])-f.v,q=Math.hypot(x,y)||1;f.goalT+=dt;if(!way&&q<7||f.goalT>(f.back?14:5)){f.goal=null;f.back=false;f.rest=rnd(1.5,6);return}
   const v=f.k.sp*T*(f.back?.8:.34),L=face(x,y);if(f.dir!==L&&f.turn!==L)turnTo(f,L);drive(f,x/q*v,y/q*v,dt);steer(f,f.mvx*dt,f.mvy*dt);f.going=true;f.moving=true;f.t+=dt*v/T*3.2}
 // who an enemy is after: him, or a friend who is closer. While it thinks, `me` stands for that person; blows are judged on each phone
 let ME=null,landing=false;
-function foeTick(f,dt){if(!PLAY||!PLAY.prey||f.far||f.dead)return foeTick_(f,dt);const hero=me;ME=hero;const p=f.wind||f.charge?f.prey:PLAY.prey(f,hero);f.prey=p||null;if(p)me=p;try{foeTick_(f,dt)}finally{me=hero}}
+function foeTick(f,dt){if(!PLAY||!PLAY.prey||f.far||f.dead)return foeTick_(f,dt);const hero=me;ME=hero;const p=f.wind||f.charge?f.prey:PLAY.prey(f,hero);f.prey=p||null;if(p)me=p;f.via=false;if(PLAY.route&&f.mad&&!f.wind&&!f.charge&&!f.pull){const w=PLAY.route(f,me);if(w){const x=w.u-f.u,y=w.v-f.v,k=Math.min(1,200/(Math.hypot(x,y)||1));me={...me,u:f.u+x*k,v:f.v+y*k};f.via=true;f.cd=Math.max(f.cd,.2)}}try{foeTick_(f,dt)}finally{me=hero}}
 function farTick(f,dt){const n=f.net;if(!n)return;f.pull=0;f.vx=f.vy=0;f.state=null;const q=Math.hypot(n.u-f.u,n.v-f.v),k=q>120?1:Math.min(1,dt*11);f.u+=(n.u-f.u)*k;f.v+=(n.v-f.v)*k;f.z+=(n.z-f.z)*Math.min(1,dt*14);f.dir=n.dir;f.mad=n.mad;f.moving=q>2;f.flash-=vis;
   if(f.wind){const w=f.wind;w.t+=dt;const s=Math.min(1,w.t/w.time);w.fill.scale.set(s,1,w.lane?1:s);if(!n.wind&&w.t<w.time-.3&&w.t>.35)unwarn(f);else if(w.t>=w.time){drop(w);f.wind=null;landing=true;try{attackLand(f,w)}finally{landing=false}}}
   if(f.charge){const c=f.charge;c.left-=430*dt;if(!c.hit&&Math.hypot(me.u-f.u,me.v-f.v)<34){c.hit=true;hitHero(40,f,380)}if(c.left<=0)f.charge=null}
@@ -476,7 +476,7 @@ function foeTick_(f,dt){
   else if(f.stun>0)f.stun-=dt;
   else if(!f.mad){if((f.hum=(f.hum??rnd(1,4))-dt)<=0){f.hum=rnd(4,8);sfx((f.k.voice||f.id)+'-idle',f)}if(PLAY)roam(f,dt);if(d<(PLAY?PLAY.sight(f,f.prey):5.5)&&(f.prey||!isDown())){f.mad=true;if(!f.boss)sfx((f.k.voice||f.id)+'-notice',f);pop(f.u,f.v,'!','#ff8a7a',true,f.boss?120:80)}}
   else if(f.wind){const w=f.wind;w.t+=dt;const q=Math.min(1,w.t/w.time);if(w.lane){w.fill.scale.set(q,1,1)}else w.fill.scale.set(q,1,q);if(w.t>=w.time){drop(w);f.wind=null;f.act=f.actMax=w.lane?0:PHYS&&f.heavy?(f.boss?1.3:.9):.4;const k=me;me=ME||me;attackLand(f,w);me=k}}
-  else{const look=face(du,dv);if(PHYS){if(f.dir!==look&&f.turn!==look)turnTo(f,look)}else f.dir=look;const reach=f.k.gun?f.k.gun*.8:f.boss?2.1:f.k.elite?f.k.reach+.5:f.k.reach,sp=f.k.sp*(f.slow>0?.45:1)*(f.rage?1.5:1);
+  else{const look=face(du,dv);if(PHYS){if(f.dir!==look&&f.turn!==look)turnTo(f,look)}else f.dir=look;const reach=f.via?.2:f.k.gun?f.k.gun*.8:f.boss?2.1:f.k.elite?f.k.reach+.5:f.k.reach,sp=f.k.sp*(f.slow>0?.45:1)*(f.rage?1.5:1);
     if(d<11&&d>reach-.2){let a=0,b=0;for(const o of foes)if(o!==f&&!o.dead){const q=Math.hypot(f.u-o.u,f.v-o.v),gap=f.k.radius+o.k.radius;if(q<gap&&q>0){const w=2*o.mass/(o.mass+f.mass);a+=(f.u-o.u)/q*w;b+=(f.v-o.v)/q*w}}
         // the punk darts, the loader lumbers, the king limps once he is hurt
         const gait=f.id==='punk'?1+.55*Math.sin(f.t*2.3):f.rage?.55+.75*Math.max(0,Math.sin(f.t*2.1)):1;const m=Math.hypot(du+a,dv+b)||1,s=sp*gait*T*dt*.8;
@@ -537,7 +537,7 @@ function heroLook(dt){const H=look_();if(!H)return;if(!PHYS){H.set(0,0,0,0);retu
 function dress(n){who=n;me.m.visible=false;me.m=look_().m;act=null;phys.tired=0;pose()}
 // ---------- who is in range ----------
 const around=(u,v,r)=>foes.filter(f=>!f.dead&&Math.hypot(f.u-u,f.v-v)-f.k.radius*.6<=(r+.3)*T);
-const nearest=r=>foes.filter(f=>!f.dead&&dist(f,me)<=r).sort((a,b)=>dist(a,me)-dist(b,me))[0];
+const walled=f=>!!(PLAY&&PLAY.wall&&PLAY.wall(f,me)),nearest=r=>foes.filter(f=>!f.dead&&dist(f,me)<=r&&!walled(f)).sort((a,b)=>dist(a,me)-dist(b,me))[0];
 const sweep=(u,v,r)=>{for(const b of barrels)if(!b.gone&&Math.hypot(b.u-u,b.v-v)<=(r+.3)*T)light(b,.35)};
 function look(du,dv){const m=Math.hypot(du,dv)||1;aim.u=du/m;aim.v=dv/m;api.hero.dir=face(aim.u,aim.v)}
 const angle=()=>Math.atan2(aim.v,aim.u);

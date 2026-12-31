@@ -2,35 +2,39 @@
 // (fight.js) and the streets are main.js. Zone data: zones.py. Edit this file directly.
 import{makeLoot}from'./loot.js';
 import{makeNet}from'./net.js';
+import{makePrecinct}from'./precinct.js';
 const $=i=>document.getElementById(i),T=28,clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const store=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem(k)||'null');localStorage.setItem(k,JSON.stringify(v))}catch(e){return null}};
 // the approved zone picture (Dec 30). wx, wy: where it sits on the world map
 const ZONES={uptown:{n:'Uptown',danger:'safe',hard:'No fighting',only:'Shops, crafting, storage',file:'zone_uptown.json',wx:.5,wy:.09},
   home:{n:'Home Block',danger:'carry',hard:'Easiest',only:'Pressed steel',file:'zone_home.json',wx:.25,wy:.33},docks:{n:'Old Docks',danger:'carry',hard:'Easiest',only:'Ship brass',wx:.75,wy:.33},
   alleys:{n:'The Alleys',danger:'carry',hard:'Harder',only:'Live wire',wx:.25,wy:.6},market:{n:'Night Market',danger:'carry',hard:'Harder',only:'Neon gas',wx:.75,wy:.6},
-  tower:{n:'Tower Core',danger:'all',hard:'Hardest',only:'Core alloy',wx:.25,wy:.87},shrine:{n:'Shrine Gardens',danger:'carry',hard:'Hard',only:'Shrine jade',wx:.75,wy:.87}};
-const LINKS=[['uptown','home'],['uptown','docks'],['home','docks'],['home','alleys'],['docks','market'],['alleys','market'],['alleys','tower'],['market','shrine'],['shrine','tower']];
+  tower:{n:'Tower Core',danger:'all',hard:'Hardest',only:'Core alloy',wx:.25,wy:.87},shrine:{n:'Shrine Gardens',danger:'carry',hard:'Hard',only:'Shrine jade',wx:.75,wy:.87},
+  precinct:{n:'Precinct 9',danger:'carry',hard:'Street floor',only:'',file:'zone_precinct.json',inside:'home'}};
+const LINKS=[['home','precinct'],['uptown','home'],['uptown','docks'],['home','docks'],['home','alleys'],['docks','market'],['alleys','market'],['alleys','tower'],['market','shrine'],['shrine','tower']];
 const COLOR={safe:'#59b7ff',carry:'#ffc93c',all:'#ff5a4a'},RULE={safe:'Nobody can fight here',carry:'Go down and you drop what you carry',all:'Go down and you drop everything'};
 // day and night, by the clock, so friends always share the same sky: 26 minutes in all. 8 of full day, a 5 minute sunset, 8 of full night, a 5 minute dawn
 const MIN=60000,DAY=26*MIN;const sky=(now=Date.now())=>{const t=(now+(window.skyShift||0))%DAY/MIN;const ease=x=>x*x*(3-2*x),g=t<8?0:t<13?ease((t-8)/5):t<21?1:1-ease((t-21)/5),night=t>=10.5&&t<23.5;return{night,g,dawn:t>=21,sun:Math.min(1,((t+5)%26)/18),left:(t<8?8:t<13?13:t<21?21:26)-t,name:t>=21?'Dawn':t>=8&&t<13?'Sunset':night?'Night':'Day'}};
 const RING=130,WAIT={mob:60,elite:240,boss:600};
 const maps={},grounds={};let L3=null,net=null;
-const load=id=>maps[id]||(maps[id]=fetch(ZONES[id].file+'?6').then(r=>{if(!r.ok)throw Error(id);return r.json()}).then(m=>{for(const g of m.gates){g.danger=ZONES[g.to].danger;g.label=ZONES[g.to].n;const o=g.out;g.safe=[g.u-(o==='u+'?40:o==='u-'?-40:0),g.v-(o==='v+'?40:o==='v-'?-40:0)]}return m}).catch(e=>{delete maps[id];throw e}));
+const load=id=>maps[id]||(maps[id]=fetch(ZONES[id].file+'?7').then(r=>{if(!r.ok)throw Error(id);return r.json()}).then(m=>{for(const g of m.gates){g.danger=ZONES[g.to].danger;g.label=g.sign||ZONES[g.to].n;const o=g.out;g.safe=[g.u-(o==='u+'?40:o==='u-'?-40:0),g.v-(o==='v+'?40:o==='v-'?-40:0)]}return m}).catch(e=>{delete maps[id];throw e}));
 const warm=id=>{if(!ZONES[id].file||grounds[id])return;grounds[id]=1;load(id).then(m=>{const i=new Image;i.src=m.ground_file}).catch(()=>{grounds[id]=0})};
 
 const saved=store('nrplay1'),S=saved&&ZONES[saved.zone]?.file?saved:{zone:'uptown',fresh:1},dead=store('nrplay1dead')||{};
+let P9=null;const inn=()=>!!Z&&!!Z.inside;
 let F=null,Z=null,zid=S.zone,shield=0,since=9,killer='',camps=[],near=null,marker=S.marker||(S.fresh?{zone:'uptown',u:220,v:716}:null),view=null,clock=0,told=0,toldNo=0,mini=null,saveT=2,crossing=false,downT=-1,retry=0,opening=false;
 const P=window.NRPLAY={busy:false,
   first(){return{map:load(zid),get at(){return S.u!==undefined?[S.u,S.v]:zid==='uptown'?[220,120]:maps.last?.start||[850,110]}}},
   weapon:()=>L3?L3.weapon():'pipe',killed:(f,k,l)=>L3.killed(f,k,l),absorb:n=>L3.absorb(n),
   calm:()=>!!Z&&Z.danger==='safe',
-  inRing:(u,v)=>!!Z&&Z.gates.some(g=>g.open&&Math.hypot(u-g.safe[0],v-g.safe[1])<RING),
+  inRing:(u,v)=>!!Z&&Z.gates.some(g=>g.open&&Math.hypot(u-g.safe[0],v-g.safe[1])<(g.ring||RING)),
   peace(){return P.calm()||P.inRing(F.me.u,F.me.v)},
   safe(){return P.busy||shield>0||P.peace()},
   no(){if(clock-toldNo>1.6){toldNo=clock;F.say(P.calm()?'No fighting in Uptown':'Safe ground. Step out to fight','#8ff0b0')}},
   // how far away an enemy notices him, in tiles. Drones leave you alone until you hit them
-  sight:(f,p)=>(p?p.safe:P.safe())||f.k.calm||f.back?0:f.boss||f.k.tier===2?4.6:5.5,
-  asleep:f=>F.dist(f,F.me)>19&&(f.far||!net||!net.here().some(p=>F.dist(f,p)<19)),
+  route:(f,t)=>inn()?P9.route(f,t):null,wall:(a,b)=>inn()&&P9.wall(a,b),
+  sight:(f,p)=>(p?p.safe:P.safe())||f.k.calm||f.back?0:inn()&&P9.alarm()?13:inn()&&P9.wall(f,p||F.me)?0:f.boss||f.k.tier===2?4.6:5.5,
+  asleep:f=>!inn()&&F.dist(f,F.me)>19&&(f.far||!net||!net.here().some(p=>F.dist(f,p)<19)),
   // the closest one it may go for. A friend counts when he is standing and not on safe ground. Null means the player himself
   prey(f,hero){const L=net?net.here():[];if(!L.length)return null;let best=P.safe()||F.isDown()?1e9:F.dist(f,hero)*(f.prey?1:.8),who=null;for(const p of L){p.safe=!!p.s[13];if(p.safe||p.s[12]<=0)continue;const q=F.dist(f,p)*(f.prey===p?.8:1);if(q<best){best=q;who=p}}return who},
   quiet:()=>(P.safe()||F.isDown())&&!(net&&net.here().some(p=>!p.s[13]&&p.s[12]>0)),
@@ -41,25 +45,25 @@ const P=window.NRPLAY={busy:false,
   // past the barrier of a closed gate there is nothing to stand on
   shut:(u,v)=>!!Z&&Z.gates.some(g=>{if(g.open)return false;const a=g.out[0]==='v'?[u-g.u,v-g.v]:[v-g.v,u-g.u],o=g.out[1]==='+'?a[1]:-a[1];return Math.abs(a[0])<g.w/2+30&&o>-52}),
   // ---------- each moment ----------
-  tick(dt){clock+=dt;skies(dt);if(!Z||P.busy)return;shield-=dt;since+=dt;const{me}=F;L3.tick(dt,F.isDown());if(net&&F.held()){const h=F.held();net.tick(dt,{s:[...h.map(x=>Math.round(x*10)/10),Math.round(F.hp()),P.safe()?1:0,F.rarity()],w:F.wk()})}
+  tick(dt){clock+=dt;skies(dt);if(!Z||P.busy)return;shield-=dt;since+=dt;const{me}=F;L3.tick(dt,F.isDown());P9.tick(dt);if(net&&F.held()){const h=F.held();net.tick(dt,{s:[...h.map(x=>Math.round(x*10)/10),Math.round(F.hp()),P.safe()?1:0,F.rarity()],w:F.wk()})}
     if(!F.isDown()&&F.hp()<200){if(P.calm())F.setHp(Math.min(200,F.hp()+45*dt));else if(since>(L3.fed()?3:6))F.setHp(Math.min(200,F.hp()+(L3.fed()?14:7)*dt))}
     if(downT>=0&&(downT+=dt)>1.4&&$('fell').style.display!=='flex'){$('fellby').textContent='Knocked out by '+killer;$('fellat').textContent=Z.name;$('fell').style.display='flex'}
     for(const c of camps){const f=c.f;
-      if(f){if(f.gone)c.f=null;else if(f.dead&&!c.due){const k=f.k,kind=f.boss||k.tier===2?'boss':k.elite?'elite':'mob';c.due=Date.now()+WAIT[kind]*1000;(dead[zid]||(dead[zid]={}))[c.i]=c.due;store('nrplay1dead',dead)}
+      if(f){if(f.gone)c.f=null;else if(f.dead&&!c.due){const k=f.k,kind=f.boss||k.tier===2?'boss':k.elite?'elite':'mob';c.due=inn()?P9.NEVER:Date.now()+WAIT[kind]*1000;(dead[zid]||(dead[zid]={}))[c.i]=c.due;store('nrplay1dead',dead)}
         else if(!f.dead&&f.far){}
         else if(!f.dead&&(f.o.visible||net)){const h=Math.hypot(f.u-f.hm[0],f.v-f.hm[1])/T;
           // friends join in
-          if(f.mad&&!c.was)for(const o of camps)if(o.f&&o.f!==f&&!o.f.mad&&!o.f.dead&&!o.f.k.calm===!f.k.calm&&o.f.o.visible&&F.dist(o.f,f)<4)o.f.mad=true;c.was=f.mad;
+          if(f.mad&&!c.was)for(const o of camps)if(o.f&&o.f!==f&&!o.f.mad&&!o.f.dead&&!o.f.k.calm===!f.k.calm&&o.f.o.visible&&F.dist(o.f,f)<4&&!P.wall(o.f,f))o.f.mad=true;c.was=f.mad;
           // too far from home, or he is on safe ground: they give up and walk back
           if(f.mad&&(h>(f.boss||f.k.tier===2?13:17)||P.quiet()&&(c.bored=(c.bored||0)+dt)>1.2)){F.calmDown(f);c.was=false;c.bored=0}else if(!P.quiet())c.bored=0;
           if(!f.mad&&f.hp<f.max)f.hp=Math.min(f.max,f.hp+f.max*.12*dt);
-          for(const g of Z.gates){const x=f.u-g.safe[0],y=f.v-g.safe[1],q=Math.hypot(x,y);if(g.open&&q<RING+6&&q>.1){const s=(RING+6-q)*.5,u=f.u+x/q*s,v=f.v+y/q*s;if(F.free(u,v)){f.u=u;f.v=v}}}}}
+          for(const g of Z.gates){const x=f.u-g.safe[0],y=f.v-g.safe[1],q=Math.hypot(x,y),W=(g.ring||RING)+6;if(g.open&&q<W&&q>.1){const s=(W-q)*.5,u=f.u+x/q*s,v=f.v+y/q*s;if(F.free(u,v)){f.u=u;f.v=v}}}}}
       else if((!net||net.runs())&&c.due&&Date.now()>c.due&&(!c.late||wasNight)&&Math.hypot(me.u-c.u,me.v-c.v)>15*T)wakeUp(c)}
     // gates
     let g=null,best=170;for(const x of Z.gates){const q=Math.hypot(me.u-x.u,me.v-x.v);if(q<best){best=q;g=x}if(q<420&&x.open)warm(x.to)}
     if(g!==near){near=g;gateCard()}
     if(g&&g.open&&!F.isDown()&&atGate(g))cross(g);
-    if(marker&&marker.zone===zid&&Math.hypot(me.u-marker.u,me.v-marker.v)<34){marker=null}
+    if(downT<0&&marker&&marker.zone===zid&&Math.hypot(me.u-marker.u,me.v-marker.v)<34){marker=null}
     if((saveT-=dt)<=0){saveT=2;save()}},
   // ---------- drawn over the picture: his direction to a marker, and the mini map ----------
   frame(og,at,d){smooth();if(!Z||P.busy)return;const{me}=F;
@@ -68,9 +72,10 @@ const P=window.NRPLAY={busy:false,
     for(const s of Z.spots||[])if(s.who&&F.dist(s,me)<9){const[x,y]=at(s.pu??s.u,s.pv??s.v,80),r=s.id&&L3.folk.ready(s.id);og.save();og.font=`700 ${12*d}px system-ui,sans-serif`;og.textAlign='center';og.lineWidth=4*d;og.strokeStyle='#0b090e';og.strokeText(s.who,x,y);og.fillStyle=r?'#8ff0b0':'#ffe08a';og.fillText(s.who,x,y);og.restore()}
     {const B=L3.work.target;if(B&&B.o.visible){const[x,y]=at(B.u,B.v,B.tall*B.s+20);og.save();og.font=`700 ${13*d}px system-ui,sans-serif`;og.textAlign='center';og.lineWidth=4*d;og.strokeStyle='#0b090e';og.strokeText(B.name,x,y);og.fillStyle='#ff9a6a';og.fillText(B.name,x,y);og.restore()}}
     $('hpfill').style.width=Math.max(0,F.hp()/2)+'%';$('hpn').textContent=Math.ceil(F.hp())+' / 200';drawMini()},
-  async ready(f){F=f;Z=f.api.M;net=makeNet({F:()=>F,zone:()=>zid,zoneName:z=>ZONES[z]?.n||'another area',say:t=>{F.say(t,'#59ffb0')},changed(){pal();if(!Z||P.busy)return;if(net.runs())for(const c of camps)if(!c.f&&!c.due&&(!c.late||wasNight))wakeUp(c)}});window.playNet=net;
-    L3=makeLoot({dark:()=>sky().night&&Z.danger!=='safe',net,store,F:()=>F,me:()=>F.me,zone:()=>zid,map:()=>Z,clock:()=>clock,setMarker:m=>{marker=m}});window.playDbg={F,P,get Z(){return Z},get zid(){return zid},cross,get camps(){return camps},go:(u,v)=>{F.api.hero.x=u-v;F.api.hero.y=(u+v)/2;F.me.u=u;F.me.v=v},travel:goTo,L:L3,get marker(){return marker},set marker(m){marker=m},dead,shield:n=>{shield=n}};
-    if(S.who)f.dress(S.who);if(S.hp)f.setHp(S.hp);await settle();L3.enter();setTimeout(()=>L3.arm(),60);if(store('nrplay1look'))setTimeout(()=>setLit(true),700);shield=4;$('hud').style.display='block';{const r=new URLSearchParams(location.search).get('with');if(/^[a-z0-9]{8,16}$/.test(r||'')){net.open(r);F.say('Joining your friend','#59ffb0')}}}};
+  async ready(f){F=f;Z=f.api.M;net=makeNet({F:()=>F,zone:()=>zid,zoneName:z=>ZONES[z]?.n||'another area',say:t=>{F.say(t,'#59ffb0')},changed(){pal();if(!Z||P.busy)return;if(net.runs())for(const c of camps)if(!c.f&&!c.due&&(!c.late||wasNight))wakeUp(c)},extra:(p,h)=>P9.merge(p,h)});window.playNet=net;
+    P9=makePrecinct({F:()=>F,me:()=>F.me,net,store,zone:()=>zid,map:()=>Z,say:(t,c)=>F.say(t,c),L:()=>({redraw(){mini=null},again(){L3.leave();P9.enter();L3.enter()}})});
+    L3=makeLoot({extra:r=>P9.spots(r),dark:()=>sky().night&&Z.danger!=='safe',net,store,F:()=>F,me:()=>F.me,zone:()=>zid,map:()=>Z,clock:()=>clock,setMarker:m=>{marker=m}});window.playDbg={F,P,get Z(){return Z},get zid(){return zid},cross,get camps(){return camps},go:(u,v)=>{F.api.hero.x=u-v;F.api.hero.y=(u+v)/2;F.me.u=u;F.me.v=v},travel:goTo,L:L3,get marker(){return marker},set marker(m){marker=m},dead,P9,shield:n=>{shield=n}};
+    if(S.who)f.dress(S.who);if(S.hp)f.setHp(S.hp);await settle();P9.enter();L3.enter();setTimeout(()=>L3.arm(),60);if(store('nrplay1look'))setTimeout(()=>setLit(true),700);shield=4;$('hud').style.display='block';{const r=new URLSearchParams(location.search).get('with');if(/^[a-z0-9]{8,16}$/.test(r||'')){net.open(r);F.say('Joining your friend','#59ffb0')}}}};
 
 // if the phone can't keep up for six seconds, effects go down one step by themselves (two taps of the quality button)
 let slowT=0,slowN=0,slowLast=0;
@@ -81,15 +86,15 @@ addEventListener('pagehide',save);document.addEventListener('visibilitychange',(
 // ---------- the sky ----------
 // after dark the patrols double and more Strays come out. They arrive and leave out of his sight
 const NIGHT=['riot','stray','runner'];let wasNight=true,skyT=0,skyIn=0;
-const beside=(u,v)=>{for(let r=48;r<130;r+=14)for(let k=0;k<8;k++){const a=k*.785+u,x=u+Math.cos(a)*r,y=v+Math.sin(a)*r;if(F.free(x,y)&&!Z.gates.some(g=>Math.hypot(x-g.safe[0],y-g.safe[1])<RING+30))return[Math.round(x),Math.round(y)]}return[u,v]};
-function skies(dt){if(!F||(skyT-=dt)>0)return;skyT=.25;const s=sky();F.api.setGloom(s.g,s.dawn,s.sun);if(!Z||P.busy)return;const m=Math.max(1,Math.ceil(s.left));$('zsky').textContent=(s.night?'☾ ':'☀ ')+s.name+' · '+m+' min';$('zsky').style.color=s.night?'#b9b8ff':'#ffd98a';
+const beside=(u,v)=>{for(let r=48;r<130;r+=14)for(let k=0;k<8;k++){const a=k*.785+u,x=u+Math.cos(a)*r,y=v+Math.sin(a)*r;if(F.free(x,y)&&!Z.gates.some(g=>Math.hypot(x-g.safe[0],y-g.safe[1])<(g.ring||RING)+30))return[Math.round(x),Math.round(y)]}return[u,v]};
+function skies(dt){if(!F||(skyT-=dt)>0)return;skyT=.25;const s=sky();if(inn()){F.api.setGloom(1,false,.5);const[t,c]=P9.status();$('zsky').textContent=t;$('zsky').style.color=c;wasNight=s.night;return}F.api.setGloom(s.g,s.dawn,s.sun);if(!Z||P.busy)return;const m=Math.max(1,Math.ceil(s.left));$('zsky').textContent=(s.night?'☾ ':'☀ ')+s.name+' · '+m+' min';$('zsky').style.color=s.night?'#b9b8ff':'#ffd98a';
   if(s.night!==wasNight&&++skyIn>1){skyIn=0;wasNight=s.night;if(Z.danger!=='safe')F.say(s.night?'Night falls. Patrols double, and so does the pay':'The sun is up. The night crowd leaves',s.night?'#b9b8ff':'#ffd98a')}
   if(!net||net.runs())for(const c of camps)if(c.late){const far=Math.hypot(F.me.u-c.u,F.me.v-c.v)>16*T&&!(net&&net.here().some(p=>Math.hypot(p.u-c.u,p.v-c.v)<16*T));if(wasNight&&!c.f&&!c.due&&far)wakeUp(c);else if(!wasNight&&c.f&&!c.f.dead&&!c.f.mad&&far){F.removeFoe(c.f);c.f=null}}}
 
 // ---------- who lives here ----------
 function wakeUp(c){c.due=0;if(dead[zid])delete dead[zid][c.i];store('nrplay1dead',dead);c.was=false;c.bored=0;c.f=F.camp(c.id,c.u,c.v);c.f.nid='c'+c.i}
-async function settle(){camps=[];for(const id of new Set(Z.camps.map(c=>c[0])))await F.sheet(id);const D=dead[zid]||{};const S=sky();wasNight=S.night;const L=[...Z.camps.map(c=>[...c,false]),...Z.camps.filter(c=>NIGHT.includes(c[0])).map(([id,u,v])=>[id,...beside(u,v),true])];
-  L.forEach(([id,u,v,late],i)=>{const c={id,u,v,i,late,due:0,f:null};if(D[i]>Date.now())c.due=D[i];else if((!net||net.runs())&&(!late||wasNight))wakeUp(c);camps.push(c)});mini=null;near=null;gateCard();title()}
+async function settle(){camps=[];for(const id of new Set(Z.camps.map(c=>c[0])))await F.sheet(id);const D=dead[zid]||{};const S=sky();wasNight=S.night;const L=[...Z.camps.map(c=>[...c,false]),...Z.camps.filter(c=>!inn()&&NIGHT.includes(c[0])).map(([id,u,v])=>[id,...beside(u,v),true])];
+  L.forEach(([id,u,v,late],i)=>{const c={id,u,v,i,late,due:0,f:null};if(inn()&&P9.skip(i))c.due=P9.NEVER;else if(D[i]>Date.now())c.due=D[i];else if((!net||net.runs())&&(!late||wasNight))wakeUp(c);camps.push(c)});mini=null;near=null;gateCard();title()}
 function title(){const z=ZONES[zid];$('zname').textContent=z.n;$('zrule').textContent=z.hard;$('zrule').style.color=COLOR[z.danger];$('mini').style.borderColor=COLOR[z.danger]}
 
 // ---------- crossing ----------
@@ -97,8 +102,8 @@ const pause=ms=>new Promise(r=>setTimeout(r,ms)),fade=on=>{$('fade').style.opaci
 // everything a zone needs, fetched while he can still walk about. Gives up after 12 seconds
 const fetchZone=id=>Promise.race([(async()=>{const m=await load(id);await F.api.prepare(m);for(const c of new Set(m.camps.map(c=>c[0])))await F.sheet(c);return m})(),pause(12000).then(()=>{throw Error('slow signal')})]);
 // moves him. The zone is already here, so nothing can fail half way
-async function enter(map,id,u,v,first){P.busy=true;F.halt();$('fadet').textContent=ZONES[id].n;fade(1);await pause(240);L3.leave();for(const f of[...F.foes])F.removeFoe(f);camps=[];const a=F.api;await a.travel(map);
-  a.M=Z=map;zid=id;net&&net.moved();if(u===undefined)[u,v]=map.start;a.hero.x=u-v;a.hero.y=(u+v)/2;F.me.u=u;F.me.v=v;F.walls(map);if(first)first();await settle();L3.enter();shield=4;await pause(120);P.busy=false;fade(0);save()}
+async function enter(map,id,u,v,first){P.busy=true;F.halt();$('fadet').textContent=ZONES[id].n;fade(1);await pause(240);L3.leave();for(const f of[...F.foes])F.removeFoe(f);camps=[];const a=F.api;P9.leave();await a.travel(map);
+  a.M=Z=map;zid=id;net&&net.moved();if(u===undefined)[u,v]=map.start;a.hero.x=u-v;a.hero.y=(u+v)/2;F.me.u=u;F.me.v=v;F.walls(map);if(first)first();if(id==='precinct'&&P9.begin()){delete dead.precinct;store('nrplay1dead',dead);delete L3.D.spots.precinct;L3.save()}await settle();P9.enter();L3.enter();shield=4;await pause(120);P.busy=false;fade(0);save()}
 async function goTo(id,u,v,first){if(crossing)return false;crossing=true;try{await enter(await fetchZone(id),id,u,v,first);return true}catch(e){console.warn('zone not loaded',id,e);P.busy=false;fade(0);return false}finally{crossing=false}}
 const atGate=g=>{const o=g.out,m=F.me,a=o[0]==='v'?m.v-g.v:m.u-g.u,b=o[0]==='v'?m.u-g.u:m.v-g.v;return(o[1]==='+'?a>-24:a<24)&&Math.abs(b)<g.w/2+6};
 async function cross(g){const t=ZONES[g.to];if(!t.file||crossing||clock<retry)return;crossing=true;opening=true;const from=zid,slow=setTimeout(gateCard,350);
@@ -156,14 +161,14 @@ function zoneMap(){if(view!=='zone')return;if(!mini)mini=chart();const c=$('maps
   meIcon(q,...at(F.me.u,F.me.v),k*1.3);
   for(const l of Z.labels||[])text(l.n,...at(l.u,l.v),'#e9e2d6');
   for(const s of Z.spots||[]){const[x,y]=at(s.u,s.v);icon(q,'spot',x,y,k);text(s.n,x,y+18*d,'#8ff0b0')}
-  for(const g of Z.gates){const[x,y]=at(g.u,g.v);gateIcon(q,g,x,y,k*1.2);const up=y>W*.6;text(ZONES[g.to].n,x,y+(up?-12:22)*d,g.open?COLOR[g.danger]:'#b9b1cc');if(!g.open)text('not open yet',x,y+(up?-26:36)*d,'#b9b1cc',10)}
+  for(const g of Z.gates){const[x,y]=at(g.u,g.v);gateIcon(q,g,x,y,k*1.2);const up=y>W*.6;text(g.label,x,y+(up?-12:22)*d,g.open?COLOR[g.danger]:'#b9b1cc');if(!g.open)text('not open yet',x,y+(up?-26:36)*d,'#b9b1cc',10)}
   for(const c of camps)if(isBoss(c)){const up=c.f&&!c.f.dead,[x,y]=at(up?c.f.u:c.u,up?c.f.v:c.v);icon(q,up?'boss':'bossdown',x,y,k*1.2);const left=Math.max(0,c.due-Date.now())/1000;text(BOSS[c.id]||c.id,x,y+20*d,up?'#ff9a8a':'#b9b1cc');if(!up)text('back in '+(left>60?Math.ceil(left/60)+' min':Math.ceil(left)+' s'),x,y+33*d,'#b9b1cc',10)}
   if(marker&&marker.zone===zid){const[x,y]=at(marker.u,marker.v);icon(q,'marker',x,y,k*1.5)}
 }
 $('maps').addEventListener('pointerdown',e=>{e.preventDefault();const r=e.target.getBoundingClientRect(),[u,v]=spot(e.clientX-r.left,e.clientY-r.top),L=Z.limit;if(marker&&marker.zone===zid&&Math.hypot(u-marker.u,v-marker.v)<70)marker=null;else if(u>L.u0&&u<L.u1&&v>L.v0&&v<L.v1)marker={zone:zid,u,v};save();zoneMap()});
 function worldMap(){const wide=innerWidth>innerHeight,w=Math.min(innerWidth-24,wide?820:560),h=wide?Math.min(innerHeight-160,360):Math.min(innerHeight-170,640),W=$('world'),X=z=>(wide?.02+z.wy*.96:z.wx)*w,Y=z=>(wide?z.wx:z.wy)*h;W.style.width=w+'px';W.style.height=h+'px';W.textContent='';const s=document.createElementNS('http://www.w3.org/2000/svg','svg');s.setAttribute('width',w);s.setAttribute('height',h);
-  for(const[a,b]of LINKS){for(const[c,n]of[['#0b090e',10],['#8d86a0',4]]){const l=document.createElementNS('http://www.w3.org/2000/svg','line');for(const[k,x]of Object.entries({x1:X(ZONES[a]),y1:Y(ZONES[a]),x2:X(ZONES[b]),y2:Y(ZONES[b]),stroke:c,'stroke-width':n}))l.setAttribute(k,x);s.appendChild(l)}}W.appendChild(s);
-  for(const id in ZONES){const z=ZONES[id],b=document.createElement('button');b.className='wz';b.style.left=X(z)+'px';b.style.top=Y(z)+'px';b.style.width=w*(wide?.2:.42)+'px';b.style.borderColor=z.file?COLOR[z.danger]:'#6a6674';if(id===zid)b.classList.add('here');const add=(t,c)=>{const e=document.createElement('span');e.textContent=t;if(c)e.style.color=c;b.appendChild(e)};add(z.n+(id===zid?' (you)':''));add(z.file?z.hard:'Not open yet',z.file?COLOR[z.danger]:'#b9b1cc');add(id==='uptown'?z.only:'Only here: '+z.only,'#d8d2e6');
+  const hereId=ZONES[zid].inside||zid;for(const[a,b]of LINKS){if(ZONES[a].inside||ZONES[b].inside)continue;for(const[c,n]of[['#0b090e',10],['#8d86a0',4]]){const l=document.createElementNS('http://www.w3.org/2000/svg','line');for(const[k,x]of Object.entries({x1:X(ZONES[a]),y1:Y(ZONES[a]),x2:X(ZONES[b]),y2:Y(ZONES[b]),stroke:c,'stroke-width':n}))l.setAttribute(k,x);s.appendChild(l)}}W.appendChild(s);
+  for(const id in ZONES){if(ZONES[id].inside)continue;const z=ZONES[id],b=document.createElement('button');b.className='wz';b.style.left=X(z)+'px';b.style.top=Y(z)+'px';b.style.width=w*(wide?.2:.42)+'px';b.style.borderColor=z.file?COLOR[z.danger]:'#6a6674';if(id===hereId)b.classList.add('here');const add=(t,c)=>{const e=document.createElement('span');e.textContent=t;if(c)e.style.color=c;b.appendChild(e)};add(z.n+(id===hereId?' (you)':''));add(z.file?z.hard:'Not open yet',z.file?COLOR[z.danger]:'#b9b1cc');add(id==='uptown'?z.only:'Only here: '+z.only,'#d8d2e6');
     b.onclick=async()=>{if(!z.file){$('maph').textContent=z.n+' is not open yet.';return}if(id===zid)return;const m=await load(id);marker={zone:id,u:m.start[0],v:m.start[1]};save();$('maph').textContent='Marker set. Follow the blue arrow to '+z.n+'.'};W.appendChild(b)}}
 $('mini').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(!Z||P.busy)return;openMap(view==='zone'?'world':view==='world'?null:'zone')});
 $('mapw').onclick=()=>openMap(view==='zone'?'world':'zone');$('mapx').onclick=()=>openMap(null);addEventListener('resize',()=>view&&openMap(view));setInterval(()=>view==='zone'&&zoneMap(),1000);

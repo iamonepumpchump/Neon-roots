@@ -151,8 +151,8 @@ const keys={};let st=null;const hero={x:0,y:0,dir:0,st:0,t:0},uv=(x,y)=>[y+x/2,y
 const SQ=64;let solid=null;
 function solids(){solid=new Map;const put=(a,b,c,d)=>{for(let i=Math.floor(a/SQ);i<=Math.floor(c/SQ);i++)for(let j=Math.floor(b/SQ);j<=Math.floor(d/SQ);j++){const k=i*4096+j;(solid.get(k)||solid.set(k,[]).get(k)).push([a,b,c,d])}};
   for(const b of M.buildings)put(b.u0-9,b.v0-9,b.u1+9,b.v1+9);for(const l of M.lamps)put(l[0]-8,l[1]-8,l[0]+8,l[1]+8);for(const p of M.props)put(p.u-p.r-5,p.v-p.r-5,p.u+p.r+5,p.v+p.r+5);for(const{box:b}of M.cars)put(b[0]-5,b[1]-5,b[2]+5,b[3]+5);
-  for(const p of M.sprites||[])put(p.u-p.r-5,p.v-p.r-5,p.u+p.r+5,p.v+p.r+5);for(const g of M.gates||[])for(const[a,b,c,d]of g.solid||[])put(a-5,b-5,c+5,d+5)}
-function blocked(x,y){const[u,v]=uv(x,y),L=M.limit;if(u<L.u0||u>L.u1||v<L.v0||v>L.v1)return true;
+  for(const p of M.sprites||[])put(p.u-p.r-5,p.v-p.r-5,p.u+p.r+5,p.v+p.r+5);for(const[a,b,c,d]of M.low||[])put(a-5,b-5,c+5,d+5);for(const g of M.gates||[])for(const[a,b,c,d]of g.solid||[])put(a-5,b-5,c+5,d+5)}
+function blocked(x,y){const[u,v]=uv(x,y),L=M.limit;if(u<L.u0||u>L.u1||v<L.v0||v>L.v1)return true;if(M.shut)for(const b of M.shut)if(u>b[0]&&u<b[2]&&v>b[1]&&v<b[3])return true;
   if(solid){const l=solid.get(Math.floor(u/SQ)*4096+Math.floor(v/SQ));if(l)for(const b of l)if(u>b[0]&&u<b[2]&&v>b[1]&&v<b[3])return true;return false}
   return M.buildings.some(b=>u>b.u0-9&&u<b.u1+9&&v>b.v0-9&&v<b.v1+9)||M.lamps.some(l=>Math.abs(u-l[0])<8&&Math.abs(v-l[1])<8)||M.props.some(p=>Math.abs(u-p.u)<p.r+5&&Math.abs(v-p.v)<p.r+5)||M.cars.some(({box:b})=>u>b[0]-5&&u<b[2]+5&&v>b[1]-5&&v<b[3]+5)}
 function step(dt){let x=0,y=0,m=0;if(st){x=st.dx;y=st.dy;m=Math.hypot(x,y)}
@@ -201,21 +201,25 @@ function tick(now){let dt=Math.min(.05,(now-last)/1000||0);const real=dt;last=no
     HOLE.value.x=hx;HOLE.value.y=hy-24;HOLE.value.z+=((hid?128:90)-HOLE.value.z)*Math.min(1,real*6)}
   else for(const k of blocks){const b=k.b,hx=u-v,hy=(u+v)/2,x0=b.u0-b.v1,x1=b.u1-b.v0,y0=(b.u0+b.v0)/2-k.h/HK,y1=(b.u1+b.v1)/2,cover=u<b.u1&&v<b.v1&&hx>x0-8&&hx<x1+8&&hy>y0+4&&hy-60<y1,want=cover?.28:1;
     if(Math.abs(k.fade-want)>.005){k.fade+=(want-k.fade)*.18;const clear=k.fade<.98;for(const m of k.mats){if(m.transparent!==clear){m.transparent=clear;m.depthWrite=!clear;m.needsUpdate=true}m.opacity=clear?k.fade:1}}}
-  if(SOLID)reflect(renderer,scene,cam,vw,vh,EXT.low?0:EXT.lamps<14?1:2,sharp?K:1);
+  if(SOLID)reflect(renderer,scene,cam,vw,vh,EXT.low||M.inside?0:EXT.lamps<14?1:2,sharp?K:1);
   if(EXT?!EXT.low:fx)effects.render(scene,cam,EXT?gloom:night?1:0);else{renderer.setRenderTarget(null);renderer.render(scene,cam)}if(EXT)EXT.draw(cam);fps+=((dt?1/dt:60)-fps)*.05;requestAnimationFrame(tick)}
 
 // containers and booths, drawn in code
 const CORR={};function corr(c){const k=c.join();if(CORR[k])return CORR[k];const o=canvas(64,27),q=o.getContext('2d'),r=(f,x,w)=>{q.fillStyle=`rgb(${c.map(z=>Math.min(255,z*f|0))})`;q.fillRect(x,0,w,27)};for(let x=0;x<64;x+=4){r(1,x,2);r(.72,x+2,1);r(.86,x+3,1)}q.fillStyle='#0b090e';q.fillRect(0,0,64,1);q.fillRect(0,26,64,1);q.fillRect(0,0,1,27);q.fillRect(63,0,1,27);
   for(let i=0;i<14;i++){q.fillStyle='#5a3a26aa';q.fillRect(Math.random()*62|0,18+Math.random()*7|0,1+Math.random()*3|0,1+Math.random()*3|0)}const t=tex(o);t.wrapS=t.wrapT=THREE.RepeatWrapping;return CORR[k]=t}
+// the walls inside Precinct 9: dirty concrete panels, a dark blue band and a thin painted line
+function panel(h){const k='p9'+h;if(CORR[k])return CORR[k];const o=canvas(64,h),q=o.getContext('2d'),r=(c,x,y,w,d)=>{q.fillStyle=c;q.fillRect(x,y,w,d)};r('#77798a',0,0,64,h);r('#9a9cae',0,0,64,2);const b=Math.min(26,h*.55|0);r('#333f5c',0,h-b,64,b);r('#4a7cb0',0,h-b-2,64,2);r('#20202a',0,h-3,64,3);for(const x of[0,32])r('#4b4c5b',x,2,1,h-5);
+  for(let i=0;i<h*.7;i++)r(['#5d5f6f','#686a7b','#8a8c9e','#2a334a'][i%4],Math.random()*63|0,3+Math.random()*(h-8)|0,1+Math.random()*3|0,1);if(h>60){r('#262733',10,12,44,22);r('#3f5f7c',12,14,40,18);r('#6f9fbe',14,15,9,16);r('#262733',31,14,2,18)}
+  const t=tex(o);t.wrapS=THREE.RepeatWrapping;return CORR[k]=t}
 function crate(b){const w=b.u1-b.u0,d=b.v1-b.v0,h=b.h*HK,n=Math.round(b.h/54)||1,mats=[],mk=o=>{const m=new THREE.MeshLambertMaterial(o);mats.push(m);return m};
-  const side=L=>{if(!b.cor)return mk({color:`rgb(${b.c})`});const t=corr(b.c).clone();t.repeat.set(Math.max(.5,L/130),n);t.needsUpdate=true;return mk({map:t})},top=mk({color:`rgb(${b.c.map(z=>z*.62+18|0)})`}),e=side(d),s=side(w);
+  const side=L=>{if(b.skin){const t=panel(b.h).clone();t.repeat.set(Math.max(.2,L/64),1);t.needsUpdate=true;return mk({map:t})}if(!b.cor)return mk({color:`rgb(${b.c})`});const t=corr(b.c).clone();t.repeat.set(Math.max(.5,L/130),n);t.needsUpdate=true;return mk({map:t})},top=mk({color:b.skin?'#8b90a6':`rgb(${b.c.map(z=>z*.62+18|0)})`}),e=side(d),s=side(w);
   mesh(BOXG,[e,e,top,top,s,s],(b.u0+b.u1)/2,h/2,(b.v0+b.v1)/2).scale.set(w,h,d);
   if(b.lit){const g=new THREE.MeshBasicMaterial({color:b.hot?'#ff9a3a':'#9fe0ff'});mats.push(g);mesh(BOXG,g,(b.u0+b.u1)/2,h*.62,b.v1+.6,0).scale.set(w*.6,h*.26,1);mesh(BOXG,g,b.u1+.6,h*.62,(b.v0+b.v1)/2,0).scale.set(1,h*.26,d*.6);spots.push([b.u1+18,h*.7,b.v1+18,new THREE.Color(b.hot?'#ff9a4a':'#8fc8ff'),9000])}
   block(b,h,mats)}
 // A GATE: two posts, a beam and its name in lights. A closed one has a barrier across the road
 const DANGER={safe:'#59b7ff',carry:'#ffc93c',all:'#ff5a4a'};
 function sign(text,color){const o=canvas(128,24),q=o.getContext('2d');q.fillStyle='#0b090e';q.fillRect(0,0,128,24);q.fillStyle='#1d1a26';q.fillRect(2,2,124,20);q.font='bold 13px system-ui,sans-serif';q.textAlign='center';q.textBaseline='middle';q.fillStyle=color;q.fillText(text.toUpperCase(),64,13,116);const t=tex(o);t.magFilter=THREE.LinearFilter;return t}
-function gate(g){const along=g.out[0]==='v',inn=g.out[1]==='+'?-1:1,at=(along?g.v:g.u)+inn*34,mid=along?g.u:g.v,half=g.w/2+8,col=g.open?DANGER[g.danger]||'#8ff0b0':'#8d86a0',H=92,box=(m,a,h,b,x,y,z,s)=>mesh(BOXG,m,...(along?[x,y,z]:[z,y,x]),s).scale.set(...(along?[a,h,b]:[b,h,a]));
+function gate(g){const along=g.out[0]==='v',inn=g.out[1]==='+'?-1:1,at=(along?g.v:g.u)+inn*34,mid=along?g.u:g.v,half=g.w/2+8,col=g.open?DANGER[g.danger]||'#8ff0b0':'#8d86a0',H=g.h||92,box=(m,a,h,b,x,y,z,s)=>mesh(BOXG,m,...(along?[x,y,z]:[z,y,x]),s).scale.set(...(along?[a,h,b]:[b,h,a]));
   g.solid=[];for(const k of[-1,1]){const p=mid+k*half;box(DARK,12,H,12,p,H/2,at);box(STEEL,16,8,16,p,4,at);box(new THREE.MeshBasicMaterial({color:col}),2.5,H*.6,2.5,p-k*7,H*.5,at+7,0);g.solid.push(along?[p-6,at-6,p+6,at+6]:[at-6,p-6,at+6,p+6])}
   box(DARK,half*2+12,16,14,mid,H,at);const S=new THREE.MeshBasicMaterial({map:sign(g.label||g.to,col)}),face=mesh(new THREE.PlaneGeometry(Math.min(g.w+4,112),21),S,0,0,0,0);if(along)face.position.set(mid,H+1,at+7.6);else{face.position.set(at+7.6,H+1,mid);face.rotation.y=Math.PI/2}
   spots.push([...(along?[mid,54,at+26]:[at+26,54,mid]),new THREE.Color(col),15000,1]);
@@ -227,7 +231,7 @@ function sprite(p){const i=FILES[p.file],o=stand(i,i.width,i.height,p.foot<0?i.h
 async function prepare(map){if(map.ground_file&&!map.pic)map.pic=await picture(map.ground_file);if(map.gates)await Promise.all([...new Set((map.sprites||[]).map(p=>p.file).concat('s_barrier.png'))].map(file));return map}
 async function build(map){await prepare(map);M=map;world=new THREE.Group;root=world;if(M.pic){IMG.ground=M.pic;delete M.pic}
   ground();M.buildings.forEach(b=>b.plain||building(b));if(M.boxes&&!M.walled){M.walled=1;M.buildings.push(...M.boxes.map(b=>({...b,plain:1})))}if(M.boxes)for(const b of M.boxes)crate(b);posts();
-  for(const b of M.buildings)if(b.glow)spots.push([b.u1-46,44,b.v1+30,rgb(b.glow),19000,1]);
+  for(const g of M.glows||[])spots.push([...g]);for(const b of M.buildings)if(b.glow)spots.push([b.u1-46,44,b.v1+30,rgb(b.glow),19000,1]);
   for(const p of M.props){prop(p);if(p.light)spots.push([p.u+8,30,p.v+8,rgb(p.light),7000])}
   (M.sprites||[]).forEach(sprite);(M.gates||[]).forEach(gate);
   let n=0;const skins=SKINS||(SKINS=looks());

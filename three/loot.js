@@ -21,7 +21,7 @@ const RATE=(kind,zone,focus)=>zone===REF[kind].best?(focus?.54:.37):.15;
 // ---------- what each robot gives ----------
 export const ROBOT={drone:{n:'Scrap drone',t:2.2,g:{chips:[2,3],rotor:[1,2],scrap:[4,5]}},crusher:{n:'Crusher loader',t:4,g:{armor:[2,3],motor:[1,2],scrap:[4,6],rare:[1,1]}},giant:{n:'Scrap giant',t:4,g:{scrap:[10,14],armor:[2,3],rare:[1,1]}},
   van:{n:'Armoured van bot',t:4,g:{motor:[2,3],wire:[5,7],scrap:[3,5],rare:[1,1]}},junk:{n:'Junk King',t:5,g:{core:[1,1],scrap:[16,22],armor:[3,5],motor:[2,3],cell:[2,3]}}};
-const SPOT={car:{n:'Wrecked car',t:2.6,wait:300,g:{scrap:[3,5],wire:[2,3],chips:[0,2]}},trash:{n:'Scrap pile',t:1.8,wait:180,g:{scrap:[2,4],chips:[0,1]}},truck:{n:'Supply truck',t:4,wait:1,g:{steel:[2,4],plate:[6,9],part:[2,4],circuit:[2,4],band:[2,2],pack:[1,2],rare:[0,1]}},mountain:{n:'Scrap mountain',t:3.6,wait:90,g:{steel:[2,3],scrap:[4,6]}}};
+const SPOT={car:{n:'Wrecked car',t:2.6,wait:300,g:{scrap:[3,5],wire:[2,3],chips:[0,2]}},trash:{n:'Scrap pile',t:1.8,wait:180,g:{scrap:[2,4],chips:[0,1]}},truck:{n:'Supply truck',t:4,wait:1,g:{steel:[2,4],plate:[6,9],part:[2,4],circuit:[2,4],band:[2,2],pack:[1,2],rare:[0,1]}},desk:{n:'Desk',t:1.6,wait:1e9,g:{chips:[1,3],wire:[1,3],circuit:[0,1],band:[0,1]}},locker:{n:'Locker',t:2.2,wait:1e9,g:{armor:[1,2],part:[0,2],plate:[2,4],band:[0,1],pack:[0,1]}},gear:{n:'Gear crate',t:2.8,wait:1e9,g:{plate:[3,6],part:[1,2],steel:[1,2],pack:[0,1],rare:[0,1]}},mountain:{n:'Scrap mountain',t:3.6,wait:90,g:{steel:[2,3],scrap:[4,6]}}};
 // ---------- things to make. sh: shields when green ----------
 export const GEAR={
   cutters:{n:'Scrap Cutters',slot:'tool',d:'Harvest 30% faster',c:{scrap:4,rotor:1}},power:{n:'Power Cutters',slot:'tool',d:'Harvest 55% faster, and a better chance of extra parts',c:{plate:8,part:3,steel:3}},
@@ -46,7 +46,7 @@ const pic=(k,s)=>GEAR[k]?`<img src="${WPIC[k]?`w_${k}.png`:''}" hidden>`:icon(k,
 
 // ---------- the record ----------
 const today=()=>new Date().toDateString(),count=b=>Object.values(b).reduce((a,n)=>a+n,0),weigh=b=>Object.entries(b).reduce((a,[k,n])=>a+MAT[k].w*n,0),kg=n=>Math.round(n*10)/10;
-export function makeLoot({dark,net,store,F,me,zone,map,clock,setMarker,marker,saveAll}){
+export function makeLoot({extra,dark,net,store,F,me,zone,map,clock,setMarker,marker,saveAll}){
   const D=Object.assign({bag:{},stash:{},own:[],on:{},xp:0,credits:0,focus:FOCUS,day:today(),goal:0,drops:[],spots:{}},store('nrplay1bag')||{});
   if(!D.own.some(g=>g.k==='pipe')){D.own.push({id:1,k:'pipe',r:0});if(!D.on.weapon)D.on.weapon=1}
   const save=()=>store('nrplay1bag',D);
@@ -82,11 +82,11 @@ export function makeLoot({dark,net,store,F,me,zone,map,clock,setMarker,marker,sa
   function enter(){bodies=[];cur=null;hold=0;close();const A=F().api,M=map();spots=[];if(M.danger!=='safe'){
       A.parked.forEach((o,i)=>{const c=M.cars[i];if(c)spots.push({kind:'car',id:'c'+i,u:c.u,v:c.v,o,r:62})});A.clutter.forEach(({o,p},i)=>{if(p.cell===10)spots.push({kind:'trash',id:'t'+i,u:p.u,v:p.v,o,r:40})});
       for(const s of M.sprites||[])if(s.big)spots.push({kind:'mountain',id:'m',u:s.u,v:s.v,r:(s.r||80)+46})}
-    for(const s of spots)Object.assign(s,SPOT[s.kind]);layDrops();work.wake(M);guide(true)}
+    if(extra)spots.push(...extra(ready));for(const s of spots)Object.assign(s,SPOT[s.kind]);layDrops();work.wake(M);guide(true)}
   const leave=()=>{for(const b of[...bodies])drop(b);for(const s of spots)if(s.e){unedge(s.o,s.e);s.e=null}spots=[];work.leave()};
-  const ready=s=>{const t=(D.spots[zone()]||{})[s.id]||0;return Date.now()>=t};
+  const ready=s=>{if(s.done)return s.ok();const t=(D.spots[zone()]||{})[s.id]||0;return Date.now()>=t};
   const mine=x=>x.t*(1-toolCut())*(1-.03*(level()[0]-1));
-  function finish(x){const got=[],[l0]=level();let g=x.g||roll(x.g=SPOT[x.kind].g),full=false;if(SPOT[x.kind])g=roll(SPOT[x.kind].g);
+  function finish(x){if(x.done){hold=0;held=false;x.done();return}const got=[],[l0]=level();let g=x.g||roll(x.g=SPOT[x.kind].g),full=false;if(SPOT[x.kind])g=roll(SPOT[x.kind].g);
     if(x.kind!=='drop'&&!x.again){const ch=.04*(l0-1)+(worn('tool')?.k==='power'?.2:0);for(const k in g)if(k!=='core'&&R()<ch)g[k]++}
     for(const k in g){const n=Math.min(g[k],room(k));if(n>0){add(D.bag,k,n);got.push([k,n])}if(n<g[k])full=true;g[k]-=n;if(!g[k])delete g[k]}
     if(x.kind==='drop'){if(!count(g))D.drops=D.drops.filter(d=>d!==x.d)}else if(!x.again&&got.length)D.xp+=x.kind==='body'?Math.round(x.t*4):4;
@@ -128,7 +128,7 @@ export function makeLoot({dark,net,store,F,me,zone,map,clock,setMarker,marker,sa
   let saveIn=0;const sinceTick=dt=>{const M=maxSh();if(sh>M)sh=M;if(clock()-lastHit>7&&sh<M)sh=Math.min(M,sh+M*.12*dt);if((saveIn-=dt)<0){saveIn=3;D.sh=Math.round(sh)}};
   const absorb=n=>{hurtAt=lastHit=clock();const s=Math.min(sh,n);sh-=s;D.sh=Math.round(sh);return n-s};
   const B=$('use');let shown='';
-  function button(x){B.style.display=x&&!openK?'flex':'none';if(x&&!openK){const s=x.station,t=s?({bench:'Craft',locker:'Stash',refiner:'Refine',shop:'Shop',ramen:'Eat',bar:work.waiting()?'Get paid':'Jobs',giver:folk.ready(s.id)?'Hand in':'Talk',buyer:'Sell',trader:'Trade'}[s.kind]):x.kind==='drop'?'Hold to pick up':'Hold to harvest',sub=s?s.n:x.n,bad=x.bad||'';const key=t+sub+bad;if(key!==shown){shown=key;$('uset').textContent=t;$('uses').textContent=sub;$('useb').textContent=bad}$('usef').style.width=(held&&!s?100*clamp(hold/mine(x),0,1):0)+'%'}
+  function button(x){B.style.display=x&&!openK?'flex':'none';if(x&&!openK){const s=x.station,t=s?({bench:'Craft',locker:'Stash',refiner:'Refine',shop:'Shop',ramen:'Eat',bar:work.waiting()?'Get paid':'Jobs',giver:folk.ready(s.id)?'Hand in':'Talk',buyer:'Sell',trader:'Trade'}[s.kind]):x.verb||x.kind==='drop'?x.verb||'Hold to pick up':'Hold to harvest',sub=s?s.n:x.n,bad=x.bad||'';const key=t+sub+bad;if(key!==shown){shown=key;$('uset').textContent=t;$('uses').textContent=sub;$('useb').textContent=bad}$('usef').style.width=(held&&!s?100*clamp(hold/mine(x),0,1):0)+'%'}
     $('unote').textContent=noteT>0?note:'';$('sf').style.width=(maxSh()?100*sh/maxSh():0)+'%';$('sbar').style.display=maxSh()?'block':'none';const w='Bag '+kg(weigh(D.bag))+' / '+cap();if($('bagb').textContent!==w){$('bagb').textContent=w;$('bagb').style.color=weigh(D.bag)>cap()*.9?'#ff9a8a':''}}
   B.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(!cur)return;if(cur.station){at=cur.station;return open(cur.station.kind)}if(F().busy())return;held=true;hold=0;fxT=0;at0=[me().u,me().v];try{B.setPointerCapture(e.pointerId)}catch(_){}});
   for(const n of['pointerup','pointercancel','lostpointercapture'])B.addEventListener(n,()=>{held=false;hold=0});
@@ -187,4 +187,4 @@ export function makeLoot({dark,net,store,F,me,zone,map,clock,setMarker,marker,sa
   // ---------- going down: what he carried stays where he fell for ten minutes ----------
   function fell(){close();held=false;const g=D.bag,n=count(g);D.drops=D.drops.filter(d=>d.until>Date.now());let t='Your bag was empty, so nothing is lost.';if(n&&map().danger!=='safe'){D.drops.push({zone:zone(),u:Math.round(me().u),v:Math.round(me().v),g,until:Date.now()+600000});D.bag={};t='You dropped '+n+' things ('+Object.entries(g).slice(0,3).map(([k,n])=>n+' '+MAT[k].n.toLowerCase()).join(', ')+(Object.keys(g).length>3?' and more':'')+'). They stay there for 10 minutes.';const d=D.drops[D.drops.length-1];setMarker({zone:d.zone,u:d.u,v:d.v})}save();$('fellbag').textContent=t+' You keep what you wear.'}
   document.addEventListener('visibilitychange',()=>document.hidden&&save());addEventListener('pagehide',()=>{D.sh=Math.round(sh);save()});
-  return{D,work,folk,scan:()=>(D.scan||0)>Date.now(),useMed,fed:()=>(D.fed||0)>Date.now(),killed,tick,enter,leave,absorb,fell,arm,close,save,weapon:()=>worn('weapon')?.k||'pipe',spotsNow:()=>[...bodies.filter(b=>b.kind!=='bag'),...spots.filter(ready)],isOpen:()=>openK,open,guide,give:(k,n)=>{add(D.bag,k,n);save()},bodies:()=>bodies,plan,refine}}
+  return{D,work,folk,scan:()=>(D.scan||0)>Date.now(),useMed,fed:()=>(D.fed||0)>Date.now(),killed,tick,enter,leave,absorb,fell,arm,close,save,weapon:()=>worn('weapon')?.k||'pipe',spotsNow:()=>[...bodies.filter(b=>b.kind!=='bag'),...spots.filter(s=>s.kind!=='act'&&ready(s))],isOpen:()=>openK,open,guide,give:(k,n)=>{add(D.bag,k,n);save()},bodies:()=>bodies,plan,refine}}

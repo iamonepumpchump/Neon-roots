@@ -193,4 +193,5 @@ def home():
       gates=gates,camps=camps,sprites=sprites,spots=folk+[{'kind': 'refiner', 'u': 402, 'v': 1132, 'n': 'Scrap refiner'}],labels=[dict(n='Scrap yard',u=370,v=1010),dict(n='Police yard',u=1330,v=1150)],art=json.load(open(HERE+'/uptown.json'))['art'],scale=1.65,height=json.load(open(HERE+'/uptown.json'))['height']),open(HERE+'/zone_home.json','w'),separators=(',',':'))
     # nothing may start inside something
     bad=[c for c in camps if any(c[1]>a-10 and c[1]<x+10 and c[2]>b-10 and c[2]<y+10 for a,b,x,y in solid)]; print('buildings',len(B),'props',len(props),'camps',len(camps),'stuck',bad)
+# after this, run zone_precinct.py: it puts the Precinct 9 doors back into zone_home.json
 print('mountain',mountain()); barrier(); drone(); uptown(); home()

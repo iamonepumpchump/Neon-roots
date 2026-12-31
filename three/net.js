@@ -1,7 +1,7 @@
 // Playing with a friend: a private link, up to four people. Whoever was in an area first runs its enemies; the others see the same
 // ones and send their hits. Every phone judges its own dodges, so a slow signal never lands a blow you stepped out of.
 const URL_=window.NR_SERVER||'wss://neon-roots-server.onrender.com',N=x=>Number.isFinite(x)?x:0,r1=x=>Math.round(x*10)/10;
-export function makeNet({F,zone,zoneName,say,changed}){
+export function makeNet({F,zone,zoneName,say,changed,extra}){
   let ws=null,room=null,me=0,all=[],host={},pals=new Map,tries=0,acc=0,slow=0,told=new Set,stop=false,knew=false;
   const here=()=>[...pals.values()].filter(p=>p.zone===zone()&&p.s&&performance.now()-p.at<4000);
   const on=()=>!!ws&&ws.readyState===1&&me>0,runs=()=>!on()||!host[zone()]||host[zone()]===me;
@@ -21,6 +21,7 @@ export function makeNet({F,zone,zoneName,say,changed}){
     if(d.l)alive(from,d.l);if(d.e)for(const e of d.e)row(from,e);if(d.w8)for(const w of d.w8)F().farWind(find(w[0],from),w);
     if(d.h){const f=find(d.h[0],0);if(f&&!f.dead)F().hitFrom(f,N(d.h[1]),N(d.h[2]),String(d.h[3]),{u:N(d.h[4]),v:N(d.h[5])},p)}
     if(d.x){const f=find(d.x[0],from);if(f&&!f.dead)F().farKill(f,String(d.x[1]),N(d.x[2]),{u:N(d.x[3]),v:N(d.x[4])})}
+    if(d.p&&extra)extra(d.p,host[zone()]===from);
     if(d.b)F().farBomb(...d.b.slice(0,4).map(N))}
   const find=(nid,owner)=>F().foes.find(f=>f.nid===nid&&!f.gone&&(f.far||0)===(owner||0));
   // every second: the full list of who is alive. Anything missing from it is gone, anything new is made
@@ -34,7 +35,7 @@ export function makeNet({F,zone,zoneName,say,changed}){
     for(const f of mine){if(!here().some(p=>Math.hypot(p.s[0]-f.u,p.s[1]-f.v)<620))continue;E.push([f.nid,r1(f.u),r1(f.v),Math.round(f.z),f.dir,F().drawn(f),Math.round(f.hp),(f.mad?1:0)|(f.wind?2:0)]);if(f.wind&&!f.wind.sent){f.wind.sent=true;const w=f.wind;W.push([f.nid,w.lane?1:w.slam?2:w.shot?3:0,r1(w.u),r1(w.v),w.lane?w.a:w.r,w.time-w.t,w.len||0,w.wide||0])}}
     if(E.length)d.e=E.slice(0,60);if(W.length)d.w8=W;if(slow>1){slow=0;d.l=[1,...mine.map(f=>[f.nid,f.id,Math.round(f.u),Math.round(f.v),f.max,f.s,f.name||''])]}
     ws.send(JSON.stringify({t:'r',d}))}
-  return{open,tick,on,runs,here,pals:()=>[...pals.values()],id:()=>me,room:()=>room,count:()=>pals.size,
+  return{open,tick,on,runs,here,send:d=>tx(d),pals:()=>[...pals.values()],id:()=>me,room:()=>room,count:()=>pals.size,
     moved(){if(on())ws.send(JSON.stringify({t:'z',z:zone()}));for(const p of pals.values()){p.b?.hide();p.u=undefined;p.s=null}},
     hit:(f,n,level,kind,from)=>tx({h:[f.nid,r1(n),level,kind,r1(from.u),r1(from.v)]},f.far),died:(f,kind,level,from)=>tx({x:[f.nid,kind,level,r1(from.u),r1(from.v)]}),bomb:(...a)=>tx({b:a.map(r1)}),
     close(){stop=true;ws?.close();room=null}}}
