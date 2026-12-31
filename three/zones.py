@@ -90,7 +90,7 @@ def uptown():
     d.update(name='Uptown',id='uptown',danger='safe',ground_file='zone_uptown.png',camps=[],boxes=[],
       gates=[dict(id='south',name='Checkpoint',to='home',at='north',u=220,v=744,out='v+',w=126,arrive=[220,640],open=1),
              dict(id='east',name='Harbor road',to='docks',u=884,v=223,out='u+',w=126,arrive=[780,223],open=0)],
-      spots=[dict(kind='bench',u=-64,v=426,n='Workbench'),dict(kind='locker',u=618,v=86,n='Stash'),dict(kind='shop',u=126,v=-26,n='Gear shop'),dict(kind='ramen',u=-5,v=122,n='Ramen stand'),dict(kind='bar',u=341,v=-26,n='The bar')],
+      spots=[dict(kind='bench',u=-64,v=426,n='Workbench'),dict(kind='locker',u=618,v=86,n='Stash'),dict(kind='shop',u=126,v=-26,n='Gear shop'),dict(kind='ramen',u=-5,v=122,n='Ramen stand'),dict(kind='bar',u=341,v=-26,n='The bar'),dict(kind='giver',id='rei',who='Rei',n='Rei',u=196,v=196),dict(kind='giver',id='hana',who='Doc Hana',n='Doc Hana',u=470,v=70),dict(kind='buyer',who='Parts buyer',n='Parts buyer',u=-120,v=506)],
       sprites=[dict(file='s_barrier.png',u=-418,v=v,foot=31,r=16) for v in(184,223,262)])
     json.dump(d,open(HERE+'/zone_uptown.json','w'),separators=(',',':'))
 
@@ -188,8 +188,9 @@ def home():
     for i,u,v,z,l,r in((8,745,745,1.6,'110,80,40',16),(29,960,740,1.6,'30,96,104',16),(5,560,345,1.25,'30,96,104',12),(5,1300,560,1.25,'116,52,104',12),(5,310,760,1.25,'30,96,104',12),(7,700,960,1.1,'110,80,40',7),(7,1000,700,1.1,'110,80,40',7),(5,1300,1155,1.25,'30,96,104',12)):
         if clear(u,v,r): props.append(dict(cell=i,u=u,v=v,size=z,light=l,r=r))
     png(g,'zone_home.png')
-    json.dump(dict(name='Home Block',id='home',danger='carry',ground_file='zone_home.png',ground=dict(x=x0,y=y0,w=W,h=H),top=-430,limit=dict(u0=6,u1=S-6,v0=6,v1=S-6),start=[850,110],buildings=B,boxes=boxes,lamps=lamps,props=props,cars=cars,paths=[],count=[],stand=[],
-      gates=gates,camps=camps,sprites=sprites,spots=[{'kind': 'refiner', 'u': 402, 'v': 1132, 'n': 'Scrap refiner'}],labels=[dict(n='Scrap yard',u=370,v=1010),dict(n='Police yard',u=1330,v=1150)],art=json.load(open(HERE+'/uptown.json'))['art'],scale=1.65,height=json.load(open(HERE+'/uptown.json'))['height']),open(HERE+'/zone_home.json','w'),separators=(',',':'))
+    folk=[{'kind': 'giver', 'id': 'goro', 'who': 'Goro', 'n': 'Goro', 'u': 790, 'v': 120}, {'kind': 'trader', 'who': 'Mags', 'n': 'Mags', 'u': 915, 'v': 130}, {'kind': 'giver', 'id': 'tam', 'who': 'Old Tam', 'n': 'Old Tam', 'u': 470, 'v': 1135}]
+    json.dump(dict(name='Home Block',id='home',danger='carry',ground_file='zone_home.png',ground=dict(x=x0,y=y0,w=W,h=H),top=-430,limit=dict(u0=6,u1=S-6,v0=6,v1=S-6),start=[850,110],buildings=B,boxes=boxes,lamps=lamps,props=props,cars=cars,paths=[],count=[],stand=[[s['u'],s['v'],0] for s in folk],
+      gates=gates,camps=camps,sprites=sprites,spots=folk+[{'kind': 'refiner', 'u': 402, 'v': 1132, 'n': 'Scrap refiner'}],labels=[dict(n='Scrap yard',u=370,v=1010),dict(n='Police yard',u=1330,v=1150)],art=json.load(open(HERE+'/uptown.json'))['art'],scale=1.65,height=json.load(open(HERE+'/uptown.json'))['height']),open(HERE+'/zone_home.json','w'),separators=(',',':'))
     # nothing may start inside something
     bad=[c for c in camps if any(c[1]>a-10 and c[1]<x+10 and c[2]>b-10 and c[2]<y+10 for a,b,x,y in solid)]; print('buildings',len(B),'props',len(props),'camps',len(camps),'stuck',bad)
 print('mountain',mountain()); barrier(); drone(); uptown(); home()
