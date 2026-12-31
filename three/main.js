@@ -183,7 +183,7 @@ function tick(now){let dt=Math.min(.05,(now-last)/1000||0);const real=dt;last=no
     for(const k of blocks){const b=k.b,x0=b.u0-b.v1,x1=b.u1-b.v0,y0=(b.u0+b.v0)/2-k.h/HK-70,y1=(b.u1+b.v1)/2,front=u<b.u1+4&&v<b.v1+4&&hx>x0-220&&hx<x1+220&&hy>y0-220&&hy<y1+220;if(front&&hx>x0-14&&hx<x1+14&&hy>y0&&hy-60<y1)hid=1;
       k.to=front?1:0;
       // coming up to a free corner on the side he can see: it starts to open before he turns it
-      if(!front&&k.ends)for(const[cu,cv]of k.ends){const q=1-(Math.hypot(u-cu,v-cv)-34)/96;if(q>0){k.row.near=Math.max(k.row.near||0,Math.min(1,q))}}}
+      if(!front&&k.ends)for(const[cu,cv]of k.ends){const q=1-(Math.hypot(u-cu,v-cv)-30)/50;if(q>0){k.row.near=Math.max(k.row.near||0,Math.min(1,q))}}}
     for(const k of blocks){const o=k.on;if(k.row&&k.row.near&&k.to<1){const b=k.b;if(Math.abs((b.u0+b.u1)/2-u)<240&&Math.abs((b.v0+b.v1)/2-v)<240)k.to=Math.max(k.to,k.row.near)}o.value+=(k.to-o.value)*Math.min(1,real*8);if(o.value<.01&&!k.to)o.value=0}
     for(const r of rows)r.near=0;
     const over=(k,U,V)=>{const b=k.b,x=U-V,y=(U+V)/2;return U<b.u1+2&&V<b.v1+2&&x>b.u0-b.v1-10&&x<b.u1-b.v0+10&&y>(b.u0+b.v0)/2-k.h/HK&&y-58<(b.u1+b.v1)/2},lost=f=>blocks.some(k=>over(k,f.u,f.v));
@@ -191,7 +191,7 @@ function tick(now){let dt=Math.min(.05,(now-last)/1000||0);const real=dt;last=no
     for(const s of slots){const ok=s.f&&seen.includes(s.f);s.r+=((ok?(s.f.boss?92:50):0)-s.r)*Math.min(1,real*8);if(s.f&&!ok&&s.r<2){s.f=null;s.r=0}}
     for(const f of seen)if(!slots.some(s=>s.f===f)){const s=slots.find(s=>!s.f);if(!s)break;s.f=f}
     slots.forEach((s,i)=>{const h=FOES.value[i],f=s.f;h.z=s.r;if(f)h.set(f.u-f.v,(f.u+f.v)/2-(f.boss?52:28),s.r);for(const k of blocks)k.on.foe.value.setComponent(i,f&&over(k,f.u,f.v)?1:0);});
-    HOLE.value.x=hx;HOLE.value.y=hy-24;HOLE.value.z+=((hid?182:128)-HOLE.value.z)*Math.min(1,real*6)}
+    HOLE.value.x=hx;HOLE.value.y=hy-24;HOLE.value.z+=((hid?128:90)-HOLE.value.z)*Math.min(1,real*6)}
   else for(const k of blocks){const b=k.b,hx=u-v,hy=(u+v)/2,x0=b.u0-b.v1,x1=b.u1-b.v0,y0=(b.u0+b.v0)/2-k.h/HK,y1=(b.u1+b.v1)/2,cover=u<b.u1&&v<b.v1&&hx>x0-8&&hx<x1+8&&hy>y0+4&&hy-60<y1,want=cover?.28:1;
     if(Math.abs(k.fade-want)>.005){k.fade+=(want-k.fade)*.18;const clear=k.fade<.98;for(const m of k.mats){if(m.transparent!==clear){m.transparent=clear;m.depthWrite=!clear;m.needsUpdate=true}m.opacity=clear?k.fade:1}}}
   if(EXT?!EXT.low:fx)effects.render(scene,cam,night);else{renderer.setRenderTarget(null);renderer.render(scene,cam)}if(EXT)EXT.draw(cam);fps+=((dt?1/dt:60)-fps)*.05;requestAnimationFrame(tick)}
