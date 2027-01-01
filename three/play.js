@@ -41,7 +41,7 @@ const P=window.NRPLAY={busy:false,
   prey(f,hero){const L=net?net.here():[],A=inn()?P9.allies():[];if(!L.length&&!A.length)return null;let best=P.safe()||F.isDown()?1e9:F.dist(f,hero)*(f.prey?1:.8),who=null;for(const p of L){p.safe=!!p.s[13];if(p.safe||p.s[12]<=0)continue;const q=F.dist(f,p)*(f.prey===p?.8:1);if(q<best){best=q;who=p}}for(const p of A){const q=F.dist(f,p)*(f.prey===p?.85:1.15);if(q<best&&!P9.wall(f,p)){best=q;who=p}}return who},
   quiet:()=>(P.safe()||F.isDown()&&F.hp()<=0)&&!(net&&net.here().some(p=>!p.s[13]&&p.s[12]>0)),
   sendHit:(f,n,l,k,from)=>net&&net.hit(f,n,l,k,from),sendDead:(f,k,l,from)=>net&&net.died(f,k,l,from),sendBomb:(...a)=>net&&net.bomb(...a),
-  farCame(f){if(f.nid[0]==='c'){const c=camps[+f.nid.slice(1)];if(c&&!c.f){c.f=f;c.due=0}}},
+  farCame(f){if(f.nid[0]==='c'){const c=camps[+f.nid.slice(1)];if(c&&!c.f){c.f=f;c.due=0}}else if(inn())P9.came(f)},
   hurt(){since=0},
   died(from){killer=from?.k?.n||'your own pipe bomb';downT=0;L3.fell()},
   // past the barrier of a closed gate there is nothing to stand on

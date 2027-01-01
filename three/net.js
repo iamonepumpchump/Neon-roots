@@ -11,7 +11,7 @@ export function makeNet({F,zone,zoneName,say,changed,extra}){
     w.onopen=()=>{clearTimeout(slowT);tries=0;w.send(JSON.stringify({t:'z',z:zone()}))};
     w.onclose=e=>{clearTimeout(slowT);if(ws!==w)return;ws=null;me=0;for(const p of pals.values())p.b?.gone();pals.clear();host={};changed();if(e.reason==='room full'){stop=true;return say('That game already has four people')}if(!stop)setTimeout(connect,Math.min(15000,1500*++tries))};
     w.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(_){return}if(m.t==='who')who(m);else if(m.t==='r'&&m.d)rx(m.f,m.d)}}
-  function who(m){const was=runs();me=m.you;host=m.host||{};const seen=new Set;for(const[id,z]of m.all||[]){if(id===me)continue;seen.add(id);let p=pals.get(id);if(!p){p={id,zone:z,s:null,at:0};pals.set(id,p);say('A friend joined you')}if(p.zone!==z){p.zone=z;p.b?.hide();p.s=null;say('Your friend went to '+zoneName(z))}}
+  function who(m){const was=runs();me=m.you;host=m.host||{};const seen=new Set;for(const[id,z]of m.all||[]){if(id===me)continue;seen.add(id);let p=pals.get(id);if(!p){p={id,zone:z,s:null,at:0};pals.set(id,p);say('A friend joined you')}if(p.zone!==z){p.zone=z;p.b?.hide();p.s=null;say('Your friend went to '+zoneName(z));for(const f of[...F().foes])if(f.far===id&&f.nid[0]==='b')F().removeFoe(f)}}
     for(const[id,p]of pals)if(!seen.has(id)){p.b?.gone();pals.delete(id);say('Your friend left');for(const f of[...F().foes])if(f.far===id&&f.nid[0]==='b')F().removeFoe(f)}
     // whoever runs this area can change, for example when the first one leaves or locks the phone
     const now=runs();for(const f of F().foes){if(f.nid&&f.nid[0]!=='b'){const o=now?0:host[zone()];if((f.far||0)!==o)F().hand(f,o)}}if(was!==now||!knew){knew=true;changed()}}
