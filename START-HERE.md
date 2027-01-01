@@ -28,7 +28,10 @@ All share engine.src.html, combat.js and feel.js. build.py puts them together. i
 - Every change goes to GitHub and Render, and decisions go to Notion.
 - He mostly talks by voice on a phone: short answers, plain words, one question at a time.
 
-## Tests (run in /home/claude/courier; `[]` means no page errors)
+## Tests for the new game
+`node tests/play/run.js` from the repo builds three/play.html from its source, plays it in a real browser, and says in plain words what passed and what broke. Add a word to run only some: `node tests/play/run.js saving`. Run it before every pull request that changes three/ or server/rooms.js.
+
+## Tests for the older pages (run in /home/claude/courier; `[]` means no page errors)
 tn.py base building and ladders, tu.py second floor raid, tr.py raid scene, tc.py combat, td.py docks, tb.py Uptown, tg.py gear, tx.py explosives, ts.py buttons, tz.py zoom. sim.py runs many docks fights per weapon (python3 sim.py pipe bow) to check balance.
 
 ## Inside scene_base.js
