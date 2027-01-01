@@ -27,7 +27,7 @@ let P9=null;const inn=()=>!!Z&&!!Z.inside;
 let F=null,Z=null,zid=S.zone,shield=0,since=9,killer='',camps=[],near=null,marker=S.marker||(S.fresh?{zone:'uptown',u:220,v:716}:null),view=null,clock=0,told=0,toldNo=0,mini=null,saveT=2,crossing=false,downT=-1,retry=0,opening=false;
 const P=window.NRPLAY={busy:false,
   first(){return{map:load(zid),get at(){return S.u!==undefined?[S.u,S.v]:zid==='uptown'?[220,120]:maps.last?.start||[850,110]}}},
-  weapon:()=>L3?L3.weapon():'pipe',killed:(f,k,l)=>{if(!inn()||!P9.killed(f))L3.killed(f,k,l)},allies:()=>inn()?P9.allies():[],ally:f=>P9.ally(f),absorb:n=>L3.absorb(n),
+  weapon:()=>L3?L3.weapon():'pipe',mods:()=>L3?L3.mods():null,maxHp:()=>L3?L3.maxHp():200,killed:(f,k,l)=>{if(!inn()||!P9.killed(f))L3.killed(f,k,l)},allies:()=>inn()?P9.allies():[],ally:f=>P9.ally(f),absorb:n=>L3.absorb(n),
   calm:()=>!!Z&&Z.danger==='safe',
   inRing:(u,v)=>!!Z&&Z.gates.some(g=>g.open&&Math.hypot(u-g.safe[0],v-g.safe[1])<(g.ring||RING)),
   peace(){return P.calm()||P.inRing(F.me.u,F.me.v)},
@@ -47,8 +47,8 @@ const P=window.NRPLAY={busy:false,
   // past the barrier of a closed gate there is nothing to stand on
   shut:(u,v)=>!!Z&&Z.gates.some(g=>{if(g.open)return false;const a=g.out[0]==='v'?[u-g.u,v-g.v]:[v-g.v,u-g.u],o=g.out[1]==='+'?a[1]:-a[1];return Math.abs(a[0])<g.w/2+30&&o>-52}),
   // ---------- each moment ----------
-  tick(dt){clock+=dt;skies(dt);if(!Z||P.busy)return;shield-=dt;since+=dt;const{me}=F;L3.tick(dt,F.isDown());P9.tick(dt);if(net&&F.held()){const h=F.held();net.tick(dt,{s:[...h.map(x=>Math.round(x*10)/10),Math.round(F.hp()),P.safe()?1:0,F.rarity()],w:F.wk()})}
-    if(!F.isDown()&&F.hp()<200){if(P.calm())F.setHp(Math.min(200,F.hp()+45*dt));else if(since>(L3.fed()?3:6))F.setHp(Math.min(200,F.hp()+(L3.fed()?14:7)*dt))}
+  tick(dt){clock+=dt;skies(dt);if(!Z||P.busy)return;shield-=dt;since+=dt;const{me}=F;L3.tick(dt,F.isDown());P9.tick(dt);if(net&&F.held()){const h=F.held();net.tick(dt,{s:[...h.map(x=>Math.round(x*10)/10),Math.round(F.hp()*200/P.maxHp()),P.safe()?1:0,F.rarity()],w:F.wk()})}
+    const top=P.maxHp();if(!F.isDown()&&F.hp()>top)F.setHp(top);if(!F.isDown()&&F.hp()<top){if(P.calm())F.setHp(Math.min(top,F.hp()+45*dt));else if(since>(L3.fed()?3:6))F.setHp(Math.min(top,F.hp()+(L3.fed()?14:7)*dt))}
     if(downT>=0&&(downT+=dt)>1.4&&$('fell').style.display!=='flex'){$('fellby').textContent='Knocked out by '+killer;$('fellat').textContent=Z.name;$('fell').style.display='flex'}
     for(const c of camps){const f=c.f;
       if(f){if(f.gone)c.f=null;else if(f.dead&&!c.due){const k=f.k,kind=f.boss||k.tier===2?'boss':k.elite?'elite':'mob';c.due=inn()?P9.NEVER:Date.now()+WAIT[kind]*1000;(dead[zid]||(dead[zid]={}))[c.i]=c.due;store('nrplay1dead',dead)}
@@ -74,7 +74,7 @@ const P=window.NRPLAY={busy:false,
     for(const s of Z.spots||[])if(s.who&&F.dist(s,me)<9){const[x,y]=at(s.pu??s.u,s.pv??s.v,80),r=s.id&&L3.folk.ready(s.id);og.save();og.font=`700 ${12*d}px system-ui,sans-serif`;og.textAlign='center';og.lineWidth=4*d;og.strokeStyle='#0b090e';og.strokeText(s.who,x,y);og.fillStyle=r?'#8ff0b0':'#ffe08a';og.fillText(s.who,x,y);og.restore()}
     for(const s of Z.ways||[])if(F.dist(s,me)<14){const[x,y]=at(s.u,s.v,40+Math.sin(clock*4)*4);og.save();og.font=`800 ${13*d}px system-ui,sans-serif`;og.textAlign='center';og.lineWidth=4*d;og.strokeStyle='#0b090e';og.strokeText(s.n,x,y);og.fillStyle='#7fdcff';og.fillText(s.n,x,y);og.restore()}
     {const B=L3.work.target;if(B&&B.o.visible){const[x,y]=at(B.u,B.v,B.tall*B.s+20);og.save();og.font=`700 ${13*d}px system-ui,sans-serif`;og.textAlign='center';og.lineWidth=4*d;og.strokeStyle='#0b090e';og.strokeText(B.name,x,y);og.fillStyle='#ff9a6a';og.fillText(B.name,x,y);og.restore()}}
-    $('hpfill').style.width=Math.max(0,F.hp()/2)+'%';$('hpn').textContent=Math.ceil(F.hp())+' / 200';drawMini()},
+    $('hpfill').style.width=Math.max(0,100*F.hp()/P.maxHp())+'%';$('hpn').textContent=Math.ceil(F.hp())+' / '+P.maxHp();drawMini()},
   async ready(f){F=f;Z=f.api.M;net=makeNet({F:()=>F,zone:()=>zid,zoneName:z=>ZONES[z]?.n||'another area',say:t=>{F.say(t,'#59ffb0')},changed(){pal();if(!Z||P.busy)return;if(net.runs())for(const c of camps)if(!c.f&&!c.due&&(!c.late||wasNight))wakeUp(c)},extra:(p,h)=>P9.merge(p,h)});window.playNet=net;
     P9=makePrecinct({F:()=>F,me:()=>F.me,net,store,zone:()=>zid,map:()=>Z,say:(t,c)=>F.say(t,c),L:()=>({go:(z,u,v)=>{if(downT<0)goTo(z,u,v)},redraw(){mini=null},again(){L3.leave();P9.enter();L3.enter()}})});
     L3=makeLoot({extra:r=>P9.spots(r),dark:()=>sky().night&&Z.danger!=='safe',net,store,F:()=>F,me:()=>F.me,zone:()=>zid,map:()=>Z,clock:()=>clock,setMarker:m=>{marker=m}});window.playDbg={F,P,get Z(){return Z},get zid(){return zid},cross,get camps(){return camps},go:(u,v)=>{F.api.hero.x=u-v;F.api.hero.y=(u+v)/2;F.me.u=u;F.me.v=v},travel:goTo,L:L3,get marker(){return marker},set marker(m){marker=m},dead,P9,shield:n=>{shield=n}};

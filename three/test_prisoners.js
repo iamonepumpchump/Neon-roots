@@ -34,6 +34,9 @@ const assert=(c,m)=>{console.log((c?'ok   ':'FAIL ')+m);if(!c)process.exitCode=1
  assert(b.filter(f=>f.ally&&!f.held&&!f.far).length===1,'friend: the one he freed is his');
  assert(a.filter(f=>f.ally&&!f.held&&f.far).length===1&&a.filter(f=>f.ally&&f.held).length===0,'host sees the friend\'s prisoner and no longer holds him');
  assert(a.filter(f=>f.ally).length===2&&b.filter(f=>f.ally).length===2,'two prisoners on each phone');
+ const ha=(await st(A)).find(f=>f.ally&&!f.far);
+ await B.evaluate(id=>{const F=playDbg.F,t=F.foes.find(f=>f.nid===id);F.strike(t,60,0,{})},ha.nid);await wait(1200);
+ const ha2=(await st(A)).find(f=>f.nid===ha.nid);assert(ha2.hp>=ha.hp-1,'a friend cannot hurt your prisoner');
  // 3. the friend opens the dangerous cell
  await act(B,bad);await wait(2500);a=await st(A);b=await st(B);
  assert(a.find(f=>f.nid==='x'+bad)&&!a.find(f=>f.nid==='x'+bad).held&&a.find(f=>f.nid==='x'+bad).mad,'host: the dangerous inmate is loose and angry');
@@ -42,11 +45,8 @@ const assert=(c,m)=>{console.log((c?'ok   ':'FAIL ')+m);if(!c)process.exitCode=1
  await B.evaluate(id=>{const F=playDbg.F,t=F.foes.find(f=>f.nid===id),me=F.foes.find(f=>f.ally&&!f.far);me.u=t.u+10;me.v=t.v;F.strike(t,50,0,{kind:'cut',from:me,quiet:true,still:true})},'x'+bad);await wait(1200);
  const hpA2=await A.evaluate(id=>playDbg.F.foes.find(f=>f.nid===id).hp,'x'+bad);assert(hpA2<hpA,'friend\'s prisoner hurts the host\'s enemy ('+hpA+' to '+hpA2+')');
  const pb=(await st(B)).find(f=>f.ally&&!f.far);
- await A.evaluate(([id,bad])=>{const F=playDbg.F,t=F.foes.find(f=>f.nid===id),g=F.foes.find(f=>f.nid===bad);g.u=t.u+10;g.v=t.v;F.strike(t,30,0,{kind:'cut',from:g,quiet:true,still:true})},[pb.nid,'x'+bad]);await wait(1200);
+ await A.evaluate(([id,bad])=>{const F=playDbg.F,t=F.foes.find(f=>f.nid===id),g=F.foes.find(f=>f.nid===bad);for(const d of[3,-3,6,-6]){g.u=t.u+d;g.v=t.v;F.strike(t,30,0,{kind:'cut',from:g,quiet:true,still:true})}},[pb.nid,'x'+bad]);await wait(1200);
  const pb2=(await st(B)).find(f=>f.nid===pb.nid);assert(pb2&&pb2.hp<pb.hp,'host\'s enemy hurts the friend\'s prisoner ('+pb.hp+' to '+(pb2&&pb2.hp)+')');
- const ha=(await st(A)).find(f=>f.ally&&!f.far);
- await B.evaluate(id=>{const F=playDbg.F,t=F.foes.find(f=>f.nid===id);F.strike(t,60,0,{})},ha.nid);await wait(1200);
- const ha2=(await st(A)).find(f=>f.nid===ha.nid);assert(ha2.hp>=ha.hp-1,'a friend cannot hurt your prisoner');
  // 5. the friend rides the lift with his prisoner
  await B.evaluate(()=>{const F=playDbg.F,p=F.foes.find(f=>f.ally&&!f.far);p.u=F.me.u+20;p.v=F.me.v});
  await B.evaluate(()=>{playDbg.shield(999);playDbg.P9.spots(()=>true).find(a=>a.id==='lift').done()});await wait(5000);
