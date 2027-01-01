@@ -5,6 +5,8 @@ import{makeNet}from'./net.js';
 import{makePrecinct}from'./precinct.js';
 const $=i=>document.getElementById(i),T=28,clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const store=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem(k)||'null');localStorage.setItem(k,JSON.stringify(v))}catch(e){return null}};
+// Start over: the bag is written again as the page closes, so the old game is cleared here, on the way back in, before anything reads it
+try{if(localStorage.getItem('nrplay1wipe')){for(const k of['nrplay1','nrplay1dead','nrplay1bag','nrplay1p9','nrplay1wipe'])localStorage.removeItem(k)}}catch(e){}
 // the approved zone picture (Dec 30). wx, wy: where it sits on the world map
 const ZONES={uptown:{n:'Uptown',danger:'safe',hard:'No fighting',only:'Shops, crafting, storage',file:'zone_uptown.json',wx:.5,wy:.09},
   home:{n:'Home Block',danger:'carry',hard:'Easiest',only:'Pressed steel',file:'zone_home.json',wx:.25,wy:.33},docks:{n:'Old Docks',danger:'carry',hard:'Easiest',only:'Ship brass',wx:.75,wy:.33},
@@ -75,7 +77,10 @@ const P=window.NRPLAY={busy:false,
     for(const s of Z.ways||[])if(F.dist(s,me)<14){const[x,y]=at(s.u,s.v,40+Math.sin(clock*4)*4);og.save();og.font=`800 ${13*d}px system-ui,sans-serif`;og.textAlign='center';og.lineWidth=4*d;og.strokeStyle='#0b090e';og.strokeText(s.n,x,y);og.fillStyle='#7fdcff';og.fillText(s.n,x,y);og.restore()}
     {const B=L3.work.target;if(B&&B.o.visible){const[x,y]=at(B.u,B.v,B.tall*B.s+20);og.save();og.font=`700 ${13*d}px system-ui,sans-serif`;og.textAlign='center';og.lineWidth=4*d;og.strokeStyle='#0b090e';og.strokeText(B.name,x,y);og.fillStyle='#ff9a6a';og.fillText(B.name,x,y);og.restore()}}
     $('hpfill').style.width=Math.max(0,100*F.hp()/P.maxHp())+'%';$('hpn').textContent=Math.ceil(F.hp())+' / '+P.maxHp();drawMini()},
-  async ready(f){F=f;Z=f.api.M;net=makeNet({F:()=>F,zone:()=>zid,zoneName:z=>ZONES[z]?.n||'another area',say:t=>{F.say(t,'#59ffb0')},changed(){pal();if(!Z||P.busy)return;if(net.runs())for(const c of camps)if(!c.f&&!c.due&&(!c.late||wasNight))wakeUp(c)},extra:(p,h)=>P9.merge(p,h)});window.playNet=net;
+  async ready(f){F=f;Z=f.api.M;net=makeNet({F:()=>F,zone:()=>zid,zoneName:z=>ZONES[z]?.n||'another area',say:t=>{F.say(t,'#59ffb0')},changed(){pal();if(!Z||P.busy)return;
+      // taking over an area from a friend: whoever he still had standing has just been handed to this phone. Anything missing was beaten (or, in
+      // Precinct 9, was never part of his run), so it stays away: for good inside the building, for the usual wait on the street
+      if(net.runs())for(const c of camps)if(!c.f&&!c.due&&(!c.late||wasNight)){if(net.synced())c.due=inn()?P9.NEVER:Date.now()+WAIT.mob*1000;else wakeUp(c)}},extra:(p,h)=>P9.merge(p,h)});window.playNet=net;
     P9=makePrecinct({F:()=>F,me:()=>F.me,net,store,zone:()=>zid,map:()=>Z,say:(t,c)=>F.say(t,c),L:()=>({go:(z,u,v)=>{if(downT<0)goTo(z,u,v)},redraw(){mini=null},again(){L3.leave();P9.enter();L3.enter()}})});
     L3=makeLoot({extra:r=>P9.spots(r),dark:()=>sky().night&&Z.danger!=='safe',net,store,F:()=>F,me:()=>F.me,zone:()=>zid,map:()=>Z,clock:()=>clock,setMarker:m=>{marker=m}});window.playDbg={F,P,get Z(){return Z},get zid(){return zid},cross,get camps(){return camps},go:(u,v)=>{F.api.hero.x=u-v;F.api.hero.y=(u+v)/2;F.me.u=u;F.me.v=v},travel:goTo,L:L3,get marker(){return marker},set marker(m){marker=m},dead,P9,shield:n=>{shield=n}};
     if(S.who)f.dress(S.who);if(S.hp)f.setHp(S.hp);await settle();P9.enter();L3.enter();setTimeout(()=>L3.arm(),60);if(store('nrplay1look'))setTimeout(()=>setLit(true),700);shield=4;$('hud').style.display='block';{const r=new URLSearchParams(location.search).get('with');if(/^[a-z0-9]{8,16}$/.test(r||'')){net.open(r);F.say('Joining your friend','#59ffb0')}}}};
@@ -187,4 +192,4 @@ $('mpal').onclick=async()=>{if(!net)return;if(!net.room()){const a=new Uint8Arra
 const menu=$('menu');$('men').onclick=()=>{const o=menu.classList.toggle('on');$('men').textContent=o?'Close':'Menu';if(o)labels()};menu.addEventListener('pointerdown',e=>e.stopPropagation());
 const labels=()=>{$('mwho').textContent='Courier: '+(F&&F.who()&1?'woman':'man');$('msound').textContent=$('sound').textContent;$('mgore').textContent=$('gore').textContent;$('mfx').textContent=$('quality').textContent;pal();$('mlight').textContent='World: '+(lit?'pixel + smooth lights':'pixel')};
 for(const[a,b]of[['mwho','pwho'],['msound','sound'],['mgore','gore'],['mfx','quality']])$(a).onclick=()=>{if(!F||P.busy)return;if(a==='mwho'&&F.foes.some(f=>f.mad&&!f.dead&&f.o.visible))return F.say('Not while they are after you','#ffce78');$(b).click();labels();save()};
-let sure=0;$('mnew').onclick=()=>{if(Date.now()-sure>3000){sure=Date.now();$('mnew').textContent='Tap again to start over';setTimeout(()=>$('mnew').textContent='Start over',3000);return}Z=null;try{localStorage.removeItem('nrplay1');localStorage.removeItem('nrplay1dead');localStorage.removeItem('nrplay1bag')}catch(e){}location.reload()};
+let sure=0;$('mnew').onclick=()=>{if(Date.now()-sure>3000){sure=Date.now();$('mnew').textContent='Tap again to start over';setTimeout(()=>$('mnew').textContent='Start over',3000);return}Z=null;try{localStorage.setItem('nrplay1wipe','1')}catch(e){}location.reload()};

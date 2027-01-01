@@ -2,7 +2,7 @@
 // ones and send their hits. Every phone judges its own dodges, so a slow signal never lands a blow you stepped out of.
 const URL_=window.NR_SERVER||'wss://neon-roots-server.onrender.com',N=x=>Number.isFinite(x)?x:0,r1=x=>Math.round(x*10)/10;
 export function makeNet({F,zone,zoneName,say,changed,extra}){
-  let ws=null,room=null,me=0,all=[],host={},pals=new Map,tries=0,acc=0,slow=0,told=new Set,stop=false,knew=false;
+  let ws=null,room=null,me=0,all=[],host={},pals=new Map,tries=0,acc=0,slow=0,told=new Set,stop=false,knew=false,synced=false;
   const here=()=>[...pals.values()].filter(p=>p.zone===zone()&&p.s&&performance.now()-p.at<4000);
   const on=()=>!!ws&&ws.readyState===1&&me>0,runs=()=>!on()||!host[zone()]||host[zone()]===me;
   const tx=(d,to)=>{if(on()&&(to||here().length))ws.send(JSON.stringify({t:'r',d,to}))};
@@ -25,7 +25,7 @@ export function makeNet({F,zone,zoneName,say,changed,extra}){
     if(d.b)F().farBomb(...d.b.slice(0,4).map(N))}
   const find=(nid,owner)=>F().foes.find(f=>f.nid===nid&&!f.gone&&(f.far||0)===(owner||0));
   // every second: the full list of who is alive. Anything missing from it is gone, anything new is made
-  function alive(from,L){const mine=L[0]===1,seen=new Set;for(const e of L.slice(1,120)){const nid=String(e[0]);seen.add(nid);if(mine===false)continue;if(!find(nid,from)&&!F().foes.some(f=>f.nid===nid&&f.dead))F().farFoe(from,nid,String(e[1]),N(e[2]),N(e[3]),N(e[4]),N(e[5]),e[6]?String(e[6]).slice(0,20):'')}
+  function alive(from,L){if(from===host[zone()])synced=true;const mine=L[0]===1,seen=new Set;for(const e of L.slice(1,120)){const nid=String(e[0]);seen.add(nid);if(mine===false)continue;if(!find(nid,from)&&!F().foes.some(f=>f.nid===nid&&f.dead))F().farFoe(from,nid,String(e[1]),N(e[2]),N(e[3]),N(e[4]),N(e[5]),e[6]?String(e[6]).slice(0,20):'')}
     for(const f of[...F().foes])if(f.far===from&&!f.dead&&!seen.has(f.nid)&&++f.lost>1)F().removeFoe(f);else if(seen.has(f.nid))f.lost=0}
   function row(from,e){const f=find(String(e[0]),from);if(!f||f.dead)return;f.net={u:N(e[1]),v:N(e[2]),z:N(e[3]),dir:N(e[4])&7,row:Math.max(0,Math.min(f.anim.rows-1,N(e[5])|0)),mad:!!(e[7]&1),wind:!!(e[7]&2)};f.hp=N(e[6])}
   function tick(dt,state){for(const p of pals.values()){if(p.zone!==zone()||!p.s){continue}p.b||=F().buddy();const k=Math.min(1,dt*11);p.u+=(p.s[0]-p.u)*k;p.v+=(p.s[1]-p.v)*k;p.b.show(dt,p)}
@@ -36,6 +36,7 @@ export function makeNet({F,zone,zoneName,say,changed,extra}){
     if(E.length)d.e=E.slice(0,60);if(W.length)d.w8=W;if(slow>1){slow=0;d.l=[1,...mine.map(f=>[f.nid,f.id,Math.round(f.u),Math.round(f.v),f.max,f.s,f.name||''])]}
     ws.send(JSON.stringify({t:'r',d}))}
   return{open,tick,on,runs,here,send:d=>tx(d),pals:()=>[...pals.values()],id:()=>me,room:()=>room,count:()=>pals.size,
-    moved(){if(on())ws.send(JSON.stringify({t:'z',z:zone()}));for(const p of pals.values()){p.b?.hide();p.u=undefined;p.s=null}},
+    synced:()=>synced,
+    moved(){synced=false;if(on())ws.send(JSON.stringify({t:'z',z:zone()}));for(const p of pals.values()){p.b?.hide();p.u=undefined;p.s=null}},
     hit:(f,n,level,kind,from)=>tx({h:[f.nid,r1(n),level,kind,r1(from.u),r1(from.v)]},f.far),died:(f,kind,level,from)=>tx({x:[f.nid,kind,level,r1(from.u),r1(from.v)]}),bomb:(...a)=>tx({b:a.map(r1)}),
     close(){stop=true;ws?.close();room=null}}}
