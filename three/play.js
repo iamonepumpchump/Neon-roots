@@ -10,14 +10,15 @@ const ZONES={uptown:{n:'Uptown',danger:'safe',hard:'No fighting',only:'Shops, cr
   home:{n:'Home Block',danger:'carry',hard:'Easiest',only:'Pressed steel',file:'zone_home.json',wx:.25,wy:.33},docks:{n:'Old Docks',danger:'carry',hard:'Easiest',only:'Ship brass',wx:.75,wy:.33},
   alleys:{n:'The Alleys',danger:'carry',hard:'Harder',only:'Live wire',wx:.25,wy:.6},market:{n:'Night Market',danger:'carry',hard:'Harder',only:'Neon gas',wx:.75,wy:.6},
   tower:{n:'Tower Core',danger:'all',hard:'Hardest',only:'Core alloy',wx:.25,wy:.87},shrine:{n:'Shrine Gardens',danger:'carry',hard:'Hard',only:'Shrine jade',wx:.75,wy:.87},
-  precinct:{n:'Precinct 9',danger:'carry',hard:'Street floor',only:'',file:'zone_precinct.json',inside:'home'}};
-const LINKS=[['home','precinct'],['uptown','home'],['uptown','docks'],['home','docks'],['home','alleys'],['docks','market'],['alleys','market'],['alleys','tower'],['market','shrine'],['shrine','tower']];
+  precinct:{n:'Precinct 9',danger:'carry',hard:'Street floor',only:'',file:'zone_precinct.json',inside:'home'},
+  precells:{n:'Precinct 9',danger:'carry',hard:'The cells',only:'',file:'zone_precells.json',inside:'home'}};
+const LINKS=[['home','precinct'],['precinct','precells'],['uptown','home'],['uptown','docks'],['home','docks'],['home','alleys'],['docks','market'],['alleys','market'],['alleys','tower'],['market','shrine'],['shrine','tower']];
 const COLOR={safe:'#59b7ff',carry:'#ffc93c',all:'#ff5a4a'},RULE={safe:'Nobody can fight here',carry:'Go down and you drop what you carry',all:'Go down and you drop everything'};
 // day and night, by the clock, so friends always share the same sky: 26 minutes in all. 8 of full day, a 5 minute sunset, 8 of full night, a 5 minute dawn
 const MIN=60000,DAY=26*MIN;const sky=(now=Date.now())=>{const t=(now+(window.skyShift||0))%DAY/MIN;const ease=x=>x*x*(3-2*x),g=t<8?0:t<13?ease((t-8)/5):t<21?1:1-ease((t-21)/5),night=t>=10.5&&t<23.5;return{night,g,dawn:t>=21,sun:Math.min(1,((t+5)%26)/18),left:(t<8?8:t<13?13:t<21?21:26)-t,name:t>=21?'Dawn':t>=8&&t<13?'Sunset':night?'Night':'Day'}};
 const RING=130,WAIT={mob:60,elite:240,boss:600};
 const maps={},grounds={};let L3=null,net=null;
-const load=id=>maps[id]||(maps[id]=fetch(ZONES[id].file+'?8').then(r=>{if(!r.ok)throw Error(id);return r.json()}).then(m=>{for(const g of m.gates){g.danger=ZONES[g.to].danger;g.label=g.sign||ZONES[g.to].n;const o=g.out;g.safe=[g.u-(o==='u+'?40:o==='u-'?-40:0),g.v-(o==='v+'?40:o==='v-'?-40:0)]}return m}).catch(e=>{delete maps[id];throw e}));
+const load=id=>maps[id]||(maps[id]=fetch(ZONES[id].file+'?9').then(r=>{if(!r.ok)throw Error(id);return r.json()}).then(m=>{for(const g of m.gates){g.danger=ZONES[g.to].danger;g.label=g.sign||ZONES[g.to].n;const o=g.out;g.safe=[g.u-(o==='u+'?40:o==='u-'?-40:0),g.v-(o==='v+'?40:o==='v-'?-40:0)]}return m}).catch(e=>{delete maps[id];throw e}));
 const warm=id=>{if(!ZONES[id].file||grounds[id])return;grounds[id]=1;load(id).then(m=>{const i=new Image;i.src=m.ground_file}).catch(()=>{grounds[id]=0})};
 
 const saved=store('nrplay1'),S=saved&&ZONES[saved.zone]?.file?saved:{zone:'uptown',fresh:1},dead=store('nrplay1dead')||{};
@@ -25,7 +26,7 @@ let P9=null;const inn=()=>!!Z&&!!Z.inside;
 let F=null,Z=null,zid=S.zone,shield=0,since=9,killer='',camps=[],near=null,marker=S.marker||(S.fresh?{zone:'uptown',u:220,v:716}:null),view=null,clock=0,told=0,toldNo=0,mini=null,saveT=2,crossing=false,downT=-1,retry=0,opening=false;
 const P=window.NRPLAY={busy:false,
   first(){return{map:load(zid),get at(){return S.u!==undefined?[S.u,S.v]:zid==='uptown'?[220,120]:maps.last?.start||[850,110]}}},
-  weapon:()=>L3?L3.weapon():'pipe',killed:(f,k,l)=>L3.killed(f,k,l),absorb:n=>L3.absorb(n),
+  weapon:()=>L3?L3.weapon():'pipe',killed:(f,k,l)=>{if(!inn()||!P9.killed(f))L3.killed(f,k,l)},allies:()=>inn()?P9.allies():[],ally:f=>P9.ally(f),absorb:n=>L3.absorb(n),
   calm:()=>!!Z&&Z.danger==='safe',
   inRing:(u,v)=>!!Z&&Z.gates.some(g=>g.open&&Math.hypot(u-g.safe[0],v-g.safe[1])<(g.ring||RING)),
   peace(){return P.calm()||P.inRing(F.me.u,F.me.v)},
@@ -36,7 +37,7 @@ const P=window.NRPLAY={busy:false,
   sight:(f,p)=>(p?p.safe:P.safe())||f.k.calm||f.back?0:inn()&&P9.alarm()?13:inn()&&P9.wall(f,p||F.me)?0:f.boss||f.k.tier===2?4.6:5.5,
   asleep:f=>!inn()&&F.dist(f,F.me)>19&&(f.far||!net||!net.here().some(p=>F.dist(f,p)<19)),
   // the closest one it may go for. A friend counts when he is standing and not on safe ground. Null means the player himself
-  prey(f,hero){const L=net?net.here():[];if(!L.length)return null;let best=P.safe()||F.isDown()?1e9:F.dist(f,hero)*(f.prey?1:.8),who=null;for(const p of L){p.safe=!!p.s[13];if(p.safe||p.s[12]<=0)continue;const q=F.dist(f,p)*(f.prey===p?.8:1);if(q<best){best=q;who=p}}return who},
+  prey(f,hero){const L=net?net.here():[],A=inn()?P9.allies():[];if(!L.length&&!A.length)return null;let best=P.safe()||F.isDown()?1e9:F.dist(f,hero)*(f.prey?1:.8),who=null;for(const p of L){p.safe=!!p.s[13];if(p.safe||p.s[12]<=0)continue;const q=F.dist(f,p)*(f.prey===p?.8:1);if(q<best){best=q;who=p}}for(const p of A){const q=F.dist(f,p)*(f.prey===p?.85:1.15);if(q<best&&!P9.wall(f,p)){best=q;who=p}}return who},
   quiet:()=>(P.safe()||F.isDown())&&!(net&&net.here().some(p=>!p.s[13]&&p.s[12]>0)),
   sendHit:(f,n,l,k,from)=>net&&net.hit(f,n,l,k,from),sendDead:(f,k,l,from)=>net&&net.died(f,k,l,from),sendBomb:(...a)=>net&&net.bomb(...a),
   farCame(f){if(f.nid[0]==='c'){const c=camps[+f.nid.slice(1)];if(c&&!c.f){c.f=f;c.due=0}}},
@@ -73,7 +74,7 @@ const P=window.NRPLAY={busy:false,
     {const B=L3.work.target;if(B&&B.o.visible){const[x,y]=at(B.u,B.v,B.tall*B.s+20);og.save();og.font=`700 ${13*d}px system-ui,sans-serif`;og.textAlign='center';og.lineWidth=4*d;og.strokeStyle='#0b090e';og.strokeText(B.name,x,y);og.fillStyle='#ff9a6a';og.fillText(B.name,x,y);og.restore()}}
     $('hpfill').style.width=Math.max(0,F.hp()/2)+'%';$('hpn').textContent=Math.ceil(F.hp())+' / 200';drawMini()},
   async ready(f){F=f;Z=f.api.M;net=makeNet({F:()=>F,zone:()=>zid,zoneName:z=>ZONES[z]?.n||'another area',say:t=>{F.say(t,'#59ffb0')},changed(){pal();if(!Z||P.busy)return;if(net.runs())for(const c of camps)if(!c.f&&!c.due&&(!c.late||wasNight))wakeUp(c)},extra:(p,h)=>P9.merge(p,h)});window.playNet=net;
-    P9=makePrecinct({F:()=>F,me:()=>F.me,net,store,zone:()=>zid,map:()=>Z,say:(t,c)=>F.say(t,c),L:()=>({redraw(){mini=null},again(){L3.leave();P9.enter();L3.enter()}})});
+    P9=makePrecinct({F:()=>F,me:()=>F.me,net,store,zone:()=>zid,map:()=>Z,say:(t,c)=>F.say(t,c),L:()=>({go:(z,u,v)=>{if(downT<0)goTo(z,u,v)},redraw(){mini=null},again(){L3.leave();P9.enter();L3.enter()}})});
     L3=makeLoot({extra:r=>P9.spots(r),dark:()=>sky().night&&Z.danger!=='safe',net,store,F:()=>F,me:()=>F.me,zone:()=>zid,map:()=>Z,clock:()=>clock,setMarker:m=>{marker=m}});window.playDbg={F,P,get Z(){return Z},get zid(){return zid},cross,get camps(){return camps},go:(u,v)=>{F.api.hero.x=u-v;F.api.hero.y=(u+v)/2;F.me.u=u;F.me.v=v},travel:goTo,L:L3,get marker(){return marker},set marker(m){marker=m},dead,P9,shield:n=>{shield=n}};
     if(S.who)f.dress(S.who);if(S.hp)f.setHp(S.hp);await settle();P9.enter();L3.enter();setTimeout(()=>L3.arm(),60);if(store('nrplay1look'))setTimeout(()=>setLit(true),700);shield=4;$('hud').style.display='block';{const r=new URLSearchParams(location.search).get('with');if(/^[a-z0-9]{8,16}$/.test(r||'')){net.open(r);F.say('Joining your friend','#59ffb0')}}}};
 
@@ -93,17 +94,17 @@ function skies(dt){if(!F||(skyT-=dt)>0)return;skyT=.25;const s=sky();if(inn()){F
 
 // ---------- who lives here ----------
 function wakeUp(c){c.due=0;if(dead[zid])delete dead[zid][c.i];store('nrplay1dead',dead);c.was=false;c.bored=0;c.f=F.camp(c.id,c.u,c.v);if(inn())P9.tough(c.f);c.f.nid='c'+c.i}
-async function settle(){camps=[];for(const id of new Set(Z.camps.map(c=>c[0])))await F.sheet(id);const D=dead[zid]||{};const S=sky();wasNight=S.night;const L=[...Z.camps.map(c=>[...c,false]),...Z.camps.filter(c=>!inn()&&NIGHT.includes(c[0])).map(([id,u,v])=>[id,...beside(u,v),true])];
+async function settle(){camps=[];for(const id of new Set([...Z.camps.map(c=>c[0]),...Z.sheets||[]]))await F.sheet(id);const D=dead[zid]||{};const S=sky();wasNight=S.night;const L=[...Z.camps.map(c=>[...c,false]),...Z.camps.filter(c=>!inn()&&NIGHT.includes(c[0])).map(([id,u,v])=>[id,...beside(u,v),true])];
   L.forEach(([id,u,v,late],i)=>{const c={id,u,v,i,late,due:0,f:null};if(inn()&&P9.skip(i))c.due=P9.NEVER;else if(D[i]>Date.now())c.due=D[i];else if((!net||net.runs())&&(!late||wasNight))wakeUp(c);camps.push(c)});mini=null;near=null;gateCard();title()}
 function title(){const z=ZONES[zid];$('zname').textContent=z.n;$('zrule').textContent=z.hard;$('zrule').style.color=COLOR[z.danger];$('mini').style.borderColor=COLOR[z.danger]}
 
 // ---------- crossing ----------
 const pause=ms=>new Promise(r=>setTimeout(r,ms)),fade=on=>{$('fade').style.opacity=on?1:0};
 // everything a zone needs, fetched while he can still walk about. Gives up after 12 seconds
-const fetchZone=id=>Promise.race([(async()=>{const m=await load(id);await F.api.prepare(m);for(const c of new Set(m.camps.map(c=>c[0])))await F.sheet(c);return m})(),pause(12000).then(()=>{throw Error('slow signal')})]);
+const fetchZone=id=>Promise.race([(async()=>{const m=await load(id);await F.api.prepare(m);for(const c of new Set([...m.camps.map(c=>c[0]),...m.sheets||[]]))await F.sheet(c);return m})(),pause(12000).then(()=>{throw Error('slow signal')})]);
 // moves him. The zone is already here, so nothing can fail half way
-async function enter(map,id,u,v,first){P.busy=true;F.halt();$('fadet').textContent=ZONES[id].n;fade(1);await pause(240);L3.leave();for(const f of[...F.foes])F.removeFoe(f);camps=[];const a=F.api;P9.leave();await a.travel(map);
-  a.M=Z=map;zid=id;net&&net.moved();if(u===undefined)[u,v]=map.start;a.hero.x=u-v;a.hero.y=(u+v)/2;F.me.u=u;F.me.v=v;F.walls(map);if(first)first();if(id==='precinct'&&P9.begin()){delete dead.precinct;store('nrplay1dead',dead);delete L3.D.spots.precinct;L3.save()}await settle();P9.enter();L3.enter();shield=4;await pause(120);P.busy=false;fade(0);save()}
+async function enter(map,id,u,v,first){P.busy=true;const was=ZONES[zid].inside;F.halt();$('fadet').textContent=ZONES[id].n;fade(1);await pause(240);L3.leave();for(const f of[...F.foes])F.removeFoe(f);camps=[];const a=F.api;P9.leave();await a.travel(map);
+  a.M=Z=map;zid=id;net&&net.moved();if(u===undefined)[u,v]=map.start;a.hero.x=u-v;a.hero.y=(u+v)/2;F.me.u=u;F.me.v=v;F.walls(map);if(first)first();if(id==='precinct'&&!was&&P9.begin()){for(const z of['precinct','precells']){delete dead[z];delete L3.D.spots[z]}store('nrplay1dead',dead);L3.save()}await settle();P9.enter();L3.enter();shield=4;await pause(120);P.busy=false;fade(0);save()}
 async function goTo(id,u,v,first){if(crossing)return false;crossing=true;try{await enter(await fetchZone(id),id,u,v,first);return true}catch(e){console.warn('zone not loaded',id,e);P.busy=false;fade(0);return false}finally{crossing=false}}
 const atGate=g=>{const o=g.out,m=F.me,a=o[0]==='v'?m.v-g.v:m.u-g.u,b=o[0]==='v'?m.u-g.u:m.v-g.v;return(o[1]==='+'?a>-24:a<24)&&Math.abs(b)<g.w/2+6};
 async function cross(g){const t=ZONES[g.to];if(!t.file||crossing||clock<retry)return;crossing=true;opening=true;const from=zid,slow=setTimeout(gateCard,350);
@@ -115,7 +116,7 @@ function gateCard(){const c=$('gate');$('goal').style.visibility=near?'hidden':'
 $('wake').onclick=async()=>{if(downT<0||$('wake').disabled)return;$('wake').disabled=true;for(let i=0;crossing&&i<50;i++)await pause(100);const ok=await goTo('uptown',220,120,()=>{F.rise();downT=-1;$('fell').style.display='none'});$('wake').disabled=false;$('wake').textContent=ok?'Wake up in Uptown':'Weak signal. Tap to try again'};
 
 // where to walk for a marker: straight there, or the gate that leads toward its zone
-function way(m){if(m.zone===zid)return m;const seen={[zid]:null},q=[zid];while(q.length){const a=q.shift();if(a===m.zone){let b=a;while(seen[b]!==zid)b=seen[b];return Z.gates.find(g=>g.to===b&&g.open)||null}for(const[x,y]of LINKS)for(const[p,n]of[[x,y],[y,x]])if(p===a&&!(n in seen)&&ZONES[n].file){seen[n]=a;q.push(n)}}return null}
+function way(m){if(m.zone===zid)return m;const seen={[zid]:null},q=[zid];while(q.length){const a=q.shift();if(a===m.zone){let b=a;while(seen[b]!==zid)b=seen[b];return Z.gates.find(g=>g.to===b&&g.open)||(Z.ways||[]).find(w=>w.to===b)||null}for(const[x,y]of LINKS)for(const[p,n]of[[x,y],[y,x]])if(p===a&&!(n in seen)&&ZONES[n].file){seen[n]=a;q.push(n)}}return null}
 
 // ---------- the mini map ----------
 // one picture of the zone, drawn once: the painted ground, then the buildings on top. Same slant as the game

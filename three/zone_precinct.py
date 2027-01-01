@@ -82,7 +82,7 @@ z=json.load(open(H+'/uptown.json'))
 json.dump(dict(name='Precinct 9',id='precinct',danger='carry',inside=1,ground_file='zone_precinct.png',ground=dict(x=x0,y=y0,w=W,h=HH),top=y0,limit=dict(u0=6,u1=U1-6,v0=6,v1=V1+14),start=[r(2.5*S),r(9.5*S)],buildings=[],boxes=walls,low=low,things=F,glows=glows+beacon,
   rooms=[dict(id=i,n=n,u0=a*S,v0=b*S,u1=(a+w)*S,v1=(b+h)*S) for i,n,a,b,w,h in ROOMS],doors=[dict(id=i,u=r(u*S),v=r(v*S),al=al,a=a,b=b,w=r(DW*S),lock=l) for i,u,v,al,a,b,l in DOORS],
   panels=[dict(id='p1',u=r(11.3*S),v=6*S+7),dict(id='p2',u=r(7.2*S),v=7)],buzzer=[r(9.9*S),r(8.7*S)],detect=[r(3.05*S),r(8.3*S)],stairs=[r(18.5*S),r(2.35*S)],calls=[[r(17.2*S),r(3.6*S)],[r(16*S),r(10*S)]],
-  lamps=[],props=props,cars=[],paths=[],count=[],stand=[],camps=camps,elites=4,sprites=[],spots=[],labels=[dict(n=n,u=(a+w/2)*S,v=(b+h/2)*S) for _,n,a,b,w,h in ROOMS],
+  ways=[dict(to='precells',u=r(18.5*S),v=r(2.5*S))],lamps=[],props=props,cars=[],paths=[],count=[],stand=[],camps=camps,elites=4,sprites=[],spots=[],labels=[dict(n=n,u=(a+w/2)*S,v=(b+h/2)*S) for _,n,a,b,w,h in ROOMS],
   gates=[dict(id='front',name='Front door',sign='Way out',h=50,to='home',at='precinct',u=r(2.5*S),v=V1,out='v+',w=84,ring=62,arrive=[r(2.5*S),r(9.1*S)],open=1),dict(id='garage',name='Garage door',sign='Way out',h=50,to='home',at='precgarage',u=16*S,v=V1,out='v+',w=84,ring=62,arrive=[16*S,r(9.1*S)],open=1)],
   art=z['art'],scale=1.65,height=z['height']),open(H+'/zone_precinct.json','w'),separators=(',',':'))
 # ---- the two doors in the police yard ----

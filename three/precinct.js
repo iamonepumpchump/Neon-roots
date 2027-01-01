@@ -14,10 +14,11 @@ const T={
   counter:()=>pix(150,30,(q,w,h)=>{q.fillStyle='#33405a';q.fillRect(0,0,w,h);q.fillStyle='#4a7cb0';q.fillRect(0,7,w,3);q.fillStyle='#1f2636';for(let x=0;x<w;x+=25)q.fillRect(x,0,1,h);q.fillRect(0,h-4,w,4);speck(q,w,h,'#5b6a86',24,4);q.fillStyle='#d8d2c4';q.font='bold 13px sans-serif';q.textAlign='center';q.fillText('9',75,24)}),
   gear:()=>pix(30,22,(q,w,h)=>{q.fillStyle='#4f5b45';q.fillRect(0,0,w,h);q.fillStyle='#39422f';q.fillRect(0,7,w,1);q.fillRect(5,0,2,h);q.fillRect(23,0,2,h);q.fillStyle='#c9a23a';q.fillRect(11,9,8,5);q.fillStyle='#7d8b6c';q.fillRect(0,0,w,1)}),
   bench:()=>pix(80,30,(q,w,h)=>{q.fillStyle='#5a4a44';q.fillRect(0,0,w,h);q.fillStyle='#c8453a';q.fillRect(6,5,16,9);q.fillStyle='#a4acba';q.fillRect(30,6,18,2);q.fillRect(34,12,3,9);q.fillRect(56,5,3,14);q.fillStyle='#ffc93c';q.fillRect(64,8,9,5);speck(q,w,h,'#2e2630',20,6)}),
+  bars:()=>pix(60,46,(q,w,h)=>{q.fillStyle='#9aa3b4';for(let x=1;x<w;x+=8){q.fillRect(x,0,3,h)}q.fillStyle='#5f6778';for(let x=3;x<w;x+=8)q.fillRect(x,0,1,h);for(const y of[0,20,h-4]){q.fillStyle='#7c8494';q.fillRect(0,y,w,4)}q.fillStyle='#c99a34';q.fillRect(w-14,16,9,11)}),
   door:()=>pix(84,60,(q,w,h)=>{q.fillStyle='#4a4f5c';q.fillRect(0,0,w,h);q.fillStyle='#363a46';for(let y=8;y<h;y+=9)q.fillRect(0,y,w,2);q.fillStyle='#6b7280';for(let y=10;y<h;y+=9)q.fillRect(0,y,w,1);q.fillStyle='#22222b';q.fillRect(41,0,2,h);for(let x=0;x<w;x++)for(let y=48;y<56;y++){q.fillStyle=(x+y)/5&1?'#c99a34':'#26232b';q.fillRect(x,y,1,1)}speck(q,w,h,'#7a5238',20,2)})};
 const box=(g,m,x,y,z,w,h,d)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y*HK+h*HK/2,z);o.scale.y=HK;o.castShadow=o.receiveShadow=true;g.add(o);return o};
 const faces=(side,top)=>[side,side,top,top,side,side];
-const LOOTS=['desk','cabinet','lockers','gear','tools'];
+const LOOTS=['desk','cabinet','lockers','gear','tools','rack'],TALL={desk:24,cabinet:46,lockers:61,gear:22,tools:26,rack:55,bunk:20},KINDS={desk:'desk',cabinet:'desk',lockers:'locker',gear:'gear',tools:'gear',rack:'rack',bunk:'bunk'};
 const MAKE={
   desk(g){box(g,faces(mat('drawer',T.drawer),mat('wood',T.wood)),0,0,0,66,22,30);box(g,plain('#23212b'),-2,22,-7,20,14,3);box(g,neon('scr','#6fd0ff'),-2,24,-5.2,17,10,.6);box(g,plain('#3a3742'),-2,22,4,18,1.5,7);box(g,plain('#33405a'),6,0,24,13,13,11);box(g,plain('#2a3348'),6,13,29,13,13,2)},
   cabinet(g){box(g,faces(mat('steel',T.steel),plain('#6b7480')),0,0,0,38,44,18);box(g,plain('#a8794c'),-7,44,0,14,8,11)},
@@ -29,46 +30,55 @@ const MAKE={
   tools(g){box(g,faces(plain('#4b3f3c'),mat('bench',T.bench)),0,0,0,80,24,26);box(g,plain('#c8453a'),24,24,-4,20,11,12)},
   rail(g,o){box(g,plain('#4a7cb0'),0,14,0,o.w,4,5);for(let x=-o.w/2+3;x<=o.w/2-2;x+=(o.w-6)/Math.max(1,Math.round(o.w/44)))box(g,plain('#8a93a4'),x,0,0,4,18,5)},
   detector(g){for(const x of[-32,32]){box(g,plain('#8a93a4'),x,0,0,7,78,12);box(g,neon('det','#59ffb0'),x-Math.sign(x)*3.8,8,0,.8,60,3)}box(g,plain('#6b7280'),0,78,0,71,10,12);box(g,neon('det','#59ffb0'),0,81,6.4,30,4,.8)},
-  steps(g){for(let i=0;i<6;i++)box(g,plain(['#5a5866','#535160','#4c4a58','#454350','#3e3c48','#363440'][i]),0,0,40-i*15,112,Math.max(1,8-i*1.4),15);for(const x of[-58,58])box(g,plain('#8a93a4'),x,0,0,4,26,96);box(g,mat('door',T.door),0,0,-44,112,64,5);box(g,neon('shut','#ff5a4a'),0,66,-44,112,3,6)},
+  steps(g){for(let i=0;i<6;i++)box(g,plain(['#5a5866','#535160','#4c4a58','#454350','#3e3c48','#363440'][i]),0,0,40-i*15,112,Math.max(1,8-i*1.4),15);for(const x of[-58,58])box(g,plain('#8a93a4'),x,0,0,4,26,96);box(g,plain('#1b1922'),0,0,-46,112,20,4);box(g,neon('way','#59c8ff'),0,20,-46,112,3,5)},
+  stairsup(g){for(let i=0;i<6;i++)box(g,plain(['#5a5866','#5f5d6c','#646272','#696778','#6f6d7e','#757385'][i]),0,0,32-i*13,112,5+i*8,13);for(const x of[-58,58])box(g,plain('#8a93a4'),x,0,0,4,50,80);box(g,neon('way','#59c8ff'),0,45,-39,112,3,3)},
+  bunk(g){box(g,plain('#4a4f5c'),0,0,0,66,10,28);box(g,plain('#8a8574'),0,10,0,62,5,25);box(g,plain('#c9c2ae'),-23,15,0,13,4,20);box(g,plain('#5d4a44'),12,15,0,34,2,25)},
+  cage(g){box(g,plain('#3a3742'),0,0,0,96,3,40);box(g,plain('#5a5866'),0,34,0,96,3,40);for(let x=-46;x<=46;x+=11.5)box(g,plain('#8a93a4'),x,3,19,2,31,2);for(const z of[-8,6])box(g,plain('#8a93a4'),47,3,z,2,31,2);box(g,plain('#7a5238'),-24,3,4,14,4,10);box(g,plain('#6b4a3c'),20,3,-4,30,3,18)},
+  rack(g){box(g,plain('#39404f'),0,0,0,150,54,8);for(let i=0;i<9;i++){const x=-66+i*16.5;box(g,plain(i%3?'#8a93a4':'#c99a34'),x,12,6,4,34,3);box(g,plain('#23212b'),x,14,7.5,7,10,3)}box(g,neon('rk','#59ffb0'),0,52,4.6,140,2,1)},
+  pipes(g,o){for(const[y,z,c]of[[4,-3,'#5f6b60'],[13,2,'#6d5a4a']]){const m=new THREE.Mesh(new THREE.CylinderGeometry(5,5,o.w,8),plain(c));m.rotation.z=Math.PI/2;m.position.set(0,y,z);m.castShadow=true;g.add(m)}for(let x=-o.w/2+20;x<o.w/2;x+=70)box(g,plain('#3a3742'),x,0,0,6,20,14)},
+  lift(g){box(g,plain('#4a4f5c'),0,0,0,112,2,80);for(const x of[-58,58])for(const z of[-42,42])box(g,plain('#c99a34'),x,0,z,5,70,5);for(const z of[-42,42])box(g,plain('#6b7280'),0,66,z,116,5,5);box(g,neon('lf','#ff5a4a'),0,66,45,40,4,1)},
   van(g,o){const b=plain(o.c?'#3a4663':'#424b5c'),w=plain('#b9b4a8');box(g,b,-14,9,0,84,36,48);box(g,w,-14,22,0,84.8,7,48.8);box(g,b,40,9,0,28,24,46);box(g,plain('#8fc0d8'),36,33,0,18,9,42);box(g,plain('#23212b'),54.6,11,0,2,9,40);for(const x of[-40,40])for(const z of[-22,22])box(g,plain('#1c1a22'),x,0,z,17,14,8);box(g,neon('lr','#ff4a3a'),30,45,-10,8,4,14);box(g,neon('lb','#4a8aff'),30,45,10,8,4,14)}};
 export function makePrecinct({F,me,net,store,zone,map,say,L}){
-  let R=store('nrplay1p9')||null,on=false,g=null,rooms=[],doors=[],items=[],beacons=[],lampsAt=[],side=null,callT=0,calls=0,flash=0,pre=null,syncT=0,veil=null;
-  const save=()=>store('nrplay1p9',R),inside=()=>zone()==='precinct';
-  const fresh=seed=>({seed:seed||1+Math.random()*2147483000|0,open:[],broken:[],alarm:0,n:0,left:0});
+  let R=store('nrplay1p9')||null,Q=null,pals=[],key=0,beam=null,lit=0,on=false,g=null,rooms=[],doors=[],items=[],beacons=[],lampsAt=[],side=null,callT=0,calls=0,flash=0,pre=null,syncT=0,veil=null;
+  const save=()=>store('nrplay1p9',R),inside=()=>!!map()?.inside&&(zone()==='precinct'||zone()==='precells');
+  const fresh=seed=>({seed:seed||1+Math.random()*2147483000|0,left:0,f:{}});
   // what this run holds, all from one number, so friends get the same building
-  function pick(M){const r=rand(R.seed);for(let i=0;i<5;i++)r();const mix=a=>{for(let i=a.length-1;i>0;i--){const j=r()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+  function pick(M){const r=rand(R.seed+(zone()==='precells'?7919:0));for(let i=0;i<5;i++)r();const mix=a=>{for(let i=a.length-1;i>0;i--){const j=r()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+    if(M.men){const men=new Set(mix([...Array(M.riots).keys()]).slice(0,M.men)),who=mix(['ally','ally','stash','bad']),cells=M.cells.map((c,i)=>({...c,who:who[i]}));return{live:i=>i>=M.riots||men.has(i),cells,loot:new Set([...mix(M.things.filter(t=>t.id&&!t.always&&LOOTS.includes(t.k)).map(t=>t.id)).slice(0,M.lootn),...M.things.filter(t=>t.always).map(t=>t.id),...cells.filter(c=>c.who==='stash').map(c=>c.bunk)])}}
     const n=M.camps.length,el=n-M.elites+(r()<.5?0:2),men=new Set([r()<.5?0:1,...mix([...Array(n-M.elites).keys()].slice(2)).slice(0,11)]);
     const ids=mix(M.things.filter(t=>t.id&&LOOTS.includes(t.k)).map(t=>t.id)).slice(0,9),extra=mix(M.doors.filter(d=>d.lock===2).map(d=>d.id))[0];
     return{live:i=>i===el||i===el+1||men.has(i),loot:new Set(ids),extra}}
   // called when he walks in from the street
-  function begin(){if(R&&(!R.left||Date.now()-R.left<AGAIN)&&!R.done){R.left=0;save();return false}R=fresh();save();return true}
-  const usable=()=>R||(R=fresh());
-  const shutNow=d=>(d.lock===1||d.id===side.extra)&&!R.open.includes(d.id);
-  function build(){const M=map();usable();side=pick(M);rooms=M.rooms;g=new THREE.Group;items=[];
-    for(const t of M.things){const o=new THREE.Group;MAKE[t.k](o,t);o.position.set(t.u,0,t.v);if(t.al==='v')o.rotation.y=Math.PI/2;g.add(o);if(t.id&&side.loot.has(t.id)){const v=t.al==='v',w=v?t.d:t.w,d=v?t.w:t.d,e=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(w+3,({desk:24,cabinet:46,lockers:61,gear:22,tools:26})[t.k]*HK,d+3)),neon('gold','#ffc93c'));e.position.set(t.u,({desk:24,cabinet:46,lockers:61,gear:22,tools:26})[t.k]*HK/2,t.v);e.visible=false;g.add(e);items.push({kind:({desk:'desk',cabinet:'desk',lockers:'locker',gear:'gear',tools:'gear'})[t.k],id:t.id,u:t.u,v:t.v,r:Math.max(w,d)/2+30,line:e})}}
+  function begin(){if(R&&R.f&&(!R.left||Date.now()-R.left<AGAIN)&&!R.done){R.left=0;save();return false}R=fresh();save();return true}
+  const usable=()=>{if(!R||!R.f)R=fresh();Q=R.f[zone()]||(R.f[zone()]={open:[],broken:[],alarm:0,n:0,key:0});return R};
+  const shutNow=d=>(d.lock===1||typeof d.lock==='string'||d.id===side.extra)&&!Q.open.includes(d.id);
+  function build(){const M=map();usable();R.left=0;side=pick(M);rooms=M.rooms;g=new THREE.Group;items=[];
+    for(const t of M.things){const o=new THREE.Group;MAKE[t.k](o,t);o.position.set(t.u,0,t.v);if(t.al==='v')o.rotation.y=Math.PI/2;g.add(o);if(t.id&&side.loot.has(t.id)){const v=t.al==='v',w=v?t.d:t.w,d=v?t.w:t.d,e=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(w+3,TALL[t.k]*HK,d+3)),neon('gold','#ffc93c'));e.position.set(t.u,TALL[t.k]*HK/2,t.v);e.visible=false;g.add(e);items.push({kind:KINDS[t.k],id:t.id,u:t.u,v:t.v,r:Math.max(w,d)/2+30,line:e})}}
     M.buildings=M.buildings.filter(b=>!b.door);doors=M.doors.map(d=>{const D={...d,y:0},u=d.al==='u',lk=shutNow(d);D.lit=[];for(const k of[-1,1]){const p=k*(d.w/2+3),m=box(g,plain('#7c8494'),d.u+(u?p:0),0,d.v+(u?0:p),u?7:13,50,u?13:7);D.lit.push(box(g,neon(lk?'red':'ok',lk?'#ff4a3a':'#59c8ff'),d.u+(u?p-k*3.8:0),6,d.v+(u?0:p-k*3.8),u?1:4,38,u?4:1))}
-      if(lk){const o=box(g,faces(mat('door',T.door),plain('#6b7280')),d.u,0,d.v,u?d.w:7,46,u?7:d.w);D.leaf=o;const bar=new THREE.Mesh(new THREE.BoxGeometry(u?d.w:9,4,u?9:d.w),neon('red','#ff4a3a'));bar.position.y=25;o.add(bar);D.y0=o.position.y;D.wall={u0:u?d.u-d.w/2:d.u-4,u1:u?d.u+d.w/2:d.u+4,v0:u?d.v-4:d.v-d.w/2,v1:u?d.v+4:d.v+d.w/2,plain:1,door:1,c:[150,60,50],h:46};M.buildings.push(D.wall)}return D});
+      if(lk){const cell=d.lock==='cell',o=box(g,cell?(M_.bars||(M_.bars=new THREE.MeshLambertMaterial({map:T.bars(),alphaTest:.5,side:THREE.DoubleSide}))):faces(mat('door',T.door),plain('#6b7280')),d.u,0,d.v,u?d.w:7,46,u?7:d.w);D.leaf=o;const bar=new THREE.Mesh(new THREE.BoxGeometry(u?d.w:9,4,u?9:d.w),neon('red','#ff4a3a'));bar.position.y=25;if(!cell)o.add(bar);D.y0=o.position.y;D.wall={u0:u?d.u-d.w/2:d.u-4,u1:u?d.u+d.w/2:d.u+4,v0:u?d.v-4:d.v-d.w/2,v1:u?d.v+4:d.v+d.w/2,plain:1,door:1,c:[150,60,50],h:46};M.buildings.push(D.wall)}return D});
     M.shut=doors.filter(d=>d.wall).map(d=>[d.wall.u0-9,d.wall.v0-9,d.wall.u1+9,d.wall.v1+9]);
-    for(const p of M.panels){p.o=box(g,plain('#c99a34'),p.u,26,p.v,18,22,4);p.l=box(g,neon('pan'+p.id,'#ff3a2a'),p.u,34,p.v+2.6,9,8,1.5);if(R.broken.includes(p.id))smashed(p)}
-    F().api.scene.add(g);const sp=F().api.spots;beacons=sp.filter(s=>s[3]==='#ff2a1a');lampsAt=sp.filter(s=>s[3]!=='#ff2a1a').map(s=>[s,s[4]]);callT=6;calls=0;pre=null;F().walls(M);on=true}
+    for(const p of M.panels){p.o=box(g,plain('#c99a34'),p.u,26,p.v,18,22,4);p.l=box(g,neon('pan'+p.id,'#ff3a2a'),p.u,34,p.v+2.6,9,8,1.5);if(Q.broken.includes(p.id))smashed(p)}
+    F().api.scene.add(g);const sp=F().api.spots;beacons=sp.filter(s=>s[3]==='#ff2a1a');if(M.sweep){beam=new THREE.Mesh(new THREE.CircleGeometry(M.sweep.r,28),new THREE.MeshBasicMaterial({color:'#ff4a3a',transparent:true,opacity:.34,depthWrite:false}));beam.rotation.x=-Math.PI/2;beam.position.set(0,1.4,M.sweep.v);g.add(beam);const e=new THREE.Mesh(new THREE.RingGeometry(M.sweep.r-3,M.sweep.r,28),new THREE.MeshBasicMaterial({color:'#ff8a7a',transparent:true,opacity:.8,depthWrite:false}));e.position.z=.3;beam.add(e)}
+    if(side.cells&&net.runs())for(const c of side.cells)if(c.who!=='stash'&&!Q.open.includes(c.door)){const ally=c.who==='ally',f=F().camp(ally?'scavenger':'sawchief',c.u,c.v);c.f=f;f.held=true;if(ally){f.ally=true;f.k={...f.k,n:'Prisoner',sp:4.2,dmg:40};f.hp=f.max=420;pals.push(f)}else{tough(f);f.nid='x'+c.door}}
+    lampsAt=sp.filter(s=>s[3]!=='#ff2a1a').map(s=>[s,s[4]]);callT=6;calls=0;pre=null;F().walls(M);on=true}
   const smashed=p=>{p.l.visible=false;p.o.material=plain('#3a3742');p.o.rotation.z=.16};
   function enter(){leave();if(inside())build()}
-  function leave(){if(!on)return;on=false;const M=map();M.buildings=M.buildings.filter(b=>!b.door);M.shut=null;F().api.scene.remove(g);g.traverse(o=>o.geometry&&o.geometry.dispose());g=null;for(const[s,p]of lampsAt)s[4]=p;R.left=Date.now();save();if(veil)veil.style.opacity=0}
+  function leave(){if(!on)return;on=false;const M=map();M.buildings=M.buildings.filter(b=>!b.door);M.shut=null;for(const f of[...F().foes])if((f.ally||f.held)&&!f.gone)F().removeFoe(f);pals=[];beam=null;F().api.scene.remove(g);g.traverse(o=>o.geometry&&o.geometry.dispose());g=null;for(const[s,p]of lampsAt)s[4]=p;R.left=Date.now();save();if(veil)veil.style.opacity=0}
   // ---------- doors ----------
   function unlock(id,quiet){const d=doors.find(d=>d.id===id);if(!d||!d.wall)return;const M=map();M.buildings=M.buildings.filter(b=>b!==d.wall);d.wall=null;M.shut=doors.filter(d=>d.wall).map(d=>[d.wall.u0-9,d.wall.v0-9,d.wall.u1+9,d.wall.v1+9]);d.going=true;for(const l of d.lit)l.material=neon('ok','#59c8ff');F().walls(M);if(!quiet)F().sfx('thud',{u:d.u,v:d.v},{rate:.7});L().redraw()}
-  function share(){R.n++;save();net.send({p:pack()})}
-  const pack=()=>[R.seed,R.open,R.broken,R.alarm,R.n];
+  function share(){Q.n++;save();net.send({p:pack()})}
+  const pack=()=>[R.seed,Q.open,Q.broken,Q.alarm,Q.n,Q.key];
   // a friend's phone tells what has changed. Whoever was here first decides which run it is
   function merge(p,host){if(!Array.isArray(p)||!inside()||!on)return;const[seed,open,broken,alarm,n]=p;if(!Number.isFinite(seed)||!Array.isArray(open)||!Array.isArray(broken))return;
-    if(seed!==R.seed){if(!host)return;R=fresh(seed);R.open=open.map(String).slice(0,9);R.broken=broken.map(String).slice(0,4);R.alarm=alarm?1:0;R.n=+n||0;save();L().again();return}
-    for(const id of open.map(String))if(!R.open.includes(id)&&doors.some(d=>d.id===id)){R.open.push(id);unlock(id)}
-    for(const id of broken.map(String)){const q=map().panels.find(q=>q.id===id);if(q&&!R.broken.includes(id)){R.broken.push(id);smashed(q)}}
-    if(+n>R.n){R.n=+n;if(!!alarm!==!!R.alarm)alarm?ring():quiet()}save()}
+    if(seed!==R.seed){if(!host)return;R=fresh(seed);usable();Q.open=open.map(String).slice(0,9);Q.broken=broken.map(String).slice(0,4);Q.alarm=alarm?1:0;Q.n=+n||0;save();L().again();return}
+    for(const id of open.map(String))if(!Q.open.includes(id)&&doors.some(d=>d.id===id)){Q.open.push(id);unlock(id)}
+    for(const id of broken.map(String)){const q=map().panels.find(q=>q.id===id);if(q&&!Q.broken.includes(id)){Q.broken.push(id);smashed(q)}}
+    if(p[5])Q.key=1;if(+n>Q.n){Q.n=+n;if(!!alarm!==!!Q.alarm)alarm?ring():quiet()}save()}
   // ---------- the alarm ----------
-  function ring(){if(R.alarm)return;R.alarm=1;callT=5;say('ALARM. Smash a yellow panel to stop it','#ff5a4a');for(const f of F().foes)if(!f.far&&!f.dead&&F().dist(f,me())<14)f.mad=true}
-  function quiet(){if(!R.alarm)return;R.alarm=0;say('The alarm stops','#8ff0b0')}
-  function trip(){if(R.alarm||R.broken.length>=map().panels.length)return;ring();share()}
-  function smash(p){if(R.broken.includes(p.id))return;R.broken.push(p.id);smashed(p);for(let i=0;i<3;i++)F().rip(p.u,p.v+8,false);quiet();if(R.broken.length>=map().panels.length)setTimeout(()=>on&&say('No panels left. No more alarms','#8ff0b0'),1500);share()}
+  function ring(){if(Q.alarm)return;Q.alarm=1;callT=5;say('ALARM. Smash a yellow panel to stop it','#ff5a4a');for(const f of F().foes)if(!f.far&&!f.dead&&!f.ally&&!f.held&&F().dist(f,me())<14)f.mad=true}
+  function quiet(){if(!Q.alarm)return;Q.alarm=0;say('The alarm stops','#8ff0b0')}
+  function trip(){if(Q.alarm||Q.broken.length>=map().panels.length)return;ring();share()}
+  function smash(p){if(Q.broken.includes(p.id))return;Q.broken.push(p.id);smashed(p);for(let i=0;i<3;i++)F().rip(p.u,p.v+8,false);quiet();if(Q.broken.length>=map().panels.length)setTimeout(()=>on&&say('No panels left. No more alarms','#8ff0b0'),1500);share()}
   // guards keep coming from the far door while it rings: three every eight seconds, seven at a time, twenty in a run
   function call(){if(calls>=20||F().foes.filter(f=>f.nid&&f.nid[0]==='r'&&!f.dead).length>=7)return;const m=me(),far=[...map().calls].sort((a,b)=>Math.hypot(b[0]-m.u,b[1]-m.v)-Math.hypot(a[0]-m.u,a[1]-m.v))[0];
     for(let i=0;i<3;i++){const f=tough(F().camp('riot',far[0]+i*24-24,far[1]));f.nid='r'+Math.random().toString(36).slice(2,8);f.mad=true;calls++}}
@@ -78,17 +88,28 @@ export function makePrecinct({F,me,net,store,zone,map,say,L}){
   function tick(dt){if(!on||!inside())return;const m=me(),M=map();flash+=dt;
     for(const d of doors)if(d.going&&d.leaf){d.y+=dt*70;d.leaf.position.y=d.y0-d.y;if(d.y>60){g.remove(d.leaf);d.leaf=null;d.going=false}}
     for(const i of items){const s=Math.hypot(m.u-i.u,m.v-i.v)<170&&i.ok();i.line.visible=s}
-    const[du,dv]=M.detect;if(pre!==null&&Math.abs(m.u-du)<34&&(pre-dv)*(m.v-dv)<0)trip();pre=m.v;
-    const k=R.alarm?.5+.5*Math.sin(flash*7):0;for(const b of beacons)b[4]=R.alarm?3000+30000*k:0;for(const[s,p]of lampsAt)s[4]=R.alarm?p*.45:p;
-    if(!veil){veil=document.createElement('div');veil.style.cssText='position:fixed;inset:0;pointer-events:none;opacity:0;box-shadow:inset 0 0 70px 12px #ff2a1a;z-index:1';document.body.appendChild(veil)}veil.style.opacity=R.alarm?+.08+.2*k:0;
-    if(net.runs()){if(R.alarm&&(callT-=dt)<=0){callT=8;call()}if((syncT-=dt)<=0){syncT=1;if(net.here().length)net.send({p:pack()})}}}
+    if(M.detect){const[du,dv]=M.detect;if(pre!==null&&Math.abs(m.u-du)<34&&(pre-dv)*(m.v-dv)<0)trip();pre=m.v}
+    if(beam){const s=M.sweep,off=Q.broken.length>=M.panels.length,u=s.u0+(s.u1-s.u0)*(.5+.5*Math.sin(Date.now()/2600));beam.visible=!off;beam.position.x=u;lit=!off&&!Q.alarm&&Math.hypot(m.u-u,m.v-s.v)<s.r?lit+dt:0;if(lit>.35&&!F().isDown()){lit=0;trip()}}
+    const k=Q.alarm?.5+.5*Math.sin(flash*7):0;for(const b of beacons)b[4]=Q.alarm?3000+30000*k:0;for(const[s,p]of lampsAt)s[4]=Q.alarm?p*.45:p;
+    if(!veil){veil=document.createElement('div');veil.style.cssText='position:fixed;inset:0;pointer-events:none;opacity:0;box-shadow:inset 0 0 70px 12px #ff2a1a;z-index:1';document.body.appendChild(veil)}veil.style.opacity=Q.alarm?+.08+.2*k:0;
+    if(net.runs()){if(Q.alarm&&(callT-=dt)<=0){callT=8;call()}if((syncT-=dt)<=0){syncT=1;if(net.here().length)net.send({p:pack()})}}}
   // ---------- things to hold the button at ----------
   function spots(ready){if(!on)return[];const A=[],M=map(),act=(id,n,verb,u,v,r,t,ok,done)=>A.push({kind:'act',id,n,verb,u,v,r,t,ok,done});
     for(const i of items){const s={kind:i.kind,id:i.id,u:i.u,v:i.v,r:i.r};i.ok=()=>ready(s);A.push(s)}
-    for(const p of M.panels)act(p.id,'Alarm panel','Hold to smash',p.u,p.v+14,46,1,()=>!R.broken.includes(p.id),()=>smash(p));
-    act('buzzer','Door buzzer','Hold to buzz',...M.buzzer,72,1.2,()=>doors.some(d=>d.wall),()=>{for(const d of doors)if(d.wall){R.open.push(d.id);unlock(d.id)}say('The red doors open','#8ff0b0');share()});
-    for(const d of M.doors)if(d.lock)act(d.id,'Loud: sets off the alarm','Hold to force it',d.u,d.v,52,3.2,()=>doors.some(o=>o.id===d.id&&o.wall),()=>{R.open.push(d.id);unlock(d.id);for(let i=0;i<3;i++)F().rip(d.u,d.v,false);share();trip()});
+    for(const p of M.panels)act(p.id,'Alarm panel','Hold to smash',p.u,p.v+14,46,1,()=>!Q.broken.includes(p.id),()=>smash(p));
+    if(M.buzzer)act('buzzer','Door buzzer','Hold to buzz',...M.buzzer,72,1.2,()=>doors.some(d=>d.wall),()=>{for(const d of doors)if(d.wall){Q.open.push(d.id);unlock(d.id)}say('The red doors open','#8ff0b0');share()});
+    const shut=d=>()=>doors.some(o=>o.id===d.id&&o.wall),open=d=>{Q.open.push(d.id);unlock(d.id);share()};
+    for(const d of M.doors){if(d.lock==='vent')act(d.id,'Quiet way round','Hold to open the vent',d.u,d.v,52,2,shut(d),()=>open(d));if(d.lock==='key')act(d.id+'k','Armory','Use the keycard',d.u,d.v,54,.8,()=>!!Q.key&&shut(d)(),()=>open(d));
+      if(d.lock==='cell'){const c=side.cells.find(c=>c.door===d.id);act(d.id,{ally:'Prisoner. Fights for you',stash:'Empty cell',bad:'Dangerous. He hates everyone'}[c.who],c.who==='ally'?'Hold to free him':'Hold to open',d.u,d.v,46,1.8,shut(d),()=>{open(d);if(c.f){c.f.held=false;if(c.f.ally){say('He is with you now','#59ffb0')}else{c.f.mad=true;say('Bad idea','#ff8a7a')}}})}}
+    if(M.stairs)A.push({kind:'act',mark:1,id:'down',n:'To the cells',verb:'Hold to go down',u:M.stairs[0],v:M.stairs[1]+6,r:64,t:.8,ok:()=>true,done:()=>L().go('precells',112,150)});
+    if(M.upstairs)A.push({kind:'act',mark:1,id:'up',n:'To the street floor',verb:'Hold to go up',u:M.upstairs[0],v:M.upstairs[1]+6,r:64,t:.8,ok:()=>true,done:()=>L().go('precinct',1036,200)});
+    for(const d of M.doors)if(d.lock===1||d.lock===2||d.lock==='key')act(d.id,'Loud: sets off the alarm','Hold to force it',d.u,d.v,52,3.2,()=>!(d.lock==='key'&&Q.key)&&doors.some(o=>o.id===d.id&&o.wall),()=>{Q.open.push(d.id);unlock(d.id);for(let i=0;i<3;i++)F().rip(d.u,d.v,false);share();trip()});
     return A}
+  // ---------- freed prisoners: they follow him, and only fight guards who are already fighting ----------
+  const allies=()=>pals.filter(f=>!f.dead&&!f.gone&&!f.held);
+  function ally(f){if(f.held)return null;let t=null,q=9;for(const o of F().foes)if(!o.ally&&!o.dead&&!o.gone&&!o.held&&o.mad&&o.state!=='down'){const d=F().dist(f,o)*(o===f.prey?.8:1);if(d<q&&!wall(f,o)){q=d;t=o}}if(t&&F().dist(f,me())<13)return t;
+    const m=me();f.hm=[m.u,m.v];if(F().dist(f,m)>2.7){f.back=true;f.rest=0;f.goalT=0;f.goal=[m.u,m.v]}else if(f.back){f.back=false;f.goal=null;f.rest=.6}return null}
+  function killed(f){if(f.ally){say('Your prisoner is down','#ff9a8a');return true}if(f.id==='handler'&&zone()==='precells'&&on&&!Q.key){Q.key=1;share();say('He had the armory keycard','#ffce78')}return false}
   // ---------- walls and ways ----------
   const cuts=(b,a,c,p)=>{let t0=0,t1=1;const dx=c.u-a.u,dy=c.v-a.v;for(const[q,r]of[[-dx,a.u-b.u0+p],[dx,b.u1+p-a.u],[-dy,a.v-b.v0+p],[dy,b.v1+p-a.v]]){if(q===0){if(r<0)return false;continue}const t=r/q;if(q<0){if(t>t1)return false;if(t>t0)t0=t}else{if(t<t0)return false;if(t<t1)t1=t}}return true};
   const wall=(a,b,p=0)=>on&&map().buildings.some(w=>cuts(w,a,b,p));
@@ -100,5 +121,5 @@ export function makePrecinct({F,me,net,store,zone,map,say,L}){
     if(!(b in from))return{u:f.u,v:f.v};let r=b;while(from[r]){d=from[r][1];if(from[r][0]===a)break;r=from[r][0]}
     const s=d.al==='v'?Math.sign(d.u-f.u)||1:Math.sign(d.v-f.v)||1,off=d.al==='v'?Math.abs(f.v-d.v):Math.abs(f.u-d.u),gap=d.al==='v'?Math.abs(f.u-d.u):Math.abs(f.v-d.v);
     const k=off<20&&gap<44?34:-24;return{u:d.u+(d.al==='v'?s*k:0),v:d.v+(d.al==='u'?s*k:0)}}
-  return{tough,begin,enter,leave,tick,spots,merge,wall,route,NEVER,inside,skip:i=>{usable();return!pick(map()).live(i)},alarm:()=>on&&!!R.alarm,get run(){return R},trip,doors:()=>doors,
-    status:()=>R&&R.alarm?['ALARM','#ff5a4a']:R&&R.broken.length>=2?['Alarms broken','#8ff0b0']:['Quiet','#9fb4d8']}}
+  return{tough,allies,ally,killed,begin,enter,leave,tick,spots,merge,wall,route,NEVER,inside,skip:i=>{usable();return!pick(map()).live(i)},alarm:()=>on&&!!Q.alarm,get floor(){return Q},get run(){return R},trip,doors:()=>doors,
+    status:()=>!Q?['Quiet','#9fb4d8']:Q.alarm?['ALARM','#ff5a4a']:Q.broken.length>=2?['Alarms broken','#8ff0b0']:['Quiet','#9fb4d8']}}
