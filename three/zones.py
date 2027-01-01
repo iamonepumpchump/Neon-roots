@@ -89,7 +89,7 @@ def uptown():
     d=json.load(open(HERE+'/uptown.json')); pic('ground').convert('RGB').quantize(160,dither=Image.Dither.NONE).save(HERE+'/zone_uptown.png',optimize=True)
     d.update(name='Uptown',id='uptown',danger='safe',ground_file='zone_uptown.png',camps=[],boxes=[],
       gates=[dict(id='south',name='Checkpoint',to='home',at='north',u=220,v=744,out='v+',w=126,arrive=[220,640],open=1),
-             dict(id='east',name='Harbor road',to='docks',u=884,v=223,out='u+',w=126,arrive=[780,223],open=0)],
+             dict(id='east',name='Harbor road',to='docks',at='north',u=884,v=223,out='u+',w=126,arrive=[780,223],open=1)],
       spots=[dict(kind='bench',u=-64,v=426,n='Workbench'),dict(kind='locker',u=618,v=86,n='Stash'),dict(kind='shop',u=126,v=-26,n='Gear shop'),dict(kind='ramen',u=-5,v=122,n='Ramen stand'),dict(kind='bar',u=341,v=-26,n='The bar'),dict(kind='giver',id='rei',who='Rei',n='Rei',u=196,v=196),dict(kind='giver',id='hana',who='Doc Hana',n='Doc Hana',u=470,v=70),dict(kind='buyer',who='Parts buyer',n='Parts buyer',u=-120,v=506)],
       sprites=[dict(file='s_barrier.png',u=-418,v=v,foot=31,r=16) for v in(184,223,262)])
     json.dump(d,open(HERE+'/zone_uptown.json','w'),separators=(',',':'))
@@ -156,12 +156,12 @@ def home():
         K[~inn&(K!='R')]='P'; return K
     gates=[dict(id='north',name='Checkpoint',to='uptown',at='south',u=850,v=0,out='v-',w=104,arrive=[850,110],open=1),
       dict(id='south',name='Narrow street',to='alleys',u=850,v=S,out='v+',w=104,arrive=[850,S-110],open=0),
-      dict(id='east',name='Rail tunnel',to='docks',u=S,v=850,out='u+',w=104,arrive=[S-110,850],open=0)]
+      dict(id='east',name='Rail tunnel',to='docks',at='west',u=S,v=850,out='u+',w=104,arrive=[S-110,850],open=1)]
     edge=lambda a,b:(lambda U,V:((abs(U-a)<4)|(abs(V-b)<4)) )
     st=[lambda U,V:((abs(V-985)<4)&(((U>0)&(U<740))|((U>1000)&(U<S))))|((abs(U-740)<4)&(V>985)&(V<S))|((abs(U-1000)<4)&(V>985)&(V<S)),
         lambda U,V:(((abs(U)<4)|(abs(U-S)<4))&(V>-4)&(V<S+4))|(((abs(V)<4)|(abs(V-S)<4))&(U>-4)&(U<S+4))]
     x0,y0,W,H=-1980,-330,3960,2360
-    g,d=paint('home',x0,y0,W,H,kind,[('u',850,-400,680),('u',850,1020,S+400),('v',850,-400,680),('v',850,1020,S+400),('u',369,0,S),('v',369,0,960),('v',1331,0,960),('u',1331,0,0)],[(850,40,130)],lambda U,V:(U<-4)|(U>S+4)|(V<-4)|(V>S+4),st)
+    g,d=paint('home',x0,y0,W,H,kind,[('u',850,-400,680),('u',850,1020,S+400),('v',850,-400,680),('v',850,1020,S+400),('u',369,0,S),('v',369,0,960),('v',1331,0,960),('u',1331,0,0)],[(850,40,130),(S-40,850,130)],lambda U,V:(U<-4)|(U>S+4)|(V<-4)|(V>S+4),st)
     at=lambda u,v:(u-v-x0,(u+v)/2-y0)
     for i in range(420): # scrap trodden into the yard
         x,y=at(random.uniform(20,720),random.uniform(1000,1680)); w=random.randint(3,11); d.polygon([(x,y),(x+w,y-w//2),(x+w+3,y+2),(x+3,y+w//2)],fill=random.choice([(112,102,96),(122,82,56),(74,68,70),(92,76,68)]),outline=(26,24,30))

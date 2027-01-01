@@ -212,10 +212,10 @@ function panel(h){const k='p9'+h;if(CORR[k])return CORR[k];const o=canvas(64,h),
   for(let i=0;i<h*.7;i++)r(['#5d5f6f','#686a7b','#8a8c9e','#2a334a'][i%4],Math.random()*63|0,3+Math.random()*(h-8)|0,1+Math.random()*3|0,1);if(h>60){r('#262733',10,12,44,22);r('#3f5f7c',12,14,40,18);r('#6f9fbe',14,15,9,16);r('#262733',31,14,2,18)}
   const t=tex(o);t.wrapS=THREE.RepeatWrapping;return CORR[k]=t}
 function crate(b){if(b.skin==='glass'){const w=b.u1-b.u0,d=b.v1-b.v0,h=b.h*HK,x=(b.u0+b.u1)/2,y=(b.v0+b.v1)/2;mesh(BOXG,STEEL,x,7,y).scale.set(w,14,d);mesh(BOXG,STEEL,x,h,y).scale.set(w,2.5,d);mesh(BOXG,new THREE.MeshLambertMaterial({color:'#7fc8e8',transparent:true,opacity:.3,depthWrite:false}),x,14+(h-14)/2,y,0).scale.set(w*.5,h-14,d*.98);return}
-  const w=b.u1-b.u0,d=b.v1-b.v0,h=b.h*HK,n=Math.round(b.h/54)||1,mats=[],mk=o=>{const m=new THREE.MeshLambertMaterial(o);mats.push(m);return m};
+  const w=b.u1-b.u0,d=b.v1-b.v0,h=b.h*HK,z0=(b.z||0)*HK,n=Math.round(b.h/54)||1,mats=[],mk=o=>{const m=new THREE.MeshLambertMaterial(o);mats.push(m);return m};
   const side=L=>{if(b.skin){const t=panel(b.h).clone();t.repeat.set(Math.max(.2,L/64),1);t.needsUpdate=true;return mk({map:t})}if(!b.cor)return mk({color:`rgb(${b.c})`});const t=corr(b.c).clone();t.repeat.set(Math.max(.5,L/130),n);t.needsUpdate=true;return mk({map:t})},top=mk({color:b.skin?'#8b90a6':`rgb(${b.c.map(z=>z*.62+18|0)})`}),e=side(d),s=side(w);
-  mesh(BOXG,[e,e,top,top,s,s],(b.u0+b.u1)/2,h/2,(b.v0+b.v1)/2).scale.set(w,h,d);
-  if(b.lit){const g=new THREE.MeshBasicMaterial({color:b.hot?'#ff9a3a':'#9fe0ff'});mats.push(g);mesh(BOXG,g,(b.u0+b.u1)/2,h*.62,b.v1+.6,0).scale.set(w*.6,h*.26,1);mesh(BOXG,g,b.u1+.6,h*.62,(b.v0+b.v1)/2,0).scale.set(1,h*.26,d*.6);spots.push([b.u1+18,h*.7,b.v1+18,new THREE.Color(b.hot?'#ff9a4a':'#8fc8ff'),9000])}
+  mesh(BOXG,[e,e,top,top,s,s],(b.u0+b.u1)/2,z0+h/2,(b.v0+b.v1)/2).scale.set(w,h,d);
+  if(b.lit){const g=new THREE.MeshBasicMaterial({color:b.hot?'#ff9a3a':'#9fe0ff'});mats.push(g);mesh(BOXG,g,(b.u0+b.u1)/2,z0+h*.62,b.v1+.6,0).scale.set(w*.6,h*.26,1);mesh(BOXG,g,b.u1+.6,z0+h*.62,(b.v0+b.v1)/2,0).scale.set(1,h*.26,d*.6);spots.push([b.u1+18,z0+h*.7,b.v1+18,new THREE.Color(b.hot?'#ff9a4a':'#8fc8ff'),9000])}
   block(b,h,mats)}
 // A GATE: two posts, a beam and its name in lights. A closed one has a barrier across the road
 const DANGER={safe:'#59b7ff',carry:'#ffc93c',all:'#ff5a4a'};
@@ -231,7 +231,7 @@ function sprite(p){const i=FILES[p.file],o=stand(i,i.width,i.height,p.foot<0?i.h
 // fetch a map's pictures before anything is taken away, so a bad signal never leaves an empty street
 async function prepare(map){if(map.ground_file&&!map.pic)map.pic=await picture(map.ground_file);if(map.gates)await Promise.all([...new Set((map.sprites||[]).map(p=>p.file).concat('s_barrier.png'))].map(file));return map}
 async function build(map){await prepare(map);M=map;world=new THREE.Group;root=world;if(M.pic){IMG.ground=M.pic;delete M.pic}
-  ground();M.buildings.forEach(b=>b.plain||building(b));if(M.boxes&&!M.walled){M.walled=1;M.buildings.push(...M.boxes.map(b=>({...b,plain:1})))}if(M.boxes)for(const b of M.boxes)crate(b);posts();
+  ground();M.buildings.forEach(b=>b.plain||building(b));if(M.boxes&&!M.walled){M.walled=1;M.buildings.push(...M.boxes.map(b=>({...b,plain:1})))}if(M.boxes)for(const b of M.boxes)crate(b);for(const b of M.deco||[])crate(b);posts(); // deco: pieces that are only looked at (z: how high they start). Nobody bumps into them
   for(const g of M.glows||[])spots.push([...g]);for(const b of M.buildings)if(b.glow)spots.push([b.u1-46,44,b.v1+30,rgb(b.glow),19000,1]);
   for(const p of M.props){prop(p);if(p.light)spots.push([p.u+8,30,p.v+8,rgb(p.light),7000])}
   (M.sprites||[]).forEach(sprite);(M.gates||[]).forEach(gate);
