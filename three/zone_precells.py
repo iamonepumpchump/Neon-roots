@@ -72,6 +72,6 @@ json.dump(dict(name='Precinct 9',id='precells',danger='carry',inside=1,ground_fi
   rooms=[dict(id=i,n=n,u0=a*S,v0=b*S,u1=(a+w)*S,v1=(b+h)*S) for i,n,a,b,w,h in ROOMS],doors=[dict(id=i,u=r(u*S),v=r(v*S),al=al,a=a,b=b,w=r(w*S),lock=l) for i,u,v,al,a,b,l,w in DOORS],
   panels=[dict(id='p1',u=r(11.3*S),v=7),dict(id='p2',u=r(15.2*S),v=4*S+7)],sweep=dict(u0=r(5*S),u1=r(13.6*S),v=r(2.2*S),r=40),upstairs=[r(2*S),r(1.75*S)],lift=[r(18.5*S),r(10*S)],calls=[[r(2*S),r(2.6*S)],[r(17.6*S),r(9.3*S)]],
   cells=[dict(door=f'c{i}',bunk=f'b{i}',u=r(u*S),v=r(5.5*S)) for i,u in((1,3.6),(2,6.1),(3,8.6),(4,11))],riots=len(RIOT),men=9,lootn=6,sheets=['scavenger','sawchief'],
-  lamps=[],props=props,cars=[],paths=[],count=[],stand=[],camps=camps,sprites=[],spots=[],gates=[],ways=[dict(to='precinct',n='Stairs to the street floor',u=r(2*S),v=r(1.9*S))],labels=[dict(n=n,u=(a+w/2)*S,v=(b+h/2)*S) for i,n,a,b,w,h in ROOMS if i[0]!='c' or i=='c2'],
+  lamps=[],props=props,cars=[],paths=[],count=[],stand=[],camps=camps,sprites=[],spots=[],gates=[],ways=[dict(to='precinct',n='Stairs to the street floor',u=r(2*S),v=r(1.9*S)),dict(to='evidence',n='Lift to evidence',u=r(18.5*S),v=r(10*S))],labels=[dict(n=n,u=(a+w/2)*S,v=(b+h/2)*S) for i,n,a,b,w,h in ROOMS if i[0]!='c' or i=='c2'],
   art=z['art'],scale=1.65,height=z['height']),open(H+'/zone_precells.json','w'),separators=(',',':'))
 print('walls',len(walls),'things',len(F),'stuck',stuck)
