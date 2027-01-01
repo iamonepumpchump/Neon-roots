@@ -39,6 +39,8 @@ tn.py base building and ladders, tu.py second floor raid, tr.py raid scene, tc.p
 - All costs, damage, charges per wall and ladder times are test numbers.
 
 ## Where to continue
+**Jan 1, 2027: the work is now the playable page, three/play.html.** Read "Where we are now" at the top of the Notion project hub first; it wins over the older list below. Home Block is nearly done: Precinct 9 is approved (three/precinct.js, zone_precinct.py, zone_precells.py, zone_evidence.py; run them after zones.py). Next is the machine guard dog, only after his yes to the generations, then a tuning pass and the full tests.
+
 Told to continue? Start right away: say briefly where things left off, then begin the first job below that needs no decision or feedback from him (docks fighting got a first tuning pass; next needs his feedback or a floor plan). The "Continue from here" section at the top of the Notion hub has the current steps.
 
 1. Once that is live, ask how the new build controls and ladders feel on his phone, and fix what does not.
