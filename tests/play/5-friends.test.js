@@ -8,16 +8,18 @@ async function pair(player){const q='?with='+code(),ana=await player({query:q,sa
 const men=p=>p.ev(()=>playDbg.F.foes.filter(f=>f.nid&&!f.dead&&!f.gone).map(f=>f.nid).sort());
 async function same(a,b){let x,y;for(let i=0;i<50;i++){[x,y]=await Promise.all([men(a),men(b)]);if(x.length&&x.join()===y.join())return x;await a.wait(200)}assert.deepEqual(y,x,'the two phones show different guards')}
 // guards who stand still and do no harm, for tests about something else
-const tame=p=>p.ev(()=>{for(const f of playDbg.F.foes)f.k={...f.k,dmg:0,sp:0,gun:0,calm:1}});
+const tame=p=>p.ev(()=>{for(const f of playDbg.F.foes)if(!f.ally)f.k={...f.k,dmg:0,sp:0,gun:0,calm:1}});
+// next to a guard, on open floor with no wall between them
+const beside=(p,at)=>p.ev(([u,v])=>{for(let a=0;a<16;a++){const x=u+Math.cos(a*.393)*28,y=v+Math.sin(a*.393)*28;if(playDbg.F.free(x,y)&&!playDbg.P9.wall({u:x,v:y},{u,v}))return playDbg.go(x,y)}throw Error('no room beside the guard')},at);
 const open=(p,id)=>p.ev(id=>playDbg.P9.doors().some(d=>d.id===id&&!d.wall),id);
 group('Two players in Precinct 9',()=>{
   test('they see each other walk, and the same guards',async({player})=>{const[ana,ben]=await pair(player);assert.equal(await ana.ev(()=>playNet.runs()),true);assert.equal(await ben.ev(()=>playNet.runs()),false,'both phones run the guards');await tame(ana);
     await ben.walk(300,520);const b=await ben.state();await ana.until(([u,v])=>{const p=playNet.here()[0];return p&&Math.hypot(p.u-u,p.v-v)<15},[b.u,b.v],4000,'she does not see where he walked')});
   test('a friend\'s blows count, and a beaten guard is beaten for both',async({player})=>{const[ana,ben]=await pair(player);await tame(ana);const id=await ana.ev(()=>{const f=playDbg.F.foes.find(f=>f.nid&&f.id==='riot');return f.nid});
-    const at=await ana.ev(id=>{const f=playDbg.F.foes.find(f=>f.nid===id);f.hp=f.max=120;return[f.u,f.v]},id);await ben.noShield();await ben.go(at[0]+26,at[1]);await ben.press('atk',()=>ana.until(id=>{const f=playDbg.F.foes.find(f=>f.nid===id);return !f||f.dead||f.hp<120},id,15000,'his blows never reached her phone').then(()=>ana.until(id=>{const f=playDbg.F.foes.find(f=>f.nid===id);return !f||f.dead},id,20000,'the guard never went down')));
+    const at=await ana.ev(id=>{const f=playDbg.F.foes.find(f=>f.nid===id);f.hp=f.max=120;return[f.u,f.v]},id);await ben.noShield();await beside(ben,at);await ben.press('atk',()=>ana.until(id=>{const f=playDbg.F.foes.find(f=>f.nid===id);return !f||f.dead||f.hp<120},id,15000,'his blows never reached her phone').then(()=>ana.until(id=>{const f=playDbg.F.foes.find(f=>f.nid===id);return !f||f.dead},id,20000,'the guard never went down')));
     await ben.until(id=>{const f=playDbg.F.foes.find(f=>f.nid===id);return !f||f.dead},id,5000,'the guard is still standing on his phone')});
   test('guards go for the friend too, and can hurt him',async({player})=>{const[ana,ben]=await pair(player);await ana.ev(()=>{for(const f of[...playDbg.F.foes])if(f.nid&&f.id!=='riot')playDbg.F.removeFoe(f)});await ben.ev(()=>playDbg.L.absorb(999));await ben.noShield();
-    const at=await ana.ev(()=>{const f=playDbg.F.foes.find(f=>f.nid);return[f.u,f.v]});await ben.go(at[0]+40,at[1]);await ben.until(()=>playDbg.F.hp()<200,0,25000,'no guard ever hurt the friend')});
+    const at=await ana.ev(()=>{const f=playDbg.F.foes.find(f=>f.nid);return[f.u,f.v]});await beside(ben,at);await ben.until(()=>playDbg.F.hp()<200,0,25000,'no guard ever hurt the friend')});
   test('doors, panels and the alarm are shared',async({player})=>{const[ana,ben]=await pair(player);await tame(ana);assert.equal(await open(ana,'d2'),false);
     await ben.go(...await ben.ev(()=>playDbg.Z.buzzer));await ben.use('Hold to buzz',()=>playDbg.P9.floor.open.includes('d2'),0,'the buzzer does nothing');await ana.until(()=>playDbg.P9.doors().some(d=>d.id==='d2'&&!d.wall),0,5000,'the door he opened is still shut for her');
     await ana.ev(()=>playDbg.P9.trip());await ben.until(()=>playDbg.P9.alarm(),0,5000,'he does not hear the alarm she set off');
@@ -31,4 +33,18 @@ group('Two players in Precinct 9',()=>{
   test('the connection drops and comes back by itself',async({player})=>{const[ana,ben]=await pair(player);await tame(ana);await ben.ev(()=>lines.at(-1).close());await ana.until(()=>playNet.here().length===0,0,8000,'she still sees him while he is cut off');await ana.until(()=>playNet.here().length===1,0,15000,'they never found each other again');await same(ana,ben)});
   test('they go down to the cells together',async({player})=>{const[ana,ben]=await pair(player);for(const p of[ana,ben]){await tame(p);await p.go(...await p.ev(()=>[playDbg.Z.stairs[0],playDbg.Z.stairs[1]+50]));await p.noShield();await p.use('To the cells',()=>playDbg.zid==='precells',0,'the stairs do nothing');await p.arrived('precells')}
     for(const p of[ana,ben])await p.until(()=>playNet.here().length===1,0,10000,'they lost each other on the stairs');await same(ana,ben)});
+  test('both see a prisoner, in his cell and after he is freed',async({player})=>{const[ana,ben]=await cells(player);const c=(await locks(ana,'Prisoner'));assert.equal(c.length,2);for(const[who,p]of[['she',ana],['he',ben]])await p.until(([c])=>playDbg.F.foes.some(f=>f.ally&&!f.dead&&Math.hypot(f.u-c[1],f.v-c[2])<130),c,6000,who+' sees an empty cell where a prisoner should be');
+    await free(ana,c[0]);await ana.go(112,150);await ana.until(()=>{const{F}=playDbg;return F.foes.some(f=>f.ally&&!f.held&&!f.dead&&F.dist(f,F.me)<5)},0,15000,'the prisoner does not follow her');
+    await ben.until(()=>{const a=playNet.here()[0];return a&&playDbg.F.foes.some(f=>f.ally&&!f.held&&!f.dead&&Math.hypot(f.u-a.u,f.v-a.v)<160)},0,8000,'he cannot see the prisoner who walks with her')});
+  test('a prisoner the friend frees follows the friend, and only once',async({player})=>{const[ana,ben]=await cells(player);const c=await locks(ben,'Prisoner');await free(ben,c[0]);await ben.go(112,150);await ben.until(()=>{const{F}=playDbg;return F.foes.some(f=>f.ally&&!f.held&&!f.dead&&F.dist(f,F.me)<5)},0,15000,'the prisoner he freed does not follow him');
+    await ana.until(()=>{const a=playNet.here()[0];return a&&playDbg.F.foes.some(f=>f.ally&&!f.held&&!f.dead&&Math.hypot(f.u-a.u,f.v-a.v)<160)},0,8000,'she cannot see the prisoner who walks with him');for(const p of[ana,ben])assert.equal(await p.ev(()=>playDbg.F.foes.filter(f=>f.ally&&!f.dead&&!f.gone).length),2,'there should be two prisoners, one of them freed')});
+});
+// both in the cells, the guards harmless
+async function cells(player){const[ana,ben]=await pair(player);for(const p of[ana,ben])await p.travel('precells',112,150);for(const p of[ana,ben])await p.until(()=>playNet.here().length===1,0,10000,'they lost each other');await ana.wait(1500);await tame(ana);return[ana,ben]}
+const locks=(p,words)=>p.ev(w=>playDbg.P9.spots(()=>true).filter(a=>/^c\d$/.test(a.id)&&a.n.includes(w)).map(a=>[a.id,a.u,a.v]),words);
+async function free(p,[id,u,v]){await p.go(u,v-26);await p.noShield();await p.use('Hold to free',id=>playDbg.P9.floor.open.includes(id),id,'holding the button did not open the cell')}
+group('Prisoners',()=>{
+  test('a freed prisoner fights beside him and rides the lift',async({player})=>{const p=await player({save:run(111)});await p.travel('home',1277,1215);await p.travel('precells',112,150);await tame(p);const c=await locks(p,'Prisoner');await free(p,c[0]);
+    await p.ev(()=>{const{F}=playDbg,g=F.foes.find(f=>f.id==='riot'&&!f.ally);window.g=g;g.u=F.me.u+50;g.v=F.me.v;g.hp=g.max=400;g.mad=true});await p.until(()=>g.hp<400,0,20000,'the prisoner never hit the guard who was after them');
+    await p.ev(()=>{for(const f of[...playDbg.F.foes])if(!f.ally)playDbg.F.removeFoe(f)});await p.go(...await p.ev(()=>playDbg.Z.lift));await p.ev(()=>{const a=playDbg.P9.allies()[0];a.u=playDbg.F.me.u+20;a.v=playDbg.F.me.v});await p.use('To evidence',()=>playDbg.zid==='evidence',0,'the lift does nothing');await p.arrived('evidence');assert.equal(await p.ev(()=>playDbg.P9.allies().length),1,'the prisoner was left behind')});
 });
