@@ -12,6 +12,7 @@ const up=async(n=2,room='testroom01')=>{
     await p.addInitScript(()=>{window.NR_SERVER='ws://localhost:10077'});await p.goto('http://localhost:8077/three/play.html?with='+room);await p.waitForFunction(()=>window.playDbg&&window.playDbg.Z,null,{timeout:90000});pages.push(p);await new Promise(r=>setTimeout(r,1500))}
   return{pages,down:async()=>{await b.close();web.close();srv.kill()}}};
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
+const assert=(c,m)=>{console.log((c?'ok   ':'FAIL ')+m);if(!c)process.exitCode=1};
 (async()=>{const {pages:[A,B],down}=await up(2,'');
  const ls=p=>p.evaluate(()=>['nrplay1bag','nrplay1','nrplay1key','nrplay1moved'].map(k=>localStorage.getItem(k)));
  await A.evaluate(()=>{const D=playDbg.L.D;D.credits=(D.credits||0)+4321;playDbg.L.save()});
