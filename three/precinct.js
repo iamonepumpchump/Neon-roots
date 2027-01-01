@@ -63,14 +63,25 @@ export function makePrecinct({F,me,net,store,zone,map,say,L}){
     shelves=(M.shelves||[]).map(s=>{const o=new THREE.Group,v=s.al==='v';MAKE.shelf(o);o.position.set(s.u,0,s.v);if(v)o.rotation.y=Math.PI/2;if(Q.broken.includes(s.id)){fallen({...s,o},1);g.add(o);return{...s,o,wall:null}}g.add(o);const w={u0:s.u-(v?11:55),u1:s.u+(v?11:55),v0:s.v-(v?55:11),v1:s.v+(v?55:11),plain:1,door:1,c:[90,98,112],h:60};M.buildings.push(w);return{...s,o,wall:w}});shutAll();
     for(const p of M.panels){p.o=box(g,plain('#c99a34'),p.u,26,p.v,18,22,4);p.l=box(g,neon('pan'+p.id,'#ff3a2a'),p.u,34,p.v+2.6,9,8,1.5);if(Q.broken.includes(p.id))smashed(p)}
     F().api.scene.add(g);const sp=F().api.spots;beacons=sp.filter(s=>s[3]==='#ff2a1a');if(M.sweep){beam=new THREE.Mesh(new THREE.CircleGeometry(M.sweep.r,28),new THREE.MeshBasicMaterial({color:'#ff4a3a',transparent:true,opacity:.34,depthWrite:false}));beam.rotation.x=-Math.PI/2;beam.position.set(0,1.4,M.sweep.v);g.add(beam);const e=new THREE.Mesh(new THREE.RingGeometry(M.sweep.r-3,M.sweep.r,28),new THREE.MeshBasicMaterial({color:'#ff8a7a',transparent:true,opacity:.8,depthWrite:false}));e.position.z=.3;beam.add(e)}
-    if(side.cells&&net.runs())for(const c of side.cells)if(c.who!=='stash'&&!Q.open.includes(c.door)){const ally=c.who==='ally',f=F().camp(ally?'scavenger':'sawchief',c.u,c.v);c.f=f;f.held=true;if(ally){f.ally=true;f.k={...f.k,n:'Prisoner',sp:4.2,dmg:40};f.hp=f.max=420;pals.push(f)}else{tough(f);f.nid='x'+c.door}}
+    if(side.cells&&net.runs())for(const c of side.cells)if(c.who!=='stash'&&!Q.open.includes(c.door)){const ally=c.who==='ally',f=F().camp(ally?'scavenger':'sawchief',c.u,c.v);c.f=f;f.held=true;if(ally){prisoner(f);f.hp=f.max=420;f.nid='a'+c.door}else{tough(f);f.nid='x'+c.door}}
     lampsAt=sp.filter(s=>s[3]!=='#ff2a1a').map(s=>[s,s[4]]);callT=6;calls=0;pre=null;F().walls(M);on=true;
     // the Shield Captain: blocks from the front, charges, and can be made to run into the shelves
     boss=F().foes.find(f=>f.id==='captain'&&!f.dead)||null;if(boss&&zone()==='evidence'){boss.hp=boss.max=2000;boss.k={...boss.k,n:'Shield Captain',tier:2,poise:170,dmg:32,sp:1.9};boss.title='THE SHIELD CAPTAIN';boss.shield=boss.moves=true;boss.s*=1.2;boss.o.scale.set(boss.s,boss.s,boss.s)}
     // prisoners who came along
-    const m=me();carry.forEach((h,i)=>{const f=F().camp('scavenger',m.u+(i?-22:22),m.v+18);f.ally=true;f.k={...f.k,n:'Prisoner',sp:4.2,dmg:40};f.max=420;f.hp=h;pals.push(f)});carry=[];
+    const m=me();carry.forEach((h,i)=>join(m.u+(i?-22:22),m.v+18,h));carry=[];
     if(R.done&&zone()!=='evidence')setTimeout(()=>on&&say('Cleared out. New guards come after you leave for 10 minutes','#8ff0b0'),900)}
-  const take=(z,u,v)=>{carry=allies().filter(f=>F().dist(f,me())<9).map(f=>f.hp);L().go(z,u,v)};
+  // FRIEND PLAY. A prisoner in his cell is run by whoever runs the floor ('a' + the cell door). Once freed he belongs to the phone
+  // that freed him ('bp' + a few letters), follows that player and rides the lift with him; the other phones see a copy.
+  const prisoner=f=>{f.ally=true;f.k={...f.k,n:'Prisoner',sp:4.2,dmg:40};if(!pals.includes(f))pals.push(f);return f};
+  const join=(u,v,hp)=>{const f=prisoner(F().camp('scavenger',u,v));f.max=420;f.hp=hp;f.nid='bp'+Math.random().toString(36).slice(2,8);return f};
+  function free(c,mine){const had=c.f,f=had&&!had.gone&&!had.dead?had:null;if(c.who==='bad'){if(f){f.held=false;if(!f.far)f.mad=true}if(mine)say('Bad idea','#ff8a7a');return}
+    if(c.who!=='ally'||had&&had.dead)return;if(mine&&f&&!f.far){f.held=false;f.nid='bp'+Math.random().toString(36).slice(2,8)}
+    else{if(f){pals=pals.filter(p=>p!==f);F().removeFoe(f)}if(mine)join(f?f.u:c.u,f?f.v:c.v,f?f.hp:420)}
+    c.f=null;if(mine)say('He is with you now','#59ffb0')}
+  // a copy of somebody else's prisoner or inmate has arrived on this phone
+  function came(f){if(!on||!f.nid)return;const t=f.nid[0];if(f.nid.startsWith('bp'))return prisoner(f);if(t!=='a'&&t!=='x')return;const c=side.cells&&side.cells.find(c=>c.door===f.nid.slice(1));if(!c)return;
+    const open=Q.open.includes(c.door);if(t==='a'&&open)return F().removeFoe(f);c.f=f;f.held=!open;if(t==='a')prisoner(f);else f.k=mean(f.k)}
+  const take=(z,u,v)=>{carry=allies().filter(f=>!f.far&&F().dist(f,me())<9).map(f=>f.hp);L().go(z,u,v)};
   const shutAll=()=>{map().shut=[...doors,...shelves].filter(d=>d.wall).map(d=>[d.wall.u0-9,d.wall.v0-9,d.wall.u1+9,d.wall.v1+9])};
   // a shelf comes down: it lies flat and no longer covers anybody
   const fallen=(s,k)=>{s.o.rotation.order='YXZ';s.o.rotation.x=k*1.42;s.o.position.y=k*6};
@@ -85,7 +96,7 @@ export function makePrecinct({F,me,net,store,zone,map,say,L}){
   // a friend's phone tells what has changed. Whoever was here first decides which run it is
   function merge(p,host){if(!Array.isArray(p)||!inside()||!on)return;const[seed,open,broken,alarm,n]=p;if(!Number.isFinite(seed)||!Array.isArray(open)||!Array.isArray(broken))return;
     if(seed!==R.seed){if(!host)return;R=fresh(seed);usable();Q.open=open.map(String).slice(0,9);Q.broken=broken.map(String).slice(0,12);Q.alarm=alarm?1:0;Q.n=+n||0;save();L().again();return}
-    for(const id of open.map(String))if(!Q.open.includes(id)&&doors.some(d=>d.id===id)){Q.open.push(id);unlock(id)}
+    for(const id of open.map(String))if(!Q.open.includes(id)&&doors.some(d=>d.id===id)){Q.open.push(id);unlock(id);const c=side.cells&&side.cells.find(c=>c.door===id);if(c)free(c,false)}
     for(const id of broken.map(String)){const sh=shelves.find(s=>s.id===id);if(sh){Q.broken.push(id);topple(sh,1);continue}const q=map().panels.find(q=>q.id===id);if(q&&!Q.broken.includes(id)){Q.broken.push(id);smashed(q)}}
     if(p[5])Q.key=1;if(+n>Q.n){Q.n=+n;if(!!alarm!==!!Q.alarm)alarm?ring():quiet()}save()}
   // ---------- the alarm ----------
@@ -98,7 +109,8 @@ export function makePrecinct({F,me,net,store,zone,map,say,L}){
   function call(){const[size,top,all]=map().wave||[3,7,20];if(calls>=all||F().foes.filter(f=>f.nid&&f.nid[0]==='r'&&!f.dead).length>=top)return;const m=me(),far=[...map().calls].sort((a,b)=>Math.hypot(b[0]-m.u,b[1]-m.v)-Math.hypot(a[0]-m.u,a[1]-m.v))[0];
     for(let i=0;i<size;i++){const f=tough(F().camp('riot',far[0]+i*24-24,far[1]));f.nid='r'+Math.random().toString(36).slice(2,8);f.mad=true;calls++}}
   // in here they are tougher than in the street: half again the health, hit a third harder, a little quicker
-  function tough(f){f.k={...f.k,dmg:f.k.gun?f.k.dmg:Math.round(f.k.dmg*1.35),sp:f.k.sp*1.12};f.hp=f.max=Math.round(f.max*1.5);return f}
+  const mean=k=>({...k,dmg:k.gun?k.dmg:Math.round(k.dmg*1.35),sp:k.sp*1.12});
+  function tough(f){f.k=mean(f.k);f.hp=f.max=Math.round(f.max*1.5);return f}
   // ---------- each moment ----------
   function tick(dt){if(!on||!inside())return;const m=me(),M=map();flash+=dt;
     for(const d of doors)if(d.going&&d.leaf){d.y+=dt*70;d.leaf.position.y=d.y0-d.y;if(d.y>60){g.remove(d.leaf);d.leaf=null;d.going=false}}
@@ -119,7 +131,7 @@ export function makePrecinct({F,me,net,store,zone,map,say,L}){
     if(M.buzzer)act('buzzer','Door buzzer','Hold to buzz',...M.buzzer,72,1.2,()=>doors.some(d=>d.wall),()=>{for(const d of doors)if(d.wall){Q.open.push(d.id);unlock(d.id)}say('The red doors open','#8ff0b0');share()});
     const shut=d=>()=>doors.some(o=>o.id===d.id&&o.wall),open=d=>{Q.open.push(d.id);unlock(d.id);share()};
     for(const d of M.doors){if(d.lock==='push')act(d.id,'The Captain is in there. Last chance to turn back','Hold to go in',d.u,d.v,52,1.4,shut(d),()=>open(d));if(d.lock==='grate'&&side.grate)act(d.id,'Something is down there','Hold to lift the grate',d.u,d.v,50,2,shut(d),()=>open(d));if(d.lock==='vent')act(d.id,'Quiet way round','Hold to open the vent',d.u,d.v,52,2,shut(d),()=>open(d));if(d.lock==='key')act(d.id+'k','Armory','Use the keycard',d.u,d.v,54,.8,()=>!!Q.key&&shut(d)(),()=>open(d));
-      if(d.lock==='cell'){const c=side.cells.find(c=>c.door===d.id);act(d.id,{ally:'Prisoner. Fights for you',stash:'Empty cell',bad:'Dangerous. He hates everyone'}[c.who],c.who==='ally'?'Hold to free him':'Hold to open',d.u,d.v,46,1.8,shut(d),()=>{open(d);if(c.f){c.f.held=false;if(c.f.ally){say('He is with you now','#59ffb0')}else{c.f.mad=true;say('Bad idea','#ff8a7a')}}})}}
+      if(d.lock==='cell'){const c=side.cells.find(c=>c.door===d.id);act(d.id,{ally:'Prisoner. Fights for you',stash:'Empty cell',bad:'Dangerous. He hates everyone'}[c.who],c.who==='ally'?'Hold to free him':'Hold to open',d.u,d.v,46,1.8,shut(d),()=>{open(d);free(c,true)})}}
     if(M.stairs)A.push({kind:'act',mark:1,id:'down',n:'To the cells',verb:'Hold to go down',u:M.stairs[0],v:M.stairs[1]+6,r:84,t:.8,ok:()=>true,done:()=>take('precells',112,150)});
     if(M.upstairs)A.push({kind:'act',mark:1,id:'up',n:M.liftup?'To the cells':'To the street floor',verb:M.liftup?'Hold to ride up':'Hold to go up',u:M.upstairs[0],v:M.upstairs[1]+6,r:84,t:.8,ok:()=>true,done:()=>zone()==='evidence'?take('precells',1008,505):take('precinct',1036,200)});if(M.lift)A.push({kind:'act',mark:1,id:'lift',n:'To evidence. The last floor',verb:'Hold to ride down',u:M.lift[0],v:M.lift[1],r:76,t:1,ok:()=>true,done:()=>take('evidence',106,160)});
     for(const d of M.doors)if(d.lock===1||d.lock===2||d.lock==='key')act(d.id,'Loud: sets off the alarm','Hold to force it',d.u,d.v,52,3.2,()=>!(d.lock==='key'&&Q.key)&&doors.some(o=>o.id===d.id&&o.wall),()=>{Q.open.push(d.id);unlock(d.id);for(let i=0;i<3;i++)F().rip(d.u,d.v,false);share();trip()});
@@ -128,7 +140,7 @@ export function makePrecinct({F,me,net,store,zone,map,say,L}){
   const allies=()=>pals.filter(f=>!f.dead&&!f.gone&&!f.held);
   function ally(f){if(f.held)return null;let t=null,q=9;for(const o of F().foes)if(!o.ally&&!o.dead&&!o.gone&&!o.held&&o.mad&&o.state!=='down'){const d=F().dist(f,o)*(o===f.prey?.8:1);if(d<q&&!wall(f,o)){q=d;t=o}}if(t&&F().dist(f,me())<13)return t;
     const m=me();f.hm=[m.u,m.v];if(F().dist(f,m)>2.7){f.back=true;f.rest=0;f.goalT=0;f.goal=[m.u,m.v]}else if(f.back){f.back=false;f.goal=null;f.rest=.6}return null}
-  function killed(f){if(f.id==='captain'&&zone()==='evidence'&&on){R.done=true;if(!Q.open.includes('e5')){Q.open.push('e5');unlock('e5')}quiet();share();say('The vault is open. Then out through the tunnel','#ffce78');return false}if(f.ally){say('Your prisoner is down','#ff9a8a');return true}if(f.id==='handler'&&zone()==='precells'&&on&&!Q.key){Q.key=1;share();say('He had the armory keycard','#ffce78')}return false}
+  function killed(f){if(f.id==='captain'&&zone()==='evidence'&&on){R.done=true;if(!Q.open.includes('e5')){Q.open.push('e5');unlock('e5')}quiet();share();say('The vault is open. Then out through the tunnel','#ffce78');return false}if(f.ally){say(f.far?'A prisoner is down':'Your prisoner is down','#ff9a8a');return true}if(f.id==='handler'&&zone()==='precells'&&on&&!Q.key){Q.key=1;share();say('He had the armory keycard','#ffce78')}return false}
   // ---------- walls and ways ----------
   const cuts=(b,a,c,p)=>{let t0=0,t1=1;const dx=c.u-a.u,dy=c.v-a.v;for(const[q,r]of[[-dx,a.u-b.u0+p],[dx,b.u1+p-a.u],[-dy,a.v-b.v0+p],[dy,b.v1+p-a.v]]){if(q===0){if(r<0)return false;continue}const t=r/q;if(q<0){if(t>t1)return false;if(t>t0)t0=t}else{if(t<t0)return false;if(t<t1)t1=t}}return true};
   const wall=(a,b,p=0)=>on&&map().buildings.some(w=>cuts(w,a,b,p));
@@ -142,5 +154,5 @@ export function makePrecinct({F,me,net,store,zone,map,say,L}){
     if(!(b in from))return{u:f.u,v:f.v};let r=b;while(from[r]){d=from[r][1];if(from[r][0]===a)break;r=from[r][0]}
     const s=d.al==='v'?Math.sign(d.u-f.u)||1:Math.sign(d.v-f.v)||1,off=d.al==='v'?Math.abs(f.v-d.v):Math.abs(f.u-d.u),gap=d.al==='v'?Math.abs(f.u-d.u):Math.abs(f.v-d.v);
     const k=off<20&&gap<44?34:-24;return{u:d.u+(d.al==='v'?s*k:0),v:d.v+(d.al==='u'?s*k:0)}}
-  return{tough,allies,ally,killed,begin,enter,leave,tick,spots,merge,wall,route,NEVER,inside,skip:i=>{usable();return!pick(map()).live(i)},alarm:()=>on&&!!Q.alarm,get floor(){return Q},get run(){return R},trip,doors:()=>doors,
+  return{tough,allies,ally,came,killed,begin,enter,leave,tick,spots,merge,wall,route,NEVER,inside,skip:i=>{usable();return!pick(map()).live(i)},alarm:()=>on&&!!Q.alarm,get floor(){return Q},get run(){return R},trip,doors:()=>doors,
     status:()=>!Q||!on?['Quiet','#9fb4d8']:Q.alarm?['ALARM','#ff5a4a']:R.done?['Cleared','#8ff0b0']:noPanels()?['Alarms broken','#8ff0b0']:['Quiet','#9fb4d8']}}
