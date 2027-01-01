@@ -1,9 +1,9 @@
 // Neon Roots game server: tells players in the same area where the others are, and passes hits between them.
 // Only saved bases are stored (bases.js). The black zone's mobs run here (world.js); loot is still each player's own. Damage is checked for range, size and rate, not fully cheat proof.
-const http=require('http'),bases=require('./bases'),{WebSocketServer}=require('ws');
+const http=require('http'),bases=require('./bases'),playsave=require('./playsave'),{WebSocketServer}=require('ws');
 const world=require('./world')(),WORLD='zone';
 const PORT=process.env.PORT||10000,MAX=60,AREAS=['uptown','docks','zone'],PVP=['docks','zone'],T=28;
-const web=http.createServer((q,r)=>{try{if(bases.handle(q,r))return}catch(e){console.error('web:',e.message);r.writeHead(400);return r.end()}r.writeHead(200,{'content-type':'text/plain'});r.end(`Neon Roots server. ${wss.clients.size} connected. Saved bases: ${bases.where()}.`)});
+const web=http.createServer((q,r)=>{try{if(playsave.handle(q,r)||bases.handle(q,r))return}catch(e){console.error('web:',e.message);r.writeHead(400);return r.end()}r.writeHead(200,{'content-type':'text/plain'});r.end(`Neon Roots server. ${wss.clients.size} connected. Saved bases: ${bases.where()}.`)});
 const wss=new WebSocketServer({server:web,maxPayload:12000});let next=1;
 const num=(x,a,b)=>Number.isFinite(x)?Math.max(a,Math.min(b,x)):0,int=(x,a,b)=>Math.round(num(x,a,b));
 // loot bags of players downed by players: whoever reaches one first gets it, gone after three minutes
