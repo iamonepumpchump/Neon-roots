@@ -6,8 +6,8 @@ import{makeFolk,SELL,PARTS,SCAN,SCAN_MS}from'./folk.js';
 const $=i=>document.getElementById(i),T=28,clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),R=Math.random,int=(a,b)=>a+Math.floor(R()*(b-a+1));
 // ---------- materials. w: weight, z: where it comes from ----------
 export const MAT={
-  scrap:{n:'Scrap',w:.5,z:'robots, cars and trash piles'},steel:{n:'Pressed steel',w:2,z:'the scrap mountain, Home Block'},armor:{n:'Armor plate',w:2,z:'big robots, Home Block'},
-  motor:{n:'Motor',w:2,z:'big robots, Home Block'},rotor:{n:'Rotor',w:.5,z:'scrap drones, Home Block'},cell:{n:'Power cell',w:1,z:'the Junk King and Tower Core'},chips:{n:'Chips',w:.2,z:'scrap drones and cars'},wire:{n:'Wiring',w:.3,z:'cars and the van bot'},
+  scrap:{n:'Scrap',w:.5,z:'robots, cars and trash piles'},steel:{n:'Pressed steel',w:2,z:'the scrap mountain, Home Block'},armor:{n:'Armor plate',w:2,z:'big robots and guard dogs, Home Block'},
+  motor:{n:'Motor',w:2,z:'big robots and guard dogs, Home Block'},rotor:{n:'Rotor',w:.5,z:'scrap drones, Home Block'},cell:{n:'Power cell',w:1,z:'the Junk King and Tower Core'},chips:{n:'Chips',w:.2,z:'scrap drones and cars'},wire:{n:'Wiring',w:.3,z:'cars, guard dogs and the van bot'},
   rare:{n:'Elite servo',w:1,z:'elites, Home Block'},core:{n:'Boss core',w:4,z:'Home Block bosses'},
   plate:{n:'Metal plate',w:.8,z:'refining scrap or armor plates',ref:1},part:{n:'Working component',w:.8,z:'refining rotors, motors or power cells',ref:1},circuit:{n:'Circuit',w:.3,z:'refining chips or wiring',ref:1},
   parcel:{n:'Parcel',w:6,z:'whoever gave it to you'},proof:{n:'Bounty proof',w:1,z:'the one you are hunting'},band:{n:'Bandage',w:.3,z:'the Uptown shop'},pack:{n:'Energy pack',w:.3,z:'the Uptown shop'}};
@@ -19,7 +19,7 @@ const MED={band:{much:.35,time:3,over:6,c:'#8ff0b0'},pack:{much:.5,time:2.5,over
 const REF={plate:{from:{scrap:1,armor:4},best:'home',n:'Metal plates',where:'Home Block'},part:{from:{rotor:2,motor:5,cell:4},best:'alleys',n:'Working components',where:'the Alleys'},circuit:{from:{chips:1,wire:1},best:'market',n:'Circuits',where:'Night Market'}};
 const RATE=(kind,zone,focus)=>zone===REF[kind].best?(focus?.54:.37):.15;
 // ---------- what each robot gives ----------
-export const ROBOT={drone:{n:'Scrap drone',t:2.2,g:{chips:[2,3],rotor:[1,2],scrap:[4,5]}},crusher:{n:'Crusher loader',t:4,g:{armor:[2,3],motor:[1,2],scrap:[4,6],rare:[1,1]}},giant:{n:'Scrap giant',t:4,g:{scrap:[10,14],armor:[2,3],rare:[1,1]}},
+export const ROBOT={dog:{n:'Guard dog',t:2.6,g:{armor:[1,2],motor:[0,1],wire:[2,3],scrap:[3,4]}},drone:{n:'Scrap drone',t:2.2,g:{chips:[2,3],rotor:[1,2],scrap:[4,5]}},crusher:{n:'Crusher loader',t:4,g:{armor:[2,3],motor:[1,2],scrap:[4,6],rare:[1,1]}},giant:{n:'Scrap giant',t:4,g:{scrap:[10,14],armor:[2,3],rare:[1,1]}},
   van:{n:'Armoured van bot',t:4,g:{motor:[2,3],wire:[5,7],scrap:[3,5],rare:[1,1]}},junk:{n:'Junk King',t:5,g:{core:[1,1],scrap:[16,22],armor:[3,5],motor:[2,3],cell:[2,3]}}};
 const SPOT={car:{n:'Wrecked car',t:2.6,wait:300,g:{scrap:[3,5],wire:[2,3],chips:[0,2]}},trash:{n:'Scrap pile',t:1.8,wait:180,g:{scrap:[2,4],chips:[0,1]}},truck:{n:'Supply truck',t:4,wait:1,g:{steel:[2,4],plate:[6,9],part:[2,4],circuit:[2,4],band:[2,2],pack:[1,2],rare:[0,1]}},desk:{n:'Desk',t:1.6,wait:1e9,g:{chips:[1,3],wire:[1,3],circuit:[0,1],band:[0,1]}},locker:{n:'Locker',t:2.2,wait:1e9,g:{armor:[1,2],part:[0,2],plate:[2,4],band:[0,1],pack:[0,1]}},safe:{n:'Evidence safe',t:3.4,wait:1e9,g:{rare:[2,3],circuit:[3,5],part:[2,4],steel:[3,5]}},rack:{n:'Weapon rack',t:3.2,wait:1e9,g:{steel:[3,5],part:[3,4],armor:[2,3],rare:[1,2],pack:[1,1]}},bunk:{n:'Hidden stash',t:2,wait:1e9,g:{rare:[1,1],circuit:[2,3],band:[1,2],chips:[2,4]}},gear:{n:'Gear crate',t:2.8,wait:1e9,g:{plate:[3,6],part:[1,2],steel:[1,2],pack:[0,1],rare:[0,1]}},mountain:{n:'Scrap mountain',t:3.6,wait:90,g:{steel:[2,3],scrap:[4,6]}}};
 // ---------- things to make. sh: shields when green ----------
