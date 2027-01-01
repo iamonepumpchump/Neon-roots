@@ -3,6 +3,7 @@
 import{makeLoot}from'./loot.js';
 import{makeNet}from'./net.js';
 import{makePrecinct}from'./precinct.js';
+import{makeKeep}from'./keep.js';
 const $=i=>document.getElementById(i),T=28,clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const store=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem(k)||'null');localStorage.setItem(k,JSON.stringify(v))}catch(e){return null}};
 // Start over: the bag is written again as the page closes, so the old game is cleared here, on the way back in, before anything reads it
@@ -192,4 +193,10 @@ $('mpal').onclick=async()=>{if(!net)return;if(!net.room()){const a=new Uint8Arra
 const menu=$('menu');$('men').onclick=()=>{const o=menu.classList.toggle('on');$('men').textContent=o?'Close':'Menu';if(o)labels()};menu.addEventListener('pointerdown',e=>e.stopPropagation());
 const labels=()=>{$('mwho').textContent='Courier: '+(F&&F.who()&1?'woman':'man');$('msound').textContent=$('sound').textContent;$('mgore').textContent=$('gore').textContent;$('mfx').textContent=$('quality').textContent;pal();$('mlight').textContent='World: '+(lit?'pixel + smooth lights':'pixel')};
 for(const[a,b]of[['mwho','pwho'],['msound','sound'],['mgore','gore'],['mfx','quality']])$(a).onclick=()=>{if(!F||P.busy)return;if(a==='mwho'&&F.foes.some(f=>f.mad&&!f.dead&&f.o.visible))return F.say('Not while they are after you','#ffce78');$(b).click();labels();save()};
+// ---------- backup code ----------
+const keep=makeKeep({flush:()=>{save();L3&&L3.save()},halt:()=>{Z=null},say:(t,c)=>F&&F.say(t,c),changed:()=>{$('kstat').textContent=keep.status()}});window.playKeep=keep;
+$('mkeep').onclick=()=>{$('menu').classList.remove('on');$('men').textContent='Menu';$('kcode').textContent=keep.code();$('kstat').textContent=keep.status();$('kmsg').textContent='';$('keep').style.display='flex';keep.save()};
+$('keep').addEventListener('pointerdown',e=>e.stopPropagation());$('kclose').onclick=()=>{$('keep').style.display='none'};
+$('kcopy').onclick=async()=>{try{await navigator.clipboard.writeText(keep.code());$('kcopy').textContent='Copied'}catch(e){$('kcopy').textContent='Hold the code to copy'}setTimeout(()=>$('kcopy').textContent='Copy code',2000)};
+let ksure=0;$('kget').onclick=async()=>{const c=$('kin').value;if(!c.trim())return;if(Date.now()-ksure>4000){ksure=Date.now();$('kget').textContent='Tap again: replaces this phone\'s progress';setTimeout(()=>$('kget').textContent='Restore',4000);return}ksure=0;$('kget').textContent='Restore';$('kmsg').textContent='Looking for it. The server can take a minute to wake';$('kmsg').textContent=await keep.restore(c)};
 let sure=0;$('mnew').onclick=()=>{if(Date.now()-sure>3000){sure=Date.now();$('mnew').textContent='Tap again to start over';setTimeout(()=>$('mnew').textContent='Start over',3000);return}Z=null;try{localStorage.setItem('nrplay1wipe','1')}catch(e){}location.reload()};
