@@ -1,7 +1,7 @@
 // People with names and work for him, and the two extra shops. All of it is data: a new mission needs no new code.
 // k: bring (hand over things), carry (take a parcel to somebody), kill (note from work.js; dark: only counts after sunset)
 export const SELL={scrap:1,steel:4,armor:5,motor:6,rotor:2,cell:6,chips:1,wire:1,plate:2,part:4,circuit:4,brass:5,fish:2,food:5};
-export const PARTS={rotor:8,wire:4,motor:18,armor:16,band:12};
+export const PARTS={rotor:9,wire:5,motor:22,armor:16,band:12};
 export const SCAN=35,SCAN_MS=600000;
 const FOLK={
   rei:{n:'Rei',job:'Runs the courier desk',hi:['You walk fast. Good.','Rain, riots, robots. Mail still goes out.','Back in one piece. That puts you ahead of most.'],

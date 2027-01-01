@@ -131,11 +131,11 @@ gates=[dict(id='north',name='Harbor road',to='uptown',at='east',u=180,v=0,out='v
 # the 13 fishing spots: round the basin, beside the boat bridge, and along the sea wall
 FISH=[(640,574),(450,574),(640,786),(450,786),(414,640),(414,730),(604,680),(476,680),(714,530),(714,880),(714,1020),(714,1420),(714,1660)]
 # [who, u, v]. Strays and runners in packs, drones by the crane, divers round the Titan, cultists out by the Leviathan
-camps=[['stray',300,290],['stray',335,312],['runner',600,300],['drone',470,300],
+camps=[['stray',300,290],['stray',335,312],['drone',470,300],
   ['stray',620,149],['stray',545,142],['stray',560,222],['brute',512,206],                       # the green room and its guard
   ['stray',330,450],['stray',300,505],['diver',330,610],['diver',310,720],['stray',540,640],['runner',540,730],
   ['diver',500,860],['diver',300,1000],['diver',540,960],['titan',TITAN[0],TITAN[1]],
-  ['stray',330,1262],['stray',365,1300],['stray',520,1350],['runner',340,1480],['drone',640,1250],['drone',540,1480],['brute',470,1520],
+  ['stray',330,1262],['stray',365,1300],['stray',520,1350],['runner',340,1480],['drone',640,1250],['drone',540,1480],['brute',470,1520],['runner',620,1590],
   ['stray',60,500],['stray',78,545],['runner',60,900],['drone',70,1540],['stray',50,1590],['stray',84,1630],['stray',180,1500],
   ['cultist',900,1130],['cultist',990,1195],['cultist',1150,1160],['cultist',1405,1150],['cultist',1470,1260],['leviathan',ISLE[0]+30,ISLE[1]]]
 # things to search: cargo crates (three of them in the green room), the wreck's brass, and the fishing spots
