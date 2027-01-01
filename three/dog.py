@@ -1,7 +1,7 @@
 """The machine guard dog for Home Block. Writes its sheet (m_dog.png) and puts the dogs into zone_home.json.
-Run it last, after zones.py and zone_precinct.py. Free: made from the picture we have.
-STAND-IN ART: one approved drawing (design/creatures/machines/guard_dog.png), mirrored and moved by code. When the eight real
-directions exist as design/creatures/guard_dog/south.png and so on, they are used instead, with the same moves"""
+Run it last, after zones.py and zone_precinct.py. 
+ART: the eight directions in design/creatures/guard_dog are real (PixelLab, turned from the approved picture; the right-hand side is the
+left mirrored). Its moves are still made by code from those eight, until the drawn walk, attack, hit and death exist"""
 import json,os
 import numpy as np
 from PIL import Image

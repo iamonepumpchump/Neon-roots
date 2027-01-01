@@ -39,7 +39,7 @@ tn.py base building and ladders, tu.py second floor raid, tr.py raid scene, tc.p
 - All costs, damage, charges per wall and ladder times are test numbers.
 
 ## Where to continue
-**Jan 1, 2027: the work is now the playable page, three/play.html.** Read "Where we are now" at the top of the Notion project hub first; it wins over the older list below. Home Block is nearly done: Precinct 9 is approved (three/precinct.js, zone_precinct.py, zone_precells.py, zone_evidence.py; run them after zones.py, then dog.py last). The machine guard dog fights and can be harvested (three/dog.py), with stand-in art until he says yes to the generations. Next: its real art, then a tuning pass and the full tests.
+**Jan 1, 2027: the work is now the playable page, three/play.html.** Read "Where we are now" at the top of the Notion project hub first; it wins over the older list below. Home Block is nearly done: Precinct 9 is approved (three/precinct.js, zone_precinct.py, zone_precells.py, zone_evidence.py; run them after zones.py, then dog.py last). The machine guard dog fights and can be harvested (three/dog.py), with real art in 8 directions (1 generation). Its moves are made by code until he says yes to about 60 more. Next: those moves, then a tuning pass and the full tests.
 
 Told to continue? Start right away: say briefly where things left off, then begin the first job below that needs no decision or feedback from him (docks fighting got a first tuning pass; next needs his feedback or a floor plan). The "Continue from here" section at the top of the Notion hub has the current steps.
 
