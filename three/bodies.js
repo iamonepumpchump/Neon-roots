@@ -9,6 +9,7 @@ export const BODY={
   tank:{mass:1.55,   accel:1150,brake:1400,turn:40, grip:.9, balance:110,bounce:.05}, // still answers within a tenth of a second
   stray:{mass:.85,   accel:420, brake:520, turn:6,  grip:.5, balance:34, bounce:.3, stride:44,loose:1},
   runner:{mass:.75,  accel:900, brake:380, turn:5,  grip:.25,balance:26, bounce:.35,stride:40,loose:.6},
+  dog:{mass:1.1,     accel:820, brake:520, turn:7,  grip:.45,balance:52, bounce:.25,stride:46},
   punk:{mass:1,      accel:700, brake:800, turn:9,  grip:.6, balance:50, bounce:.25,stride:34},
   guard:{mass:1.7,   accel:520, brake:900, turn:6,  grip:.95,balance:110,bounce:.1, stride:40},
   brute:{mass:2.8,   accel:110, brake:130, turn:2.6,grip:.9, balance:170,bounce:.08,stride:40},

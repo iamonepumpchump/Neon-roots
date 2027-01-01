@@ -11,14 +11,22 @@ SU,SV,CY=700,1700,1150            # the land is SU wide and SV long. CY: the lin
 ISLE=(1500,CY,170); TITAN=(380,935)
 LIMIT=dict(u0=6,u1=1676,v0=6,v1=SV-6)
 ROOM=[(480,108,652,252),(418,158,480,252)] # the green card room's two floors
+# nothing here runs dead straight (his ask, Jan 1): both roads wander, and the sea has taken bites out of the quay
+RC=lambda v:180+36*np.sin(3*np.pi*np.asarray(v,float)/SV)                   # the middle of the road from Uptown, at v
+EC=lambda u:CY+26*np.sin(2*np.pi*np.clip(np.asarray(u,float),-400,SU)/SU)   # the middle of the rail road, at u
+NOTCH=[(930,70,44),(310,28,30)]                                            # where the quay has fallen in: middle, half length, depth
+def EDGE(v):
+    v=np.asarray(v,float); e=np.full(v.shape,float(SU))
+    for c,h,d in NOTCH: e-=np.floor(d*np.sqrt(np.clip(1-((v-c)/h)**2,0,1))/11)*11
+    return e
 
 def kind(U,V):
     """R road, P pavement, C dock concrete, G card room floor, W water, K planks, H the ship's deck, I the island"""
     U=np.asarray(U,float); V=np.asarray(V,float); K=np.full(U.shape,'C',dtype='<U1'); I=lambda a,b,c,d:(U>=a)&(U<b)&(V>=c)&(V<d); w=abs(V-CY)
-    K[U<120]='P'; K[(V<0)|(V>=SV)]='P'
+    K[U<RC(V)-60]='P'; K[(V<0)|(V>=SV)]='P'
     for a,b,c,d in ROOM: K[I(a,b,c,d)]='G'
-    K[I(120,240,-1e4,1e4)]='R'; K[I(-1e4,SU,1090,1210)]='R'
-    K[(U>=SU)|I(400,SU,560,800)|I(600,660,1290,1350)]='W'          # the sea, the harbor basin, the crane's slot
+    K[abs(U-RC(V))<60]='R'; K[(U<SU)&(abs(V-EC(U))<60)]='R'
+    K[(U>=EDGE(V))|I(400,SU,560,800)|I(600,660,1290,1350)]='W'          # the sea, the harbor basin, the crane's slot
     K[I(490,590,556,804)]='K'; K[I(690,830,CY-30,CY+30)]='K'; K[I(1200,1370,CY-25,CY+25)]='K' # boat bridge, sea walkway, bridge to the island
     K[(I(820,1180,0,1e4)&(w<75))|((U>=1180)&(U<1240)&(w<75-(U-1180)))]='H'
     K[np.hypot(U-ISLE[0],V-ISLE[1])<ISLE[2]]='I'
@@ -37,7 +45,10 @@ def paint(x0,y0,W,H,gates,fish):
     fill(m&(N<.05),(64,78,78)); fill(m&((iu%60<2)|(iv%60<2)),(52,62,64))
     m=K=='G'; fill(m,(70,92,82)); fill(m&((iu//18+iv//18)%2==1),(64,86,77)); fill(m&((iu%18<1)|(iv%18<1)),(50,66,60))
     m=K=='R'; fill(m,(56,55,64)); fill(m&(N<.1),(61,60,68))
-    for t,w,at,a,b in((V,U,180,-400,1084),(V,U,180,1216,SV+400),(U,V,CY,-400,114),(U,V,CY,246,SU-14)): fill(m&(abs(w-at)<3)&(t>=a)&(t<=b)&(np.floor(t)%46<24),(124,112,92))
+    fill(m&(abs(U-RC(V))<3)&((V<1076)|(V>1224))&(iv%46<24),(124,112,92))
+    # the rails from the tunnel run down the middle of their road to a buffer at the walkway
+    rl=m&(U<SU-26); off=abs(V-EC(U)); fill(rl&(off<15)&(iu%11<4),(43,40,47)); fill(rl&(abs(off-9)<1.6),(132,130,142)); fill(rl&(abs(off-9)<.6),(176,174,186))
+    fill(m&(U>=SU-26)&(U<SU-18)&(off<17),(150,52,44)); fill(m&(U>=SU-26)&(U<SU-18)&(off<17)&(iv%8<4),(196,190,180))
     # wood and rust out over the water
     m=K=='K'; fill(m,(122,96,66)); along=(V>555)&(V<805)&(U<600); fill(m&along&(iv%9<2),(84,64,46)); fill(m&~along&(iu%18<2),(92,70,48)); fill(m&(N<.05),(104,82,58))
     m=K=='H'; fill(m,(108,66,52)); fill(m&(iu%34<2),(86,52,42)); fill(m&(N<.12),(96,58,46)); fill(m&(rs.rand(H,W)<.03),(132,84,56))
@@ -72,11 +83,46 @@ def paint(x0,y0,W,H,gates,fish):
         for _ in range(random.randint(4,10)): a+=random.uniform(-.8,.8);L=random.randint(4,11);nx,ny=x+math.cos(a)*L,y+math.sin(a)*L*.5;d.line([(x,y),(nx,ny)],fill=(38,35,43));x,y=nx,ny
     for _ in range(int(W*H/5200)): # grit
         x,y,w=random.randrange(W),random.randrange(H),random.randint(2,5); d.polygon([(x,y),(x+w,y-2),(x+w+2,y+1),(x+2,y+3)],fill=random.choice([(112,102,96),(88,80,80),(134,122,104)]),outline=(28,26,32))
+    at=lambda u,v:(u-v-x0,(u+v)/2-y0); on=lambda u,v,k='CRP':6<u<SU-6 and 6<v<SV-6 and str(kind(u,v)) in k; rnd=random.uniform
+    def some(n,k='CRP',box=(0,0,SU,SV)):
+        got=0
+        for _ in range(n*30):
+            u,v=rnd(box[0],box[2]),rnd(box[1],box[3])
+            if on(u,v,k): got+=1; yield u,v
+            if got>=n: return
+    for a,b,a2,b2 in((300,1000,430,1050),(430,1330,560,1380),(300,280,430,330),(560,1560,690,1610),(250,1225,380,1275)): # empty container bays
+        d.line([at(a,b),at(a2,b),at(a2,b2),at(a,b2),at(a,b)],fill=(150,132,78),width=2); d.line([at(a,b),at(a2,b2)],fill=(112,102,72),width=1)
+    for u,v in some(16,'R'): # tyre marks
+        a=rnd(0,6.28); L=rnd(30,70); bend=rnd(-.5,.5)
+        for o in(-5,5):
+            pts=[]
+            for i in range(9): t=i/8*L; aa=a+bend*i/8; pts.append(at(u+math.cos(aa)*t-math.sin(a)*o,v+math.sin(aa)*t+math.cos(a)*o))
+            d.line(pts,fill=(40,38,46),width=2)
+    for u,v in some(30): # puddles: dark and ragged, with a thin edge of sky
+        x,y=at(u,v); w=rnd(10,24); blobs=[(x+rnd(-w,w)*.7,y+rnd(-w,w)*.3,w*rnd(.5,1)) for _ in range(4)]
+        for bx,by,bw in blobs: d.ellipse((bx-bw-1,by-bw/2-1,bx+bw+1,by+bw/2+1),fill=(66,84,100))
+        for bx,by,bw in blobs: d.ellipse((bx-bw,by-bw/2,bx+bw,by+bw/2),fill=(42,50,64))
+        d.line([(x-w*.4,y-1),(x+w*.2,y-1)],fill=(58,72,92))
+    for u,v in some(10): # oil, with its sheen
+        x,y=at(u,v); w=rnd(7,16); d.ellipse((x-w,y-w/2,x+w,y+w/2),fill=(30,28,36)); d.arc((x-w*.7,y-w*.35,x+w*.7,y+w*.35),20,150,fill=random.choice([(150,60,140),(60,150,160),(160,140,60)]),width=1)
+    for u,v in some(9,'C',(250,520,700,560)): # what the fish leave behind
+        x,y=at(u,v); w=rnd(4,10); d.ellipse((x-w,y-w/2,x+w,y+w/2),fill=random.choice([(92,44,44),(80,40,46),(110,54,48)]))
+    for u,v in some(12,'C'): # spray paint
+        x,y=at(u,v); col=random.choice([(214,64,160),(60,210,214),(232,200,70),(120,230,120)]); pts=[(x,y)]
+        for _ in range(random.randint(5,9)): x+=rnd(4,11); y+=rnd(-7,7); pts.append((x,y))
+        d.line(pts,fill=tuple(int(z*.45) for z in col),width=4); d.line(pts,fill=col,width=2)
+    for u,v in some(10,'CP'): # drains
+        x,y=at(u,v); d.ellipse((x-11,y-6,x+11,y+6),fill=(66,66,74),outline=(26,24,30)); [d.line([(x-7,y+k),(x+7,y+k)],fill=(30,28,36)) for k in(-3,0,3)]
+    for u,v in some(420,'CP'): # weeds in the cracks
+        x,y=at(u,v); col=random.choice([(62,104,66),(84,128,72),(52,86,60)])
+        for k in range(random.randint(2,4)): d.line([(x+k*2,y),(x+k*2+random.randint(-2,2),y-random.randint(2,5))],fill=col)
+    for u,v in some(240): # litter
+        x,y=at(u,v); w=random.randint(2,4); d.polygon([(x,y),(x+w,y-1),(x+w+1,y+1),(x+1,y+2)],fill=random.choice([(176,170,156),(150,70,60),(70,120,140),(170,150,90)]))
     rip=base.copy(); rd=ImageDraw.Draw(rip)
     for _ in range(int(W*H/900)): # ripples
         x,y=random.randrange(W),random.randrange(H); rd.line([x,y,x+random.randrange(8,30),y],fill=random.choice([(38,74,96),(38,74,96),(38,74,96),(62,104,126)]),width=2)
     open_sea=sea&(c[...,2]>70); a=np.where(land[...,None],np.array(g),np.where(open_sea[...,None],np.array(rip),np.array(base)))
-    g=Image.fromarray(a.astype('uint8')); d=ImageDraw.Draw(g); at=lambda u,v:(u-v-x0,(u+v)/2-y0)
+    g=Image.fromarray(a.astype('uint8')); d=ImageDraw.Draw(g)
     for u,v in fish:
         x,y=at(u,v); d.ellipse((x-17,y-9,x+17,y+9),outline=(20,40,52),width=4); d.ellipse((x-16,y-8,x+16,y+8),outline=(96,236,236),width=2)
     return g
@@ -102,8 +148,8 @@ RED,TEAL,OLIVE,SAND,BLUE,RUST=[150,64,56],[62,108,122],[96,112,74],[150,120,70],
 def con(u,v,al,n,c): L,W=(130,50) if al else (50,130); boxes.append(dict(u0=u,v0=v,u1=u+L,v1=v+W,h=54*n,c=c,cor=1))
 def up(u0,v0,u1,v1,z,h,c,**k): deco.append(dict(u0=u0,v0=v0,u1=u1,v1=v1,z=z,h=h,c=c,keep=1,**k)) # a piece that is only looked at: on a roof, in the air or out on the water
 # containers for cover: the north yard, the Titan's quay, the container yard and the west side
-for a in((420,30,1,1,OLIVE),(560,20,1,2,SAND),(250,210,1,1,TEAL),(600,830,0,1,TEAL),(560,1010,1,1,RED),(250,1020,1,2,OLIVE),
-         (420,1250,1,1,TEAL),(260,1300,0,2,RED),(440,1400,1,2,SAND),(600,1440,0,1,OLIVE),(560,1620,1,1,BLUE),(30,300,0,1,RED),(30,700,0,2,TEAL),(20,1350,0,1,SAND)): con(*a)
+for a in((420,30,1,1,OLIVE),(560,20,1,2,SAND),(300,210,1,1,TEAL),(535,830,0,1,TEAL),(560,1010,1,1,RED),(250,1020,1,2,OLIVE),
+         (420,1250,1,1,TEAL),(304,1300,0,2,RED),(440,1400,1,2,SAND),(600,1440,0,1,OLIVE),(560,1620,1,1,BLUE),(6,300,0,1,RED),(6,700,0,2,TEAL),(6,1350,0,1,SAND)): con(*a)
 # the fish processor, on the far side of the basin from the Uptown gate
 boxes.append(dict(u0=400,v0=340,u1=670,v1=510,h=112,c=[84,112,120],cor=1,lit=1))
 up(430,360,520,430,112,28,[104,104,112],cor=1); up(580,370,600,390,112,38,[90,84,84]); up(615,370,635,390,112,30,[90,84,84])
@@ -121,20 +167,20 @@ def boat(u,v,c):
 boat(630,630,[120,58,50]); boat(800,400,[58,86,110]); boat(780,1480,[84,100,66]); boat(850,820,[110,84,52])
 # the half-sunk ship: what is left of its bridge, and a funnel
 boxes.append(dict(u0=1040,v0=1085,u1=1120,v1=1145,h=64,c=RUST,cor=1,lit=1)); up(1058,1103,1080,1125,64,44,[70,60,58]); up(850,1080,1170,1084,0,22,[70,44,36]); up(1176,1090,1180,1210,0,22,[70,44,36])
-for i,al,u,v,dir in((1,0,148,430,0),(2,0,212,1400,3),(0,1,330,1185,2)): cars.append(dict(model=i,al=al,dir=dir,u=u,v=v,box=[u-(40 if al else 18),v-(18 if al else 40),u+(40 if al else 18),v+(18 if al else 40)]))
+for i,al,u,v,dir in((1,0,round(float(RC(430)))-32,430,0),(2,0,round(float(RC(1400)))+32,1400,3),(0,1,330,round(float(EC(330)))+36,2)): cars.append(dict(model=i,al=al,dir=dir,u=u,v=v,box=[u-(40 if al else 18),v-(18 if al else 40),u+(40 if al else 18),v+(18 if al else 40)]))
 for t in range(230,1690,150):
-    if not 1040<t<1260: lamps.append([112,t]); lamps.append([248,t+70])
+    if not 1040<t<1260: lamps.append([round(float(RC(t)))-68,t]); lamps.append([round(float(RC(t+70)))+68,t+70])
 lamps+=[[370,540],[610,540],[370,820],[610,820],[390,300],[670,1240],[250,1080],[250,1220],[684,1104],[684,1196],[900,1216],[1382,1062],[1382,1238]]
 gates=[dict(id='north',name='Harbor road',to='uptown',at='east',u=180,v=0,out='v-',w=104,arrive=[180,110],open=1),
   dict(id='west',name='Rail tunnel',to='home',at='east',u=0,v=CY,out='u-',w=104,arrive=[110,CY],open=1),
   dict(id='south',name='Canal bridge',to='market',u=180,v=SV,out='v+',w=104,arrive=[180,SV-110],open=0)]
 # the 13 fishing spots: round the basin, beside the boat bridge, and along the sea wall
-FISH=[(640,574),(450,574),(640,786),(450,786),(414,640),(414,730),(604,680),(476,680),(714,530),(714,880),(714,1020),(714,1420),(714,1660)]
+FISH=[(640,574),(450,574),(640,786),(450,786),(414,640),(414,730),(604,680),(476,680)]+[(round(float(EDGE(v)))+14,v) for v in(530,880,1020,1420,1660)]
 # [who, u, v]. Strays and runners in packs, drones by the crane, divers round the Titan, cultists out by the Leviathan
 camps=[['stray',300,290],['stray',335,312],['drone',470,300],
   ['stray',620,149],['stray',545,142],['stray',560,222],['brute',512,206],                       # the green room and its guard
   ['stray',330,450],['stray',300,505],['diver',330,610],['diver',310,720],['stray',540,640],['runner',540,730],
-  ['diver',500,860],['diver',300,1000],['diver',540,960],['titan',TITAN[0],TITAN[1]],
+  ['diver',500,860],['diver',300,1000],['diver',470,1000],['titan',TITAN[0],TITAN[1]],
   ['stray',330,1262],['stray',365,1300],['stray',520,1350],['runner',340,1480],['drone',640,1250],['drone',540,1480],['brute',470,1520],['runner',620,1590],
   ['stray',60,500],['stray',78,545],['runner',60,900],['drone',70,1540],['stray',50,1590],['stray',84,1630],['stray',180,1500],
   ['cultist',900,1130],['cultist',990,1195],['cultist',1150,1160],['cultist',1405,1150],['cultist',1470,1260],['leviathan',ISLE[0]+30,ISLE[1]]]
@@ -143,6 +189,18 @@ CARGO=[(510,128),(637,228),(446,190),(660,1060),(300,1680),(940,1205),(1560,1100
 for u,v in CARGO: props.append(dict(cell=6,u=u,v=v,size=1.15,light=None,r=11,find='cargo'))
 finds=[dict(kind='wreck',id='w0',u=1080,v=1168,r=64)]+[dict(kind='fish',id='f%d'%i,u=u,v=v,r=52) for i,(u,v) in enumerate(FISH)]
 spots=[dict(kind='refiner',u=495,v=532,n='Fish processor')]
+# ---------- life ----------
+# people on foot keep to the kerb on the town side, out of the way of the fighting
+kerb=lambda a,b:[[round(float(RC(v)))-76,v] for v in range(a,b,80)]
+paths=[kerb(170,1040)+kerb(170,1040)[::-1],kerb(1270,1680)+kerb(1270,1680)[::-1]]; count=[3,2]
+stand=[[84,150,2],[58,126,1],[560,534,4],[96,1228,3]]
+LIT=[(8,62,150,1.6,'110,80,40',16),(5,30,96,1.25,'30,96,104',12),(7,104,196,1.1,'110,80,40',7),   # a ramen cart, a machine and a lantern inside the Uptown gate
+  (5,70,1246,1.25,'104,34,78',12),(7,120,1062,1.1,'110,80,40',7),                                   # by the tunnel
+  (29,430,528,1.4,'30,96,104',14),(7,672,528,1.1,'110,80,40',7),(7,536,274,1.1,'110,80,40',7),(7,612,274,1.1,'110,80,40',7),(7,1012,1088,1.1,'110,80,40',7),
+  (12,318,268,.8,'150,84,30',7),(12,352,474,.8,'150,84,30',7),(12,346,1240,.8,'150,84,30',7),(12,52,522,.8,'150,84,30',7),(12,40,1612,.8,'150,84,30',7),(12,1462,1096,.8,'150,84,30',7)] # fires in barrels where the Strays gather
+for i,u,v,z,l,r in LIT: props.append(dict(cell=i,u=u,v=v,size=z,light=l,r=r))
+# neon that falls on the ground: [u, height, v, colour, strength]
+glows=[[574,60,268,'#ff4ad0',9000],[535,70,520,'#4ae8ff',10000],[626,120,1322,'#ffb040',9000],[1128,60,1150,'#ff3a2a',8000],[1500,50,1150,'#3affc8',7000],[708,40,700,'#ff4ad0',6000],[330,70,1524,'#ffb040',8000],[30,60,760,'#4ae8ff',6000]]
 
 # ---------- where a man can stand ----------
 solid=[(b['u0'],b['v0'],b['u1'],b['v1']) for b in B+boxes]+[tuple(c['box']) for c in cars]
@@ -152,7 +210,7 @@ def clear(u,v,r):
     if any(math.hypot(u-c[1],v-c[2])<r+26 for c in camps) or math.hypot(u-TITAN[0],v-TITAN[1])<150: return False
     if any(math.hypot(u-g['u'],v-g['v'])<175 for g in gates) or any(math.hypot(u-a,v-b)<60 for a,b in FISH) or math.hypot(u-495,v-532)<60: return False
     if any(a-8<u<c+8 and b-8<v<e+40 for a,b,c,e in ROOM): return False
-    if any(wet(u+a,v+b) for a in(-r-6,0,r+6) for b in(-r-6,0,r+6)) or str(kind(u,v)) in 'RKHI': return False
+    if any(wet(u+a,v+b) for a in(-r-6,0,r+6) for b in(-r-6,0,r+6)) or str(kind(u,v)) in 'RKHI' or abs(u-(float(RC(v))-76))<r+12: return False
     return 14<u<SU-14 and 14<v<SV-14
 KIND=[(6,1.1,10,6),(12,.7,7,7),(10,1.2,12,4),(30,.9,9,1),(9,.9,8,1)]; bag=[k for k in KIND for _ in range(k[3])]
 def scatter(a,b,c,e,n):
@@ -162,7 +220,7 @@ def scatter(a,b,c,e,n):
         near=any(abs(u-x)<r+14 or abs(u-X)<r+14 or abs(v-y)<r+14 or abs(v-Y)<r+14 for x,y,X,Y in solid if u>x-r-16 and u<X+r+16 and v>y-r-16 and v<Y+r+16)
         if not near and random.random()<.7 or not clear(u,v,r): continue
         props.append(dict(cell=i,u=round(u),v=round(v),size=z,light=None,r=r)); n-=1
-for z in((14,190,112,1050,14),(14,1250,112,1690,9),(250,180,400,335,4),(410,268,690,335,4),(250,350,395,555,4),(250,560,392,800,5),(250,810,690,832,2),(520,960,690,1084,4),(250,1216,690,1690,20),(250,20,690,95,3)): scatter(*z)
+for z in((14,190,150,1050,18),(14,1250,150,1690,11),(250,180,400,335,4),(410,268,690,335,4),(250,350,395,555,4),(250,560,392,800,5),(250,810,690,832,2),(520,960,690,1084,4),(250,1216,690,1690,20),(250,20,690,95,3)): scatter(*z)
 # barrels out on the wreck and the island, so there is something to fight round
 for u,v in((870,1100),(1010,1210),(1150,1215),(1430,1040),(1560,1230),(1600,1150)): props.append(dict(cell=12,u=u,v=v,size=.8,light=None,r=7))
 
@@ -200,7 +258,7 @@ lost=[f for f in finds if not reach(f['u'],f['v'],f['r']-14)]+[p for p in props 
 x0,y0,W,H=-1980,-330,3960,2360
 g=paint(x0,y0,W,H,[(180,40,130),(40,CY,130)],FISH)
 g.quantize(160,dither=Image.Dither.NONE).save(HERE+'/zone_docks.png',optimize=True)
-json.dump(dict(name='Old Docks',id='docks',danger='carry',ground_file='zone_docks.png',ground=dict(x=x0,y=y0,w=W,h=H),top=-430,limit=LIMIT,start=[180,110],buildings=B,boxes=boxes,deco=deco,shut=shut,lamps=lamps,props=props,cars=cars,paths=[],count=[],stand=[],
+json.dump(dict(name='Old Docks',id='docks',danger='carry',ground_file='zone_docks.png',ground=dict(x=x0,y=y0,w=W,h=H),top=-430,limit=LIMIT,start=[180,110],buildings=B,boxes=boxes,deco=deco,shut=shut,lamps=lamps,props=props,cars=cars,paths=paths,count=count,stand=stand,glows=glows,
   gates=gates,camps=camps,sprites=sprites,spots=spots,finds=finds,
   labels=[dict(n='Green room',u=566,v=60),dict(n='Fish quay',u=310,v=400),dict(n='Container yard',u=450,v=1380),dict(n='Half-sunk ship',u=1000,v=1060),dict(n='Leviathan island',u=1500,v=1010)],
   art=A['art'],scale=1.65,height=A['height']),open(HERE+'/zone_docks.json','w'),separators=(',',':'))

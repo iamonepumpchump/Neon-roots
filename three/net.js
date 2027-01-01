@@ -32,7 +32,7 @@ export function makeNet({F,zone,zoneName,say,changed,extra}){
     if(!on())return;acc+=dt;if(acc<.09)return;slow+=acc;acc=0;
     if(!here().length&&!pals.size){if(slow>1){slow=0;ws.send(JSON.stringify({t:'z',z:zone()}))}return}
     const d={s:state.s,w:state.w},mine=F().foes.filter(f=>f.nid&&!f.far&&!f.dead&&!f.gone),E=[],W=[];
-    for(const f of mine){if(!here().some(p=>Math.hypot(p.s[0]-f.u,p.s[1]-f.v)<620))continue;E.push([f.nid,r1(f.u),r1(f.v),Math.round(f.z),f.dir,F().drawn(f),Math.round(f.hp),(f.mad?1:0)|(f.wind?2:0)]);if(f.wind&&!f.wind.sent){f.wind.sent=true;const w=f.wind;W.push([f.nid,w.lane?1:w.slam?2:w.shot?3:0,r1(w.u),r1(w.v),w.lane?w.a:w.r,w.time-w.t,w.len||0,w.wide||0])}}
+    for(const f of mine){if(!here().some(p=>Math.hypot(p.s[0]-f.u,p.s[1]-f.v)<620))continue;E.push([f.nid,r1(f.u),r1(f.v),Math.round(f.z),f.dir,F().drawn(f),Math.round(f.hp),(f.mad?1:0)|(f.wind?2:0)]);if(f.wind&&!f.wind.sent){f.wind.sent=true;const w=f.wind;W.push([f.nid,w.lane?1:w.slam?2:w.shot?3:w.leap?4:0,r1(w.u),r1(w.v),w.lane?w.a:w.r,w.time-w.t,w.len||0,w.wide||0])}}
     if(E.length)d.e=E.slice(0,60);if(W.length)d.w8=W;if(slow>1){slow=0;d.l=[1,...mine.map(f=>[f.nid,f.id,Math.round(f.u),Math.round(f.v),f.max,f.s,f.name||''])]}
     ws.send(JSON.stringify({t:'r',d}))}
   return{open,tick,on,runs,here,send:d=>tx(d),pals:()=>[...pals.values()],id:()=>me,room:()=>room,count:()=>pals.size,
