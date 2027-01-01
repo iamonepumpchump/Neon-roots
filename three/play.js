@@ -21,7 +21,7 @@ const COLOR={safe:'#59b7ff',carry:'#ffc93c',all:'#ff5a4a'},RULE={safe:'Nobody ca
 const MIN=60000,DAY=26*MIN;const sky=(now=Date.now())=>{const t=(now+(window.skyShift||0))%DAY/MIN;const ease=x=>x*x*(3-2*x),g=t<8?0:t<13?ease((t-8)/5):t<21?1:1-ease((t-21)/5),night=t>=10.5&&t<23.5;return{night,g,dawn:t>=21,sun:Math.min(1,((t+5)%26)/18),left:(t<8?8:t<13?13:t<21?21:26)-t,name:t>=21?'Dawn':t>=8&&t<13?'Sunset':night?'Night':'Day'}};
 const RING=130,WAIT={mob:60,elite:240,boss:600};
 const maps={},grounds={};let L3=null,net=null;
-const load=id=>maps[id]||(maps[id]=fetch(ZONES[id].file+'?14').then(r=>{if(!r.ok)throw Error(id);return r.json()}).then(m=>{for(const g of m.gates){g.danger=ZONES[g.to].danger;g.label=g.sign||ZONES[g.to].n;const o=g.out;g.safe=[g.u-(o==='u+'?40:o==='u-'?-40:0),g.v-(o==='v+'?40:o==='v-'?-40:0)]}return m}).catch(e=>{delete maps[id];throw e}));
+const load=id=>maps[id]||(maps[id]=fetch(ZONES[id].file+'?16').then(r=>{if(!r.ok)throw Error(id);return r.json()}).then(m=>{for(const g of m.gates){g.danger=ZONES[g.to].danger;g.label=g.sign||ZONES[g.to].n;const o=g.out;g.safe=[g.u-(o==='u+'?40:o==='u-'?-40:0),g.v-(o==='v+'?40:o==='v-'?-40:0)]}return m}).catch(e=>{delete maps[id];throw e}));
 const warm=id=>{if(!ZONES[id].file||grounds[id])return;grounds[id]=1;load(id).then(m=>{const i=new Image;i.src=m.ground_file}).catch(()=>{grounds[id]=0})};
 
 const saved=store('nrplay1'),S=saved&&ZONES[saved.zone]?.file?saved:{zone:'uptown',fresh:1},dead=store('nrplay1dead')||{};
@@ -37,7 +37,7 @@ const P=window.NRPLAY={busy:false,
   no(){if(clock-toldNo>1.6){toldNo=clock;F.say(P.calm()?'No fighting in Uptown':'Safe ground. Step out to fight','#8ff0b0')}},
   // how far away an enemy notices him, in tiles. Drones leave you alone until you hit them
   route:(f,t)=>inn()?P9.route(f,t):null,gang:()=>inn()?2:0,wall:(a,b)=>inn()&&P9.wall(a,b),
-  sight:(f,p)=>(p?p.safe:P.safe())||f.k.calm||f.back?0:f.moves&&!(inn()&&P9.wall(f,p||F.me))?9:inn()&&P9.alarm()?13:inn()&&P9.wall(f,p||F.me)?0:f.boss||f.k.tier===2?4.6:5.5,
+  sight:(f,p)=>(p?p.safe:P.safe())||f.k.calm||f.back?0:f.moves&&!(inn()&&P9.wall(f,p||F.me))?9:inn()&&P9.alarm()?13:inn()&&P9.wall(f,p||F.me)?0:f.boss||f.k.tier===2?4.6:f.k.see||5.5,
   asleep:f=>!inn()&&F.dist(f,F.me)>19&&(f.far||!net||!net.here().some(p=>F.dist(f,p)<19)),
   // the closest one it may go for. A friend counts when he is standing and not on safe ground. Null means the player himself
   prey(f,hero){const L=net?net.here():[],A=inn()?P9.allies():[];if(!L.length&&!A.length)return null;let best=P.safe()||F.isDown()?1e9:F.dist(f,hero)*(f.prey?1:.8),who=null;for(const p of L){p.safe=!!p.s[13];if(p.safe||p.s[12]<=0)continue;const q=F.dist(f,p)*(f.prey===p?.8:1);if(q<best){best=q;who=p}}for(const p of A){const q=F.dist(f,p)*(f.prey===p?.85:1.15);if(q<best&&!P9.wall(f,p)){best=q;who=p}}return who},

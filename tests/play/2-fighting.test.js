@@ -8,6 +8,11 @@ group('Fighting',()=>{
     const sh=await p.ev(()=>playDbg.L.D.sh);await p.until(sh=>playDbg.L.D.sh<sh||playDbg.F.hp()<200,sh,15000,'the Stray never landed a blow');await p.until(()=>playDbg.F.hp()<200,0,40000,'his health never went down')});
   test('the attack button beats an enemy, who drops a bag he can pick up',async({player})=>{const p=await street(player);await p.foe('stray',40,0);await p.press('atk',()=>p.until(()=>foe.dead,0,20000,'holding Attack never beat the Stray'));
     const had=(await p.state()).credits,b=await p.until(()=>{const b=playDbg.L.bodies().find(b=>b.kind==='bag');return b&&!(b.wait>0)&&[b.u,b.v]},0,8000,'no bag was dropped');await p.walk(...b,{near:8,done:async s=>s.credits>had});assert((await p.state()).credits>had,'walking over the bag gave nothing')});
+  test('the guard dog leaps where its circle was, misses when he steps out, and can be harvested',async({player})=>{const p=await player();await p.travel('home',250,1230);await p.noShield();await p.foe('dog',0,80);
+    const[u,v]=await p.until(()=>foe.wind&&foe.wind.leap&&[foe.wind.u,foe.wind.v],0,20000,'the dog never got ready to leap');const was=(await p.state()).hp;await p.go(u+70,v);
+    await p.until(()=>foe.hop,0,5000,'the dog never leapt');await p.until(()=>!foe.hop,0,5000,'the dog never landed');assert.equal((await p.state()).hp,was,'a dodged leap still hurt him');
+    await p.ev(()=>playDbg.F.strike(foe,999,0,{}));await p.until(()=>playDbg.L.bodies().some(b=>b.kind==='body'&&!(b.wait>0)),0,8000,'the dog left nothing to harvest');const at=await p.ev(()=>[foe.u+20,foe.v]);await p.go(...at);
+    await p.use('Guard dog',()=>playDbg.L.D.bag.armor>0&&playDbg.L.D.bag.wire>0,0,'harvesting the dog gave no parts')});
   for(const w of['pipe','cutter','pistol','bow','rod','hook'])test('weapon works: '+w,async({player})=>{const p=await street(player);await p.ev(w=>playDbg.F.equip(w),w);
     const full=await p.foe('stray',34,0,{hp:5000,still:1});await p.press('atk',()=>p.until(h=>foe.hp<h,full,6000,'the attack button does no damage'));await p.wait(900);
     for(const[i,id]of['a0','a1','a3'].entries()){await p.ev(()=>{const{F}=playDbg;foe.hp=5000;foe.u=F.me.u+34;foe.v=F.me.v;foe.vx=foe.vy=0;cutterDbg.cd.fill(0)});await p.wait(100);await p.press(id);await p.until(i=>cutterDbg.cd[i]>0,i,3000,'skill '+(i+1)+' did not go off');await p.wait(1500)}});

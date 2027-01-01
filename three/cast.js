@@ -1,6 +1,8 @@
 // The rest of the enemies: how each one's body behaves, and where its pictures sit on its sheet (m_NAME.png).
 // Health, damage and speed come from the game. tier 2 = a boss. gun = shoots from this many tiles
-export const CAST={scavenger:{body:'man',radius:11,poise:0,voice:'punk'},
+// leap: springs from up to this many tiles, onto the circle it showed. see: how far off it notices him
+export const CAST={dog:{n:'Guard dog',hp:95,dmg:11,sp:3.3,reach:1.15,body:'dog',radius:12,poise:0,voice:'crusher',metal:true,mass:1.1,big:.8,leap:4.2,see:6.5},
+  scavenger:{body:'man',radius:11,poise:0,voice:'punk'},
   riot:{body:'guard',radius:11,poise:0,voice:'punk'},
   diver:{body:'guard',radius:11,poise:0,voice:'punk'},
   cultist:{body:'man',radius:11,poise:0,voice:'punk'},
@@ -37,7 +39,8 @@ export const CAST={scavenger:{body:'man',radius:11,poise:0,voice:'punk'},
   lantern:{body:'boss',radius:24,poise:230,voice:'crusher',elite:true,big:1.6,tier:2,reach:1.9},
   fox:{body:'boss',radius:24,poise:230,voice:'crusher',elite:true,big:1.6,tier:2,reach:1.9},
   sentinel:{body:'boss',radius:24,poise:230,voice:'crusher',elite:true,big:1.6,tier:2,reach:1.9,metal:true}};
-export const PICS={scavenger:{rows:27,foot:86,tall:61,walk:[1,6],atk:[7,8],hit:[15,5],die:[20,7],stride:38,up:3},
+export const PICS={dog:{rows:27,foot:86,tall:58,walk:[1,6],atk:[7,8],hit:[15,5],die:[20,7],stride:46,up:3},
+  scavenger:{rows:27,foot:86,tall:61,walk:[1,6],atk:[7,8],hit:[15,5],die:[20,7],stride:38,up:3},
   riot:{rows:27,foot:86,tall:59,walk:[1,6],atk:[7,8],hit:[15,5],die:[20,7],stride:36,up:3},
   diver:{rows:27,foot:86,tall:60,walk:[1,6],atk:[7,8],hit:[15,5],die:[20,7],stride:32,up:3},
   cultist:{rows:27,foot:86,tall:62,walk:[1,6],atk:[7,8],hit:[15,5],die:[20,7],stride:48,up:3},
