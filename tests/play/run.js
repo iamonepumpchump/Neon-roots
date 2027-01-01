@@ -24,19 +24,19 @@ const tests=[];global.group=(name,fn)=>{const was=global.G_;global.G_=name;fn();
   for(const f of fs.readdirSync(HERE).filter(f=>f.endsWith('.test.js')).sort())require('./'+f);
   const list=tests.filter(t=>(t.group+' '+t.name).toLowerCase().includes(want));if(!list.length){console.error('No test matches "'+want+'"');process.exit(2)}
   console.log('Building the game and starting '+list.length+' tests\n');
-  let site,server,browser,bad=[],stopping=false;const stop=async()=>{if(stopping)return;stopping=true;await browser?.close().catch(()=>{});server?.stop();site?.close();site?.closeAllConnections();fs.rmSync(TMP,{recursive:true,force:true})};
+  let site,server,browsers=[],bad=[],stopping=false;const stop=async()=>{if(stopping)return;stopping=true;await Promise.all(browsers.map(b=>b.close().catch(()=>{})));server?.stop();site?.close();site?.closeAllConnections();fs.rmSync(TMP,{recursive:true,force:true})};
   process.on('SIGINT',()=>stop().then(()=>process.exit(130)));
-  try{const app=build();site=await serve(app);server=await friends();browser=await chromium.launch();const{Player}=require('./player');let last='';
-    // one at a time, because two at once make the game slow and save little. JOBS=2 tries it on a strong computer
-    const jobs=+process.env.JOBS||1,done=[];let next=0,shown=0;
+  try{const app=build();site=await serve(app);server=await friends();const{Player}=require('./player');let last='';
+    // one test at a time for each processor, up to four. JOBS=1 if the computer struggles
+    const jobs=+process.env.JOBS||Math.min(4,os.cpus().length),done=[];let next=0,shown=0;
     const show=()=>{for(;done[shown];shown++){const t=list[shown];if(t.group!==last)console.log((last?'\n':'')+t.group);last=t.group;console.log(done[shown])}};
-    const one=async t=>{const t1=Date.now(),players=[],env={app,server,browser,url:`http://127.0.0.1:${site.address().port}/three/play.html`,committed:path.join(THREE_,'play_app.js'),player:async o=>{const p=new Player(env,o);players.push(p);await p.open();return p}};let error=null,timer;
+    const one=async(t,browser)=>{const t1=Date.now(),players=[],env={app,server,url:`http://127.0.0.1:${site.address().port}/three/play.html`,committed:path.join(THREE_,'play_app.js'),player:async o=>{const p=new Player(env,browser,o);players.push(p);await p.open();return p}};let error=null,timer;
       try{await Promise.race([t.fn(env),new Promise((_,no)=>timer=setTimeout(()=>no(Error('took longer than 3 minutes')),180000))]);const e=players.flatMap(p=>p.errors);if(e.length)throw Error('the page reported an error: '+e[0])}catch(e){error=e}clearTimeout(timer);
       const secs=((Date.now()-t1)/1000).toFixed(1)+'s',shots=[];
-      if(error){fs.mkdirSync(SHOTS,{recursive:true});for(const[i,p]of players.entries()){const f=path.join(SHOTS,t.name.replace(/[^a-z0-9]+/gi,'-').slice(0,60)+(players.length>1?'-'+(i+1):'')+'.png');if(await p.page?.screenshot({path:f,timeout:5000}).then(()=>1,()=>0))shots.push(f)}}
+      if(error){fs.mkdirSync(SHOTS,{recursive:true});for(const[i,p]of players.entries()){const f=path.join(SHOTS,t.name.replace(/[^a-z0-9]+/gi,'-').slice(0,60)+(players.length>1?'-'+(i+1):'')+'.png');if(await p.picture(f).then(()=>1,()=>0))shots.push(f)}}
       for(const p of players)await p.close();if(!error)return`  ok    ${t.name}  (${secs})`;
       const why=String(error.message).split('\n')[0];bad.push({...t,why,shots,page:players.flatMap(p=>p.errors)});return`  FAIL  ${t.name}  (${secs})\n        ${why}`+(process.env.STACK?'\n'+error.stack:'')};
-    await Promise.all(Array.from({length:jobs},async()=>{while(next<list.length&&!stopping){const i=next++;done[i]=await one(list[i]);show()}}));
+    await Promise.all(Array.from({length:jobs},async()=>{const browser=await chromium.launch();browsers.push(browser);while(next<list.length&&!stopping){const i=next++;done[i]=await one(list[i],browser);show()}}));
   }catch(e){await stop();console.error('\nThe tests could not run: '+(e.stack||e));process.exit(2)}
   await stop();console.log(`\n${list.length-bad.length} of ${list.length} passed in ${Math.round((Date.now()-t0)/1000)} seconds.`);
   if(bad.length){console.log(bad.length+' failed:');for(const b of bad){console.log(`\n  ${b.group}: ${b.name}\n    ${b.why}`);for(const e of new Set(b.page))if(!b.why.includes(e))console.log('    page error: '+e);for(const s of b.shots)console.log('    picture: '+s)}}
