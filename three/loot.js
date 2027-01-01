@@ -12,23 +12,23 @@ export const MAT={
   plate:{n:'Metal plate',w:.8,z:'refining scrap or armor plates',ref:1},part:{n:'Working component',w:.8,z:'refining rotors, motors or power cells',ref:1},circuit:{n:'Circuit',w:.3,z:'refining chips or wiring',ref:1},
   parcel:{n:'Parcel',w:6,z:'whoever gave it to you'},proof:{n:'Bounty proof',w:1,z:'the one you are hunting'},band:{n:'Bandage',w:.3,z:'the Uptown shop'},pack:{n:'Energy pack',w:.3,z:'the Uptown shop'}};
 // ---------- what credits buy (he said yes, Dec 30). Only green gear: blue and up, cores and rare parts must be earned ----------
-const PRICE={band:10,pack:15,ramen:20,shoes:60,gloves:60,hood:60,vest:80,cutter:100,pistol:120,hook:140,bow:150,rod:150},BAGS=[60,80,100],BAGCOST=[0,200,500];
+const PRICE={band:10,pack:15,ramen:20,shoes:120,gloves:150,hood:150,vest:200,cutter:250,pistol:300,hook:350,bow:375,rod:375},BAGS=[60,80,100],BAGCOST=[0,500,1500];
 // the live game's approved numbers: how much, how long to use, how long it works for
 const MED={band:{much:.35,time:3,over:6,c:'#8ff0b0'},pack:{much:.5,time:2.5,over:5,c:'#5ab4ff'}};
 // raw things count for more or less when refined: two points of raw make one refined piece
 const REF={plate:{from:{scrap:1,armor:4},best:'home',n:'Metal plates',where:'Home Block'},part:{from:{rotor:2,motor:5,cell:4},best:'alleys',n:'Working components',where:'the Alleys'},circuit:{from:{chips:1,wire:1},best:'market',n:'Circuits',where:'Night Market'}};
 const RATE=(kind,zone,focus)=>zone===REF[kind].best?(focus?.54:.37):.15;
 // ---------- what each robot gives ----------
-export const ROBOT={drone:{n:'Scrap drone',t:2.2,g:{chips:[2,3],rotor:[1,2],scrap:[4,5]}},crusher:{n:'Crusher loader',t:4,g:{armor:[2,3],motor:[1,2],scrap:[4,6],rare:[1,1]}},giant:{n:'Scrap giant',t:4,g:{scrap:[10,14],armor:[2,3],rare:[1,1]}},
-  van:{n:'Armoured van bot',t:4,g:{motor:[2,3],wire:[5,7],scrap:[3,5],rare:[1,1]}},junk:{n:'Junk King',t:5,g:{core:[1,1],scrap:[16,22],armor:[3,5],motor:[2,3],cell:[2,3]}}};
+export const ROBOT={drone:{n:'Scrap drone',t:2.2,g:{chips:[2,3],rotor:[1,2],scrap:[4,5]}},crusher:{n:'Crusher loader',t:4,g:{armor:[2,3],motor:[1,2],scrap:[4,6],rare:[0,1]}},giant:{n:'Scrap giant',t:4,g:{scrap:[10,14],armor:[2,3],rare:[0,1]}},
+  van:{n:'Armoured van bot',t:4,g:{motor:[2,3],wire:[5,7],scrap:[3,5],rare:[0,1]}},junk:{n:'Junk King',t:5,g:{core:[1,1],scrap:[16,22],armor:[3,5],motor:[2,3],cell:[2,3]}}};
 const SPOT={car:{n:'Wrecked car',t:2.6,wait:300,g:{scrap:[3,5],wire:[2,3],chips:[0,2]}},trash:{n:'Scrap pile',t:1.8,wait:180,g:{scrap:[2,4],chips:[0,1]}},truck:{n:'Supply truck',t:4,wait:1,g:{steel:[2,4],plate:[6,9],part:[2,4],circuit:[2,4],band:[2,2],pack:[1,2],rare:[0,1]}},desk:{n:'Desk',t:1.6,wait:1e9,g:{chips:[1,3],wire:[1,3],circuit:[0,1],band:[0,1]}},locker:{n:'Locker',t:2.2,wait:1e9,g:{armor:[1,2],part:[0,2],plate:[2,4],band:[0,1],pack:[0,1]}},safe:{n:'Evidence safe',t:3.4,wait:1e9,g:{rare:[2,3],circuit:[3,5],part:[2,4],steel:[3,5]}},rack:{n:'Weapon rack',t:3.2,wait:1e9,g:{steel:[3,5],part:[3,4],armor:[2,3],rare:[1,2],pack:[1,1]}},bunk:{n:'Hidden stash',t:2,wait:1e9,g:{rare:[1,1],circuit:[2,3],band:[1,2],chips:[2,4]}},gear:{n:'Gear crate',t:2.8,wait:1e9,g:{plate:[3,6],part:[1,2],steel:[1,2],pack:[0,1],rare:[0,1]}},mountain:{n:'Scrap mountain',t:3.6,wait:90,g:{steel:[2,3],scrap:[4,6]}}};
 // ---------- things to make. sh: shields when green ----------
 export const GEAR={
-  cutters:{n:'Scrap Cutters',slot:'tool',d:'Harvest 30% faster',c:{scrap:4,rotor:1}},power:{n:'Power Cutters',slot:'tool',d:'Harvest 55% faster, and a better chance of extra parts',c:{plate:8,part:3,steel:3}},
-  vest:{n:'Street Vest',slot:'chest',c:{plate:4,rotor:1}},shoes:{n:'Street Boots',slot:'boots',c:{plate:3}},hood:{n:'Street Hood',slot:'head',c:{plate:2,circuit:2}},gloves:{n:'Work Gloves',slot:'gloves',c:{plate:2,part:1}},
-  pipe:{n:'Street Pipe',slot:'weapon',c:{plate:2}},cutter:{n:'Box Cutter',slot:'weapon',c:{plate:4,rotor:2}},pistol:{n:'Scrap Pistol',slot:'weapon',c:{plate:6,part:2}},hook:{n:'Chain Hook',slot:'weapon',c:{plate:6,part:2,steel:2}},bow:{n:'Nail Bow',slot:'weapon',c:{plate:5,part:3,steel:1}},rod:{n:'Shock Rod',slot:'weapon',c:{plate:4,circuit:5,part:2}},
-  riot:{n:'Riot Vest',slot:'chest',sh:2.5,c:{plate:12,part:4,steel:5,rare:1}}};
-const RAR=[['Green','#58d07a'],['Blue','#4f9bff'],['Purple','#c07bff'],['Gold','#ffc93c']],SH=[1.5,2.5,3.5,4.5],UP=[null,{plate:6,circuit:2,part:1},{plate:8,steel:4,part:2,rare:1},{core:1,rare:2,steel:6,circuit:6}];
+  cutters:{n:'Scrap Cutters',slot:'tool',d:'Harvest 30% faster',c:{scrap:4,rotor:1}},power:{n:'Power Cutters',slot:'tool',d:'Harvest 55% faster, and a better chance of extra parts',c:{plate:20,part:8,steel:10}},
+  vest:{n:'Street Vest',slot:'chest',c:{plate:10,rotor:3}},shoes:{n:'Street Boots',slot:'boots',c:{plate:3}},hood:{n:'Street Hood',slot:'head',c:{plate:6,circuit:8}},gloves:{n:'Work Gloves',slot:'gloves',c:{plate:6,part:4}},
+  pipe:{n:'Street Pipe',slot:'weapon',c:{plate:2}},cutter:{n:'Box Cutter',slot:'weapon',c:{plate:10,rotor:4}},pistol:{n:'Scrap Pistol',slot:'weapon',c:{plate:14,part:6}},hook:{n:'Chain Hook',slot:'weapon',c:{plate:16,part:6,steel:6}},bow:{n:'Nail Bow',slot:'weapon',c:{plate:14,part:9,steel:4}},rod:{n:'Shock Rod',slot:'weapon',c:{plate:10,circuit:16,part:6}},
+  riot:{n:'Riot Vest',slot:'chest',sh:2.5,c:{plate:40,part:15,steel:20,rare:4}}};
+const RAR=[['Green','#58d07a'],['Blue','#4f9bff'],['Purple','#c07bff'],['Gold','#ffc93c']],SH=[1.5,2.5,3.5,4.5],UP=[null,{plate:30,circuit:15,part:14},{plate:50,steel:20,part:40,circuit:30,rare:3},{core:3,rare:8,steel:55,plate:100,part:120,circuit:80}];
 const SLOTS={weapon:'Weapon',head:'Head',chest:'Chest',gloves:'Gloves',boots:'Boots',tool:'Tool'};
 const FOCUS=100;
 // ---------- small drawn icons, 16 by 16 ----------
@@ -72,7 +72,7 @@ export function makeLoot({extra,dark,net,store,F,me,zone,map,clock,setMarker,mar
   const tell=(k,id,n=1)=>{work.note(k,id,n);folk.note(k,id,n,dark())};
   function killed(f,kind,level){const r=ROBOT[f.id];if(f.far&&Math.hypot(f.u-me().u,f.v-me().v)>480)return;if(f.boss||f.k.tier===2)tell('boss',f.id);else if(f.k.elite)tell('elite',f.id);else tell('kill',f.id);
     if(!r){ // people drop a little bag. Walk over it
-      const boss=f.boss||f.k.tier===2,el=f.k.elite,g=boss?{core:[1,1],rare:[1,1],scrap:[6,9]}:el?{rare:[0,1],scrap:[3,5],chips:[1,2]}:{scrap:[0,2],chips:[0,1],...(f.bounty?{proof:[1,1]}:{})},late=dark(),c=(boss?int(80,120):el?int(20,35):int(3,8))*(late?2:1),p=put(28,boss||el?40:28,f.u,f.v);const x={kind:'bag',u:f.u,v:f.v,left:60,g:nightly(roll(g),late,el||boss),credits:c,wait:1.1,from:f,...p};x.e=edge(x.o);bodies.push(x);return}
+      const boss=f.boss||f.k.tier===2,el=f.k.elite,g=boss?{core:[1,1],rare:[1,1],scrap:[6,9]}:el?{rare:[0,1],scrap:[3,5],chips:[1,2]}:{scrap:[0,2],chips:[0,1],...(f.bounty?{proof:[1,1]}:{})},late=dark(),c=(boss?int(50,70):el?int(12,18):int(1,4))*(late?2:1),p=put(28,boss||el?40:28,f.u,f.v);const x={kind:'bag',u:f.u,v:f.v,left:60,g:nightly(roll(g),late,el||boss),credits:c,wait:1.1,from:f,...p};x.e=edge(x.o);bodies.push(x);return}
     const g=nightly(roll(r.g),dark(),f.k.elite||f.boss),x={kind:'body',n:r.n,u:f.u,v:f.v,left:f.boss?120:50,g,t:r.t,bad:''};
     if(kind==='shock'&&g.chips){const n=g.chips;g.chips=Math.floor(n/2);x.bad='Shock burned '+(n-g.chips)+' chips'}
     if((level>=2||kind==='blast'||kind==='slam')&&g.armor){const n=g.armor;g.armor=Math.floor(n/2);x.bad='Heavy blow crushed '+(n-g.armor)+' plates'}
