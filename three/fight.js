@@ -76,7 +76,9 @@ const dist=(a,b)=>Math.hypot(a.u-b.u,a.v-b.v)/T;
 
 const NAMES={cutter:'Box Cutter',pipe:'Street Pipe',pistol:'Scrap Pistol',bow:'Nail Bow',rod:'Shock Rod',hook:'Chain Hook'};
 let wk='pipe',W=WEAPONS.pipe,wx=null,tasks=[],hopT=0,hopLen=1,hopUp=0;
-const setSkills=()=>SKILL.splice(0,3,W.sk[0],W.sk[1],W.ult);setSkills();
+// mods on what he wears change how far abilities reach and how soon they come back. The weapon table itself never changes
+const tuned=s=>{const m=PLAY&&PLAY.mods&&PLAY.mods();if(!m||m.reach===1&&m.wait===1)return s;const o={...s,cd:s.cd*m.wait};if(s.range)o.range=s.range*m.reach;if(s.r)o.r=s.r*m.reach;return o},maxHp=()=>PLAY&&PLAY.maxHp?PLAY.maxHp():200;
+const setSkills=()=>SKILL.splice(0,3,tuned(W.sk[0]),tuned(W.sk[1]),tuned(W.ult));setSkills();
 // ---------- pictures made in code ----------
 const pic=(n,draw)=>{const c=document.createElement('canvas');c.width=c.height=n;draw(c.getContext('2d'),n);const t=new THREE.CanvasTexture(c);t.magFilter=t.minFilter=THREE.NearestFilter;t.generateMipmaps=false;return t};
 const GLOW=pic(64,(q,n)=>{const g=q.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,'#fff');g.addColorStop(.35,'#777');g.addColorStop(1,'#000');q.fillStyle=g;q.fillRect(0,0,n,n)});
@@ -647,7 +649,7 @@ const pendingFar=new Set;let swingBy=0;const DOTS=[];const NRX=window.NRX={
       rig=weaponRig({api:a,image,hdr,names,trail:(a,b)=>bladeTrail(a,b,wk==='pipe'?'#c4cede':'#7ff4ff'),open,dust:(u,v,n)=>{if(n<3){smoke(u,v,2,6);sfx('thud',null,{rate:1.7-n*.2})}}});rig.rarity(RAR[rarity][1]);rearm()}
     if(PLAY)await PLAY.ready({api:a,me,foes,T,dist,sfx,say,look,unwarn,removeFoe,isDown,rig,free,image,NAMES,
       hp:()=>hp,setHp:n=>{hp=n},root:t=>{root=t},calmDown:f=>{f.mad=false;f.state==='down'||(f.state=null);f.charge=null;f.hop=null;f.pull=0;f.goal=[...f.hm];f.goalT=0;f.back=true;f.rest=0;unwarn(f)},
-      rise(){act=null;hp=200;hurt=0;root=0;pk.x=pk.y=0;rig?.pickUp();api.hero.st=0;pose()},halt(){land();holding=false;cast=null;$('cancel').style.display='none';for(const b of bombs){if(b.w)drop(b.w);api.scene.remove(b.o)}bombs.length=0;pend=[];tasks=[];hopT=0;if(!isDown())act=null;pk.x=pk.y=0;pose()},
+      tune:()=>setSkills(),rise(){act=null;hp=maxHp();hurt=0;root=0;pk.x=pk.y=0;rig?.pickUp();api.hero.st=0;pose()},halt(){land();holding=false;cast=null;$('cancel').style.display='none';for(const b of bombs){if(b.w)drop(b.w);api.scene.remove(b.o)}bombs.length=0;pend=[];tasks=[];hopT=0;if(!isDown())act=null;pk.x=pk.y=0;pose()},
       async sheet(id){if(!sheetOf[id])sheetOf[id]=await image('m_'+id+'.png')},
       camp(id,u,v){const f=foe(id,0,0);f.extra=true;place(f);Object.assign(f,{u,v,hm:[u,v],z:0,landed:true,dir:Math.random()*8|0,rest:rnd(0,5),goal:null,back:false});f.o.position.set(u,0,v);return f},
       walls:M=>walls(M),buddy,drawn,held:()=>held,rarity:()=>rarity,
@@ -679,7 +681,7 @@ const pendingFar=new Set;let swingBy=0;const DOTS=[];const NRX=window.NRX={
     // the courier leans into each cut; his picture stays the same eight directions
     me.walk-=dt;if(me.walk>0&&!api.hero.st)api.frame(me.m,9+(clock*11|0)%8,api.hero.dir,me.m.material.map.image.width/88,me.m.material.map.image.height/88);
     me.m.position.set(me.u,0,me.v);me.m.material.emissive.setRGB(hurt>0?.2:0,0,0);
-    if(act){act.t+=flurry?real:isDown()?dt:vis;const moving=api.hero.st&&!flurry;if(moving&&(act.k==='hurt'&&act.t>.12||act.k==='slash'&&act.t>act.w+.12))act=null;else if(act.died&&PLAY)act.t=Math.min(act.t,1.2);else if(isDown()&&act.t>=DOWN){if(act.died){act.died=false;hp=200;rig?.pickUp();say('Back on your feet','#9fe8ff')}}}pose();wear();heroLook(dt);if(turning_>0&&!isDown()&&(turning_-=real)<=0){turning_=.7;api.hero.dir=(api.hero.dir+1)%8}
+    if(act){act.t+=flurry?real:isDown()?dt:vis;const moving=api.hero.st&&!flurry;if(moving&&(act.k==='hurt'&&act.t>.12||act.k==='slash'&&act.t>act.w+.12))act=null;else if(act.died&&PLAY)act.t=Math.min(act.t,1.2);else if(isDown()&&act.t>=DOWN){if(act.died){act.died=false;hp=maxHp();rig?.pickUp();say('Back on your feet','#9fe8ff')}}}pose();wear();heroLook(dt);if(turning_>0&&!isDown()&&(turning_-=real)<=0){turning_=.7;api.hero.dir=(api.hero.dir+1)%8}
     if(hopT>0){hopT-=dt;const y=Math.sin(Math.PI*clamp(1-hopT/hopLen,0,1))*hopUp;if(fm.visible)fm.position.y=y;me.m.position.y=y}
     if(frozen!==null&&act)act.t=frozen;if(still)api.frame(me.m,1+(still[0]-1)*8+still[1],api.hero.dir,17,8);
     holdWeapon(flurry?real:isDown()?dt:vis);
