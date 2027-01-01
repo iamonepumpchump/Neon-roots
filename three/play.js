@@ -9,7 +9,7 @@ const store=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem(
 try{if(localStorage.getItem('nrplay1wipe')){for(const k of['nrplay1','nrplay1dead','nrplay1bag','nrplay1p9','nrplay1wipe'])localStorage.removeItem(k)}}catch(e){}
 // the approved zone picture (Dec 30). wx, wy: where it sits on the world map
 const ZONES={uptown:{n:'Uptown',danger:'safe',hard:'No fighting',only:'Shops, crafting, storage',file:'zone_uptown.json',wx:.5,wy:.09},
-  home:{n:'Home Block',danger:'carry',hard:'Easiest',only:'Pressed steel',file:'zone_home.json',wx:.25,wy:.33},docks:{n:'Old Docks',danger:'carry',hard:'Easiest',only:'Ship brass',wx:.75,wy:.33},
+  home:{n:'Home Block',danger:'carry',hard:'Easiest',only:'Pressed steel',file:'zone_home.json',wx:.25,wy:.33},docks:{n:'Old Docks',danger:'carry',hard:'Easiest',only:'Ship brass',file:'zone_docks.json',wx:.75,wy:.33},
   alleys:{n:'The Alleys',danger:'carry',hard:'Harder',only:'Live wire',wx:.25,wy:.6},market:{n:'Night Market',danger:'carry',hard:'Harder',only:'Neon gas',wx:.75,wy:.6},
   tower:{n:'Tower Core',danger:'all',hard:'Hardest',only:'Core alloy',wx:.25,wy:.87},shrine:{n:'Shrine Gardens',danger:'carry',hard:'Hard',only:'Shrine jade',wx:.75,wy:.87},
   precinct:{n:'Precinct 9',danger:'carry',hard:'Street floor',only:'',file:'zone_precinct.json',inside:'home'},
@@ -21,7 +21,7 @@ const COLOR={safe:'#59b7ff',carry:'#ffc93c',all:'#ff5a4a'},RULE={safe:'Nobody ca
 const MIN=60000,DAY=26*MIN;const sky=(now=Date.now())=>{const t=(now+(window.skyShift||0))%DAY/MIN;const ease=x=>x*x*(3-2*x),g=t<8?0:t<13?ease((t-8)/5):t<21?1:1-ease((t-21)/5),night=t>=10.5&&t<23.5;return{night,g,dawn:t>=21,sun:Math.min(1,((t+5)%26)/18),left:(t<8?8:t<13?13:t<21?21:26)-t,name:t>=21?'Dawn':t>=8&&t<13?'Sunset':night?'Night':'Day'}};
 const RING=130,WAIT={mob:60,elite:240,boss:600};
 const maps={},grounds={};let L3=null,net=null;
-const load=id=>maps[id]||(maps[id]=fetch(ZONES[id].file+'?11').then(r=>{if(!r.ok)throw Error(id);return r.json()}).then(m=>{for(const g of m.gates){g.danger=ZONES[g.to].danger;g.label=g.sign||ZONES[g.to].n;const o=g.out;g.safe=[g.u-(o==='u+'?40:o==='u-'?-40:0),g.v-(o==='v+'?40:o==='v-'?-40:0)]}return m}).catch(e=>{delete maps[id];throw e}));
+const load=id=>maps[id]||(maps[id]=fetch(ZONES[id].file+'?14').then(r=>{if(!r.ok)throw Error(id);return r.json()}).then(m=>{for(const g of m.gates){g.danger=ZONES[g.to].danger;g.label=g.sign||ZONES[g.to].n;const o=g.out;g.safe=[g.u-(o==='u+'?40:o==='u-'?-40:0),g.v-(o==='v+'?40:o==='v-'?-40:0)]}return m}).catch(e=>{delete maps[id];throw e}));
 const warm=id=>{if(!ZONES[id].file||grounds[id])return;grounds[id]=1;load(id).then(m=>{const i=new Image;i.src=m.ground_file}).catch(()=>{grounds[id]=0})};
 
 const saved=store('nrplay1'),S=saved&&ZONES[saved.zone]?.file?saved:{zone:'uptown',fresh:1},dead=store('nrplay1dead')||{};
@@ -156,7 +156,7 @@ function drawMini(){const now=performance.now();if(now-miniT<60)return;miniT=now
   if(net)for(const p of net.here()){const[x,y]=at(p.u,p.v);q.fillStyle='#59ffb0';q.strokeStyle='#0b090e';q.lineWidth=1.6*k;q.beginPath();q.arc(clamp(x,7*k,W-7*k),clamp(y,7*k,H-7*k),4.2*k,0,7);q.fill();q.stroke()}
   meIcon(q,W/2,H/2,k)}
 const isBoss=c=>inn()&&c.id==='captain'||['junk','warden','titan','leviathan','oni','widow','lantern','vendor','sentinel','shogun','komainu','fox'].includes(c.id);
-const BOSS={captain:'Shield Captain',junk:'Junk King',warden:'Block Warden'};
+const BOSS={captain:'Shield Captain',junk:'Junk King',warden:'Block Warden',titan:'Harbor Titan',leviathan:'Rust Leviathan'};
 
 // ---------- the zone map and the world map ----------
 function openMap(which){view=which;L3&&L3.close();$('goal').style.display=$('use').style.visibility=which?'none':'';$('use').style.visibility=which?'hidden':'';$('map').style.display=which?'flex':'none';for(const i of['bar','side','gate'])$(i).style.visibility=which?'hidden':'';const wide=innerWidth>innerHeight;$('map').className=wide&&which==='zone'?'wide':'';if(!which)return;$('mapt').textContent=which==='zone'?ZONES[zid].n:'The city';$('mapw').textContent=which==='zone'?'World map':'Zone map';$('maps').style.display=which==='zone'?'block':'none';$('world').style.display=which==='world'?'block':'none';$('maph').textContent=which==='zone'?'Tap the map to set your marker. Tap the marker to clear it.':'Tap a zone to set your marker there.';which==='zone'?zoneMap():worldMap()}

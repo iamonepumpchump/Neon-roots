@@ -1,0 +1,1 @@
+{"name":"neon-roots-play-tests","private":true,"version":"1.0.0","scripts":{"test":"node run.js"},"engines":{"node":">=20"},"dependencies":{"esbuild":"0.28.2","three":"0.188.0","ws":"8.23.4"}}
